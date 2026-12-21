@@ -1,19 +1,49 @@
 # openStatale
 
-A new Flutter project.
+An unofficial app for students of the University of Milan (Università degli
+Studi di Milano, "La Statale"). It brings the university's student services
+together in one app for iOS and Android, built with Flutter.
 
-## Getting Started
+> **openStatale is not an official app.** It is not made, endorsed or supported
+> by the University of Milan. It uses the same web services students reach from
+> the browser, signing in with your university account.
 
-This project is a starting point for a Flutter application.
+## Features
 
-A few resources to get you started if this is your first Flutter project:
+- **Home**: today's lessons, upcoming bookings, the last grade and results
+  waiting for you.
+- **Career**: transcript, credits, curriculum and statistics (average, credits
+  and grade charts).
+- **Exams**: exam sessions, registrations, receipts and results.
+- **Lessons**: your timetable and the details of each course.
+- **Libraries**: study room bookings.
+- **Fees, notices and events**, plus your profile and personal data.
+- Pages the app does not cover yet (payments, enrollments) open in a built-in
+  web view, already signed in.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+The interface is available in Italian, English and Spanish.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Privacy
+
+The app talks directly to the university's services: there is no openStatale
+server in between, and your data stays on your device. The only other services
+it reaches are the [StudentiUniMi](https://studentiunimi.it) API, for the
+courses' Telegram groups, and Google reCAPTCHA, which the library booking
+requires. Saving your password,
+to stay signed in, is optional; when enabled, it is kept in the system keychain.
+
+## Development
+
+Requirements: Flutter (stable channel) with Dart 3.14 or later.
+
+```sh
+flutter pub get
+dart run build_runner build -d   # generated code (Riverpod, models)
+flutter run
+```
+
+Before opening a pull request, check that `flutter analyze` and `flutter test`
+report no problems.
 
 ## License
 
