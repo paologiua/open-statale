@@ -1,0 +1,13 @@
+# Riverpod's generator runs only where providers are declared. It can't read
+# the newest Dart syntax (dot shorthands, e.g. `const .delta(...)`), used by
+# the design system, and would fail on those files for nothing.
+#
+# Run `dart format lib` after a build: the generator has an older formatter.
+targets:
+  $default:
+    builders:
+      riverpod_generator:
+        generate_for:
+          - lib/controllers/**
+          - lib/data/**
+          - lib/services/**

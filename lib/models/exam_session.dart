@@ -1,0 +1,129 @@
+/// An exam of the study plan not passed yet, with its sessions, from the
+/// exam registration service on studente.unimi.it.
+class PlanExam {
+  const PlanExam({
+    required this.code,
+    required this.name,
+    this.credits = '',
+    this.sessions = const [],
+  });
+
+  final String code;
+  final String name;
+  final String credits;
+
+  /// In date order, as listed by the site.
+  final List<ExamSession> sessions;
+
+  /// Whether registration is open for at least one session.
+  bool get canRegister => sessions.any((s) => s.canRegister);
+
+  /// Who presides over its sessions: usually who holds the course.
+  List<String> get presidents => {
+    for (final s in sessions)
+      if (s.president.isNotEmpty) s.president,
+  }.toList();
+
+  /// The first session from [today] on, null if there is none.
+  ExamSession? nextSession({DateTime? today}) {
+    final now = today ?? DateTime.now();
+    final start = DateTime(now.year, now.month, now.day);
+    for (final session in sessions) {
+      final day = session.day;
+      if (day == null || !day.isBefore(start)) return session;
+    }
+    return null;
+  }
+
+  /// The sessions from [today] on.
+  List<ExamSession> upcoming({DateTime? today}) {
+    final now = today ?? DateTime.now();
+    final start = DateTime(now.year, now.month, now.day);
+    return [
+      for (final s in sessions)
+        if (s.day case final day? when !day.isBefore(start)) s,
+    ];
+  }
+
+  PlanExam withSessions(List<ExamSession> sessions) =>
+      PlanExam(code: code, name: name, credits: credits, sessions: sessions);
+}
+
+/// An exam session ("appello"). The fields after [canRegister] come from its
+/// "Ulteriori informazioni" box and are empty until it is loaded.
+class ExamSession {
+  const ExamSession({
+    required this.date,
+    this.kind = '',
+    this.president = '',
+    this.canRegister = false,
+    this.opensOn = '',
+    this.closesOn = '',
+    this.time = '',
+    this.place = '',
+    this.type = '',
+    this.closedReason = '',
+  });
+
+  /// dd/MM/yyyy.
+  final String date;
+
+  /// How it is taken, as the site writes it: "SCRITTO", "Orale"...
+  final String kind;
+  final String president;
+
+  /// Registration is open right now.
+  final bool canRegister;
+
+  /// Registration window, dd/MM/yyyy.
+  final String opensOn;
+  final String closesOn;
+
+  /// HH:mm.
+  final String time;
+  final String place;
+
+  /// "Appello", "Prova in itinere"...
+  final String type;
+
+  /// Why registration isn't possible, as explained by the site.
+  final String closedReason;
+
+  DateTime? get day => _parseDate(date);
+  DateTime? get opensDay => _parseDate(opensOn);
+
+  ExamSession withDetail({
+    String? kind,
+    String? president,
+    String? opensOn,
+    String? closesOn,
+    String? time,
+    String? place,
+    String? type,
+    String? closedReason,
+  }) => ExamSession(
+    date: date,
+    canRegister: canRegister,
+    kind: _or(kind, this.kind),
+    president: _or(president, this.president),
+    opensOn: _or(opensOn, this.opensOn),
+    closesOn: _or(closesOn, this.closesOn),
+    time: _or(time, this.time),
+    place: _or(place, this.place),
+    type: _or(type, this.type),
+    closedReason: _or(closedReason, this.closedReason),
+  );
+
+  static String _or(String? value, String fallback) =>
+      value == null || value.isEmpty ? fallback : value;
+
+  static DateTime? _parseDate(String text) {
+    final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text);
+    if (match == null) return null;
+    return DateTime(
+      int.parse(match.group(3)!),
+      int.parse(match.group(2)!),
+      int.parse(match.group(1)!),
+    );
+  }
+}
