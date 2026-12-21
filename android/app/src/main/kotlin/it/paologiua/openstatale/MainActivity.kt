@@ -1,4 +1,4 @@
-package com.example.open_statale
+package it.paologiua.openstatale
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -8,7 +8,7 @@
 PRODUCT_NAME = openStatale
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.openStatale
+PRODUCT_BUNDLE_IDENTIFIER = it.paologiua.openstatale
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2024 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2025-2026 Paolo Giua. All rights reserved.
