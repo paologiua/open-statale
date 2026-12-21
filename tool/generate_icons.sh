@@ -7,38 +7,54 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-# Colours of AppColors: heroStart, heroEnd, onHero and the dark highlight.
-start='#0B3D7A' end='#1D4ED8' white='#FFFFFF' orange='#FB923C'
+# Colours of AppColors: hero blues, onHero and the highlight orange.
+defs="<defs>
+  <linearGradient id='bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#0A2F63'/>
+  <stop offset='.55' stop-color='#123F99'/><stop offset='1' stop-color='#2160E8'/></linearGradient>
+  <radialGradient id='glow' cx='.3' cy='.2' r='.9'><stop offset='0' stop-color='#fff' stop-opacity='.18'/>
+  <stop offset='.6' stop-color='#fff' stop-opacity='0'/></radialGradient>
+  <linearGradient id='ring' x1='0' y1='1' x2='1' y2='0'><stop offset='0' stop-color='#FFFFFF'/>
+  <stop offset='1' stop-color='#9DBDF5'/></linearGradient>
+  <linearGradient id='orange' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#FDBA74'/>
+  <stop offset='1' stop-color='#EA580C'/></linearGradient>
+  <filter id='sh' x='-30%' y='-30%' width='160%' height='170%'><feGaussianBlur in='SourceAlpha' stdDeviation='22'/>
+  <feOffset dy='26'/><feComponentTransfer><feFuncA type='linear' slope='.35'/></feComponentTransfer>
+  <feMerge><feMergeNode/><feMergeNode in='SourceGraphic'/></feMerge></filter>
+  <filter id='dsh' x='-50%' y='-50%' width='200%' height='200%'><feGaussianBlur in='SourceAlpha' stdDeviation='12'/>
+  <feOffset dy='12'/><feComponentTransfer><feFuncA type='linear' slope='.35'/></feComponentTransfer>
+  <feMerge><feMergeNode/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs>"
 
-# A "U" like the app's progress ring, with the dot of the "i" as milestone.
-mark() { # <dot colour>
-  echo "<path d='M292 300V532a220 220 0 0 0 440 0V470' fill='none'
-    stroke='$white' stroke-width='132' stroke-linecap='round'/>
-    <circle cx='732' cy='290' r='76' fill='$1'/>"
+# An open ring like the app's CFU progress ring, with an orange milestone in the gap.
+ring='M741.4 528A230 230 0 1 1 496 282.6'
+mark() {
+  echo "<circle cx='512' cy='512' r='230' fill='none' stroke='#fff' stroke-opacity='.1' stroke-width='128'/>
+    <g filter='url(#sh)'><path d='$ring' fill='none' stroke='url(#ring)' stroke-width='128'
+    stroke-linecap='round'/></g>
+    <g filter='url(#dsh)'><circle cx='669' cy='344' r='72' fill='url(#orange)'/>
+    <circle cx='647' cy='319' r='23' fill='#fff' opacity='.35'/></g>"
 }
-background="<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
-  <stop offset='0' stop-color='$start'/><stop offset='1' stop-color='$end'/>
-  </linearGradient></defs><rect width='1024' height='1024' fill='url(#g)'/>
-  <g fill='none' stroke='$white' stroke-width='62'>
-  <circle cx='1044' cy='-50' r='430' opacity='.07'/>
-  <circle cx='1044' cy='-50' r='266' opacity='.06'/></g>"
-small() { # <dot colour>: inside the area no Android mask cuts
-  echo "<g transform='translate(512 512) scale(.7) translate(-512 -516)'>$(mark "$1")</g>"
+# Android themed icons use only the shape: one flat colour, no track or shading.
+flat="<path d='$ring' fill='none' stroke='#fff' stroke-width='128' stroke-linecap='round'/>
+  <circle cx='669' cy='344' r='72' fill='#fff'/>"
+background="<rect width='1024' height='1024' fill='url(#bg)'/>
+  <rect width='1024' height='1024' fill='url(#glow)'/>"
+small() { # <content>: inside the area no Android mask cuts
+  echo "<g transform='translate(512 512) scale(.7) translate(-512 -512)'>$1</g>"
 }
 svg() { # <name> <content>
-  echo "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'>$2</svg>" \
+  echo "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'>$defs$2</svg>" \
     > "$tmp/$1.svg"
 }
-svg full "$background$(mark "$orange")"
+svg full "$background$(mark)"
 svg background "$background"
-svg foreground "$(small "$orange")"
-svg monochrome "$(small "$white")"
-svg maskable "$background<g transform='translate(512 512) scale(.9) translate(-512 -516)'>$(mark "$orange")</g>"
+svg foreground "$(small "$(mark)")"
+svg monochrome "$(small "$flat")"
+svg maskable "$background<g transform='translate(512 512) scale(.9) translate(-512 -512)'>$(mark)</g>"
 svg rounded "<clipPath id='r'><rect width='1024' height='1024' rx='230'/></clipPath>
-  <g clip-path='url(#r)'>$background$(mark "$orange")</g>"
+  <g clip-path='url(#r)'>$background$(mark)</g>"
 # macOS icons have a margin around the rounded square.
 svg mac "<clipPath id='r'><rect width='1024' height='1024' rx='230'/></clipPath>
-  <g transform='translate(100 100) scale(.8047)'><g clip-path='url(#r)'>$background$(mark "$orange")</g></g>"
+  <g transform='translate(100 100) scale(.8047)'><g clip-path='url(#r)'>$background$(mark)</g></g>"
 
 png() { rsvg-convert -w "$2" -h "$2" "$tmp/$1.svg" -o "$3"; }
 size() { magick identify -format '%w' "$1"; }
