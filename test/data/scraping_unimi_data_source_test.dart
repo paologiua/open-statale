@@ -98,6 +98,49 @@ void main() {
     ]);
   });
 
+  group('names cut in the study plan', () {
+    const whole =
+        'INTELLIGENT SYSTEMS FOR INDUSTRY, SUPPLY CHAIN AND ENVIRONMENT';
+    final cut = whole.substring(0, whole.length - 1);
+
+    Future<List<String>> planNames(ResponseBody Function() planExams) async {
+      final adapter = _FakeAdapter((uri) {
+        final url = uri.toString();
+        if (url == ScrapingUnimiDataSource.homeUrl) {
+          return _page(
+            homeHtml.replaceFirst(
+              '<td>X0001-</td><td>ALGORITMI AVANZATI</td>',
+              '<td>F1X01-</td><td>$cut</td>',
+            ),
+          );
+        }
+        if (url == ScrapingUnimiDataSource.careerUrl) return _page(careerHtml);
+        if (url == ScrapingUnimiDataSource.planExamsUrl) return planExams();
+        if (uri.host == 'cas.unimi.it') return _page('<html>login</html>');
+        throw DioException(requestOptions: RequestOptions(path: url));
+      });
+      final data = await _source(adapter).fetchStudentData();
+      return [for (final c in data.curriculum) c.course];
+    }
+
+    test('are completed by the exam registration service', () async {
+      final names = await planNames(
+        () => _page(planExamsHtml.replaceFirst('ALGORITMI AVANZATI', whole)),
+      );
+      expect(names, [whole, 'PROVA FINALE']);
+    });
+
+    test('are kept if the service fails or wants a new login', () async {
+      expect(
+        await planNames(
+          () => throw DioException(requestOptions: RequestOptions()),
+        ),
+        [cut, 'PROVA FINALE'],
+      );
+      expect(await planNames(_redirectToCas), [cut, 'PROVA FINALE']);
+    });
+  });
+
   test('keeps the booked course names if the detailed view fails', () async {
     final adapter = _FakeAdapter((uri) {
       final url = uri.toString();
@@ -196,6 +239,18 @@ void main() {
         adapter.requested.map((u) => u.toString()),
         isNot(contains(contains('detailLink'))),
       );
+    });
+
+    test('shares the plan page between requests made together', () async {
+      final adapter = _FakeAdapter(site);
+      final source = _source(adapter);
+      int requests() => adapter.requested.where((u) => '$u' == exams).length;
+
+      await Future.wait([source.fetchDegreeExams(), source.fetchPlanExams()]);
+      expect(requests(), 1);
+      // Asked again later, it is downloaded again.
+      await source.fetchPlanExams();
+      expect(requests(), 2);
     });
 
     test('loads the details of the sessions of an exam', () async {

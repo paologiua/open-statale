@@ -7,6 +7,7 @@ import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/library/widgets/library_reservation_card.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/models/library.dart';
+import 'package:open_statale/services/link_opener.dart';
 
 /// The "Biblioteche" tab: the student's upcoming bookings, the QR access
 /// pass and the reading rooms of the libraries, from the library booking
@@ -44,6 +45,9 @@ class LibraryScreen extends ConsumerWidget {
       // The pass is only needed where access is free.
       if (pass != null && catalog.rooms.any((r) => r.access == RoomAccess.free))
         AccessPassCard(pass: pass),
+      // Above the libraries: their list is long, at the bottom these would
+      // never be seen.
+      const _LibraryLinks(),
       for (final library in libraries)
         AppTileGroup(
           key: ValueKey(library.id),
@@ -129,6 +133,99 @@ class _UpcomingReservations extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// The library system's own services, the same unimia links to: the
+/// Minerva catalog and the BiblioHELP help desk, side by side so they take
+/// little room above the libraries. Both open outside the app.
+class _LibraryLinks extends StatelessWidget {
+  const _LibraryLinks();
+
+  static const minervaUrl = 'https://unimi.primo.exlibrisgroup.com/';
+  static const biblioHelpUrl = 'https://unimi.libanswers.com/';
+
+  @override
+  Widget build(BuildContext context) => BentoRow(
+    tiles: [
+      BentoTile(
+        child: _LinkCard(
+          icon: AppIcons.catalog,
+          tint: context.colors.violet,
+          title: 'Minerva',
+          caption: 'Catalogo di libri e riviste',
+          url: minervaUrl,
+        ),
+      ),
+      BentoTile(
+        child: _LinkCard(
+          icon: AppIcons.help,
+          tint: context.colors.emerald,
+          title: 'BiblioHELP',
+          caption: 'Chiedi ai bibliotecari',
+          url: biblioHelpUrl,
+        ),
+      ),
+    ],
+  );
+}
+
+/// A compact card that opens [url] outside the app: tinted icon, the
+/// open-outside mark, title and a short caption.
+class _LinkCard extends ConsumerWidget {
+  const _LinkCard({
+    required this.icon,
+    required this.tint,
+    required this.title,
+    required this.caption,
+    required this.url,
+  });
+
+  final IconData icon;
+  final AppTint tint;
+  final String title;
+  final String caption;
+  final String url;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AppCard(
+    semanticLabel: '$title, $caption. Si apre fuori dall\'app',
+    padding: const EdgeInsets.all(AppSpacing.md),
+    onPress: () async {
+      final opened = await ref.read(linkOpenerProvider).open(url);
+      if (!opened && context.mounted) {
+        await showAppDialog(
+          context: context,
+          icon: AppIcons.error,
+          title: 'Impossibile aprire il link',
+          message: url,
+        );
+      }
+    },
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppIcon.tinted(icon, tint: tint),
+            const Spacer(),
+            AppIcon(
+              AppIcons.link,
+              size: 18,
+              color: context.colors.mutedForeground,
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppText(title, variant: AppTextVariant.bodyStrong, maxLines: 1),
+        AppText(
+          caption,
+          variant: AppTextVariant.bodySmall,
+          tone: AppTextTone.muted,
+        ),
+      ],
+    ),
+  );
 }
 
 class _FavoriteStar extends ConsumerWidget {

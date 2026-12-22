@@ -57,6 +57,8 @@ abstract final class AppIcons {
   static const IconData addToCalendar = RemixIcons.calendar_schedule_line;
   static const IconData cancel = RemixIcons.close_circle_line;
   static const IconData search = RemixIcons.search_line;
+  static const IconData catalog = RemixIcons.book_marked_line;
+  static const IconData help = RemixIcons.question_answer_line;
   static const IconData add = RemixIcons.add_circle_line;
   static const IconData added = RemixIcons.checkbox_circle_fill;
   static const IconData remove = RemixIcons.delete_bin_line;

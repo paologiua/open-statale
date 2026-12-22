@@ -20,13 +20,16 @@ class UnimiHtmlParser {
   const UnimiHtmlParser._();
 
   /// [html] is the portal home page, [careerHtml] the "Carriera" tab,
-  /// [bookingsHtml] the detailed view of the exam registrations and
-  /// [noticesHtml] the notices for enrolled students on www.unimi.it.
+  /// [bookingsHtml] the detailed view of the exam registrations,
+  /// [noticesHtml] the notices for enrolled students on www.unimi.it and
+  /// [planExamsHtml] the exams of the plan still to take, which have the
+  /// whole names of the courses the home page cuts.
   static StudentData parseStudentData(
     String html, {
     String? careerHtml,
     String? bookingsHtml,
     String? noticesHtml,
+    String? planExamsHtml,
   }) {
     final bs = BeautifulSoup(html);
     final detailedBookings = bookingsHtml == null
@@ -35,13 +38,21 @@ class UnimiHtmlParser {
     final siteNotices = noticesHtml == null
         ? const <Notice>[]
         : parseNoticeList(noticesHtml);
+    final transcript = careerHtml == null
+        ? Transcript.empty
+        : parseTranscript(careerHtml);
     return StudentData(
       profile: parseProfile(bs),
-      curriculum: parseCurriculum(bs),
+      curriculum: withWholeNames(
+        parseCurriculum(bs),
+        planExams: [
+          if (planExamsHtml != null)
+            for (final (exam, _) in parsePlanExams(planExamsHtml)) exam,
+        ],
+        passed: transcript.exams,
+      ),
       career: parseCareer(bs),
-      transcript: careerHtml == null
-          ? Transcript.empty
-          : parseTranscript(careerHtml),
+      transcript: transcript,
       bookings: detailedBookings.isNotEmpty
           ? detailedBookings
           : parseBookedCourses(bs),

@@ -160,18 +160,35 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
       careerHtml,
       bookingsHtml,
       noticesHtml,
+      planExamsHtml,
     ] = await Future.wait<String?>([
       home,
       _getPage(careerUrl),
       home.then(_getBookings),
       _getNotices(),
+      _getPlanExamList(),
     ]);
     return UnimiHtmlParser.parseStudentData(
       homeHtml!,
       careerHtml: careerHtml,
       bookingsHtml: bookingsHtml,
       noticesHtml: noticesHtml,
+      planExamsHtml: planExamsHtml,
     );
+  }
+
+  /// The list of the exams of the plan still to take, only for the whole
+  /// names of the courses. Null if the service can't be reached, is slow or
+  /// asks to log in again: the home page works without it.
+  Future<String?> _getPlanExamList() async {
+    try {
+      final page = await _getPlanExamsPage().timeout(
+        const Duration(seconds: 8),
+      );
+      return page.html;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The notices for enrolled students on www.unimi.it, or null if the site
@@ -222,7 +239,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
 
   @override
   Future<List<PlanExam>> fetchPlanExams() async {
-    final list = await _getExamPage(Uri.parse(planExamsUrl));
+    final list = await _getPlanExamsPage();
     final exams = <PlanExam>[];
     // One page at a time: the site serves the pages of a session in order.
     for (final (exam, link) in UnimiHtmlParser.parsePlanExams(list.html)) {
@@ -238,7 +255,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   @override
   Future<({List<PlanExam> plan, List<PlanExam> others})>
   fetchDegreeExams() async {
-    final list = await _getExamPage(Uri.parse(planExamsUrl));
+    final list = await _getPlanExamsPage();
     final plan = [
       for (final (exam, _) in UnimiHtmlParser.parsePlanExams(list.html)) exam,
     ];
@@ -250,6 +267,15 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     int byName(PlanExam a, PlanExam b) => a.name.compareTo(b.name);
     return (plan: plan..sort(byName), others: others..sort(byName));
   }
+
+  Future<({Uri uri, String html})>? _planExamsPage;
+
+  /// The page of the exams of the plan. Who asks for it while it is loading
+  /// shares the request: at startup two at once could each open a session of
+  /// the service, and the links of the first would stop working.
+  Future<({Uri uri, String html})> _getPlanExamsPage() =>
+      _planExamsPage ??= _getExamPage(Uri.parse(planExamsUrl))
+          .whenComplete(() => _planExamsPage = null);
 
   /// The rows of every page of "Esami del tuo corso di studio", with their
   /// links resolved. Stops at the row of [untilCode], whose link is then
@@ -276,7 +302,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
 
   @override
   Future<List<ExamSession>> fetchExamSessions(String examCode) async {
-    final list = await _getExamPage(Uri.parse(planExamsUrl));
+    final list = await _getPlanExamsPage();
     final planLink = UnimiHtmlParser.parsePlanExams(list.html)
         .where((row) => row.$1.code == examCode)
         .firstOrNull
@@ -300,7 +326,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     required String code,
     required String name,
   }) async {
-    final list = await _getExamPage(Uri.parse(planExamsUrl));
+    final list = await _getPlanExamsPage();
     final rows = UnimiHtmlParser.parsePlanExams(list.html);
     final wanted = normalizeCode(code);
     final key = nameKey(name);
