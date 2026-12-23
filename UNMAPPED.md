@@ -65,6 +65,19 @@ login.
 | Payments | `https://studente.unimi.it/fo_pagamenti/` | "Tasse", "Paga" at the bottom |
 | Labs and events registration | `https://studente.unimi.it/foIscrizioneEsami/eventi` | "Laboratori e seminari" |
 | Exam registration | `https://studente.unimi.it/foIscrizioneEsami/` | An exam's sessions |
+| Self-certifications | `https://studente.unimi.it/autocertificati/` | "Servizi" |
+| Certificates | `https://studente.unimi.it/certificati/wick/checkLogin.asp` | "Servizi" |
+| Grants, housing, canteens | `https://studente.unimi.it/dirittoallostudio/checkLogin.asp` | "Servizi" |
+| Part-time enrollment | `https://studente.unimi.it/dptime/client/checkLogin.asp` | "Servizi" |
+| Health care | `https://studente.unimi.it/assSanitaria/checkLogin.jsp` | "Servizi" |
+| Student jobs | `https://studente.unimi.it/sifa_collaborazioni/checkLogin.asp` | "Servizi" |
+| Erasmus+ application | `https://studente.unimi.it/erasmus-domanda/checkLogin.asp` | "Servizi" |
+| Card block | `https://studente.unimi.it/foBloccoCarta/` | Profile, after a confirmation |
+
+The first pages of "Servizi" were checked in the web view on 2026-12-22 (iOS).
+Certificates and student jobs send back to `http://studente.unimi.it` after the
+login: the web view moves them to https (`secureAddress`). The card block was never opened: whether its page asks to
+confirm is not known, so the app asks first.
 
 How it works (`lib/features/web/unimi_web_screen.dart`,
 `UnimiWebPage` in `lib/models/unimi_web_page.dart`):

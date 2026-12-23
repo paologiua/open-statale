@@ -10,7 +10,36 @@ enum UnimiWebPage {
   examRegistration(
     'Iscrizione agli esami',
     'https://studente.unimi.it/foIscrizioneEsami/',
-  );
+  ),
+  selfCertifications(
+    'Autocertificazioni',
+    'https://studente.unimi.it/autocertificati/',
+  ),
+  certificates(
+    'Certificati',
+    'https://studente.unimi.it/certificati/wick/checkLogin.asp',
+  ),
+  grants(
+    'Borse, alloggi e mense',
+    'https://studente.unimi.it/dirittoallostudio/checkLogin.asp',
+  ),
+  partTime(
+    'Iscrizione part-time',
+    'https://studente.unimi.it/dptime/client/checkLogin.asp',
+  ),
+  healthCare(
+    'Assistenza sanitaria',
+    'https://studente.unimi.it/assSanitaria/checkLogin.jsp',
+  ),
+  studentJobs(
+    'Collaborazioni studentesche',
+    'https://studente.unimi.it/sifa_collaborazioni/checkLogin.asp',
+  ),
+  erasmus(
+    'Domanda Erasmus+',
+    'https://studente.unimi.it/erasmus-domanda/checkLogin.asp',
+  ),
+  blockCard('Blocca la carta', 'https://studente.unimi.it/foBloccoCarta/');
 
   const UnimiWebPage(this.title, this.url);
 

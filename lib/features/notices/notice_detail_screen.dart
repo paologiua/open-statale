@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/notice_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/shared/open_link.dart';
 import 'package:open_statale/models/notice.dart';
-import 'package:open_statale/services/link_opener.dart';
 
 /// A notice in full: its text, downloaded from its page on www.unimi.it when
 /// it has one, and its links and attachments. Opened with the [Notice] as
@@ -100,7 +100,7 @@ class _NoticeBody extends ConsumerWidget {
                     subtitle: link.isPdf
                         ? 'Documento PDF'
                         : Uri.tryParse(link.url)?.host ?? link.url,
-                    onPress: () => _open(context, ref, link),
+                    onPress: () => openLink(context, ref, link.url),
                   ),
               ],
             ),
@@ -108,22 +108,6 @@ class _NoticeBody extends ConsumerWidget {
         ],
       ],
     );
-  }
-
-  Future<void> _open(
-    BuildContext context,
-    WidgetRef ref,
-    NoticeLink link,
-  ) async {
-    final opened = await ref.read(linkOpenerProvider).open(link.url);
-    if (!opened && context.mounted) {
-      await showAppDialog(
-        context: context,
-        icon: AppIcons.error,
-        title: 'Impossibile aprire il link',
-        message: link.url,
-      );
-    }
   }
 
   /// The page's links first, then the card's ones it doesn't already have.

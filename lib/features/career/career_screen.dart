@@ -6,7 +6,7 @@ import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/models/student_data.dart';
 
 /// Overview of the student's career: credits, average, transcript,
-/// study plan and statistics.
+/// study plan, exams of the degree course and statistics.
 class CareerScreen extends StatelessWidget {
   const CareerScreen({super.key});
 
@@ -81,6 +81,13 @@ class CareerScreen extends StatelessWidget {
         subtitle: 'Tutti gli insegnamenti e i CFU',
         tint: colors.violet,
         onPress: () => Navigator.of(context).pushNamed('/curriculum'),
+      ),
+      QuickActionCard(
+        icon: AppIcons.school,
+        title: 'Esami del corso di laurea',
+        subtitle: 'Tutti gli esami e i loro appelli',
+        tint: colors.sky,
+        onPress: () => Navigator.of(context).pushNamed('/degree-exams'),
       ),
       QuickActionCard(
         icon: AppIcons.average,

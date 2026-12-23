@@ -17,6 +17,7 @@ import 'package:open_statale/features/notices/notice_detail_screen.dart';
 import 'package:open_statale/features/notices/notices_screen.dart';
 import 'package:open_statale/features/profile/personal_data_screen.dart';
 import 'package:open_statale/features/profile/profile_screen.dart';
+import 'package:open_statale/features/services/services_screen.dart';
 import 'package:open_statale/features/shell/main_shell.dart';
 import 'package:open_statale/features/splash/splash_screen.dart';
 import 'package:open_statale/features/statistics/statistics_screen.dart';
@@ -29,6 +30,7 @@ final Map<String, WidgetBuilder> routes = {
   '/main': (context) => const MainShell(),
   '/profile': (context) => const ProfileScreen(),
   '/personal-data': (context) => const PersonalDataScreen(),
+  '/services': (context) => const ServicesScreen(),
   '/curriculum': (context) => const CurriculumScreen(),
   '/transcript': (context) => const TranscriptScreen(),
   '/statistics': (context) => const StatisticsScreen(),

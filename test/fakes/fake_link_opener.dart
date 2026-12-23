@@ -17,6 +17,15 @@ class FakeLinkOpener implements LinkOpener {
     return succeeds;
   }
 
+  /// Web addresses passed to [openOutlook].
+  final mailboxes = <String>[];
+
+  @override
+  Future<bool> openOutlook(String webUrl) async {
+    mailboxes.add(webUrl);
+    return succeeds;
+  }
+
   @override
   Future<bool> open(String url) async {
     opened.add(url);

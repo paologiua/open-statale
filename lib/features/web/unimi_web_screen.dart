@@ -12,6 +12,16 @@ import 'package:webview_flutter/webview_flutter.dart';
 /// Where a page of the web view may go.
 enum WebDestination { inApp, external }
 
+const _unimiHosts = {'studente.unimi.it', 'cas.unimi.it'};
+
+/// The https address of a UniMI service's http one, null for any other
+/// address. Some services (certificates, student jobs) send back to http
+/// after the login, although they answer on https too.
+Uri? secureAddress(Uri uri) =>
+    uri.scheme == 'http' && _unimiHosts.contains(uri.host)
+    ? uri.replace(scheme: 'https')
+    : null;
+
 /// The UniMI services and the CAS login stay in the web view, and so does
 /// pagoPA, where the payments service sends to pay (it may get there with
 /// a form, which a browser opened apart would lose). Every other site opens
@@ -21,11 +31,10 @@ WebDestination webDestination(Uri uri) {
     return WebDestination.inApp;
   }
   if (uri.scheme != 'https') return WebDestination.external;
-  const hosts = {'studente.unimi.it', 'cas.unimi.it'};
   const domains = ['pagopa.it', 'pagopa.gov.it'];
   final host = uri.host;
   final inApp =
-      hosts.contains(host) ||
+      _unimiHosts.contains(host) ||
       domains.any((d) => host == d || host.endsWith('.$d'));
   return inApp ? WebDestination.inApp : WebDestination.external;
 }
@@ -48,6 +57,10 @@ class _UnimiWebScreenState extends ConsumerState<UnimiWebScreen> {
   /// in.
   WebViewController? _controller;
   double _progress = 0;
+
+  /// The last address moved to https, until a page loads: asked again before
+  /// that, the service insists on http and would go round in circles.
+  Uri? _secured;
 
   @override
   void initState() {
@@ -81,6 +94,7 @@ class _UnimiWebScreenState extends ConsumerState<UnimiWebScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: _onNavigation,
+          onPageFinished: (_) => _secured = null,
           onProgress: (progress) {
             if (mounted) setState(() => _progress = progress / 100);
           },
@@ -110,6 +124,12 @@ class _UnimiWebScreenState extends ConsumerState<UnimiWebScreen> {
     if (uri == null || !request.isMainFrame) return NavigationDecision.navigate;
     if (webDestination(uri) == WebDestination.inApp) {
       return NavigationDecision.navigate;
+    }
+    final secure = secureAddress(uri);
+    if (secure != null && secure != _secured) {
+      _secured = secure;
+      _controller?.loadRequest(secure);
+      return NavigationDecision.prevent;
     }
     ref.read(linkOpenerProvider).open(request.url);
     return NavigationDecision.prevent;

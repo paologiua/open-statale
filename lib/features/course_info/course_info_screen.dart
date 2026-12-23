@@ -6,9 +6,9 @@ import 'package:open_statale/features/course_info/course_info_format.dart';
 import 'package:open_statale/features/exam_sessions/exam_sessions_screen.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/shared/open_link.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/exam_session.dart';
-import 'package:open_statale/services/link_opener.dart';
 
 /// The page of a subject from www.unimi.it, for any academic year of the
 /// catalog, with its MyAriel site and the Telegram group of the
@@ -117,7 +117,7 @@ class _CourseInfoBody extends ConsumerWidget {
                 title: link.title,
                 subtitle: link.subtitle,
                 trailing: const AppIcon(AppIcons.link, size: 18),
-                onPress: () => _openLink(context, ref, link.url),
+                onPress: () => openLink(context, ref, link.url),
               ),
           ],
         ),
@@ -273,19 +273,6 @@ class _CourseInfoBody extends ConsumerWidget {
       Uri.tryParse(url)?.host == 'myariel.unimi.it';
 }
 
-/// Opens [url] outside the app, or says it can't be opened.
-Future<void> _openLink(BuildContext context, WidgetRef ref, String url) async {
-  final opened = await ref.read(linkOpenerProvider).open(url);
-  if (!opened && context.mounted) {
-    await showAppDialog(
-      context: context,
-      icon: AppIcons.error,
-      title: 'Impossibile aprire il link',
-      message: url,
-    );
-  }
-}
-
 class _Link {
   const _Link({
     required this.icon,
@@ -424,7 +411,7 @@ class _NotFound extends ConsumerWidget {
                 title: teacher.name,
                 subtitle: 'Contatti e corsi su unimi.it',
                 trailing: const AppIcon(AppIcons.link, size: 18),
-                onPress: () => _openLink(context, ref, teacher.url),
+                onPress: () => openLink(context, ref, teacher.url),
               ),
             ],
           ),

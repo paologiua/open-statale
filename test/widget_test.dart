@@ -6,6 +6,7 @@ import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/main.dart';
 
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/career/career_screen.dart';
 import 'package:open_statale/features/course_info/course_info_screen.dart';
 import 'package:open_statale/features/home/home_screen.dart';
 import 'package:open_statale/features/library/library_format.dart';
@@ -141,6 +142,15 @@ void main() {
 
     expect(find.text('Ciao, Mario'), findsOneWidget);
     expect(find.text('28,20'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('Algoritmi Avanzati'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    // The items built by scrolling wait for their turn to appear.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
     expect(find.text('Algoritmi Avanzati'), findsOneWidget);
   });
 
@@ -167,7 +177,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('Esci'),
       200,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Esci'));
@@ -271,7 +281,13 @@ void main() {
     expect(find.text('20/01/2027 · ore 09:30 · Aula 201'), findsOneWidget);
     expect(find.text('Hai esiti da accettare'), findsNothing);
 
-    await scrollAndTap(tester, find.text('Da pagare: 200\u00a0€'));
+    // The fees are above, near the top.
+    await tester.scrollUntilVisible(
+      find.text('Tasse da pagare: 200\u00a0€'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await scrollAndTap(tester, find.text('Tasse da pagare: 200\u00a0€'));
     expect(find.text('Tasse'), findsOneWidget);
     expect(find.text('Scadenza 02/02/2027'), findsOneWidget);
     expect(find.text('Anno accademico 2026 - 2027'), findsOneWidget);
@@ -311,7 +327,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await scrollAndTap(tester, find.text('Tutto pagato'));
+    expect(find.textContaining('Tasse da pagare'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Profilo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tutto pagato'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Paga '), findsNothing);
     await tester.tap(find.text('Vedi i pagamenti'));
     await tester.pumpAndSettle();
@@ -508,7 +528,22 @@ void main() {
     await tester.pumpWidget(app(source));
     await tester.pumpAndSettle();
 
-    await scrollAndTap(tester, find.text('Esami del corso di laurea'));
+    await tester.tap(find.text('Carriera').last);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Esami del corso di laurea'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(CareerScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(find.text('Esami del corso di laurea'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Esami del corso di laurea'));
+    await tester.pumpAndSettle();
 
     expect(find.text('Nel tuo piano di studi (3)'), findsOneWidget);
     expect(find.text('Altri esami del corso (2)'), findsOneWidget);
@@ -531,7 +566,10 @@ void main() {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
 
-    await scrollAndTap(tester, find.text('Dati personali'));
+    await tester.tap(find.bySemanticsLabel('Profilo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dati personali'));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Carta La Statale'),
       200,
@@ -546,6 +584,85 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Attiva'), findsOneWidget);
+  });
+
+  testWidgets('opens the mailbox from the profile', (tester) async {
+    final links = FakeLinkOpener();
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true), links: links),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Profilo'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Posta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Posta'));
+    await tester.pumpAndSettle();
+    expect(links.mailboxes, ['https://outlook.office.com/']);
+  });
+
+  testWidgets('opens the services from the profile', (tester) async {
+    final links = FakeLinkOpener();
+    final web = FakeUnimiWebOpener();
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true), links: links, web: web),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Profilo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Servizi'));
+    await tester.pumpAndSettle();
+
+    // Services to log in to open in the web view, the others outside.
+    await tester.tap(find.text('Autocertificazioni'));
+    await tester.pumpAndSettle();
+    expect(web.opened, [UnimiWebPage.selfCertifications]);
+    expect(links.opened, isEmpty);
+
+    await tester.scrollUntilVisible(
+      find.text('Sportello lavoro'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Sportello lavoro'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sportello lavoro'));
+    await tester.pumpAndSettle();
+    expect(links.opened, ['https://www.unimi.it/it/node/12695']);
+  });
+
+  testWidgets('asks before opening the page that blocks the card', (
+    tester,
+  ) async {
+    final web = FakeUnimiWebOpener();
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true), web: web),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Profilo'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Blocca la carta'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> answer(String label) async {
+      await tester.ensureVisible(find.text('Blocca la carta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Blocca la carta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await answer('Annulla');
+    expect(web.opened, isEmpty);
+    await answer('Continua');
+    expect(web.opened, [UnimiWebPage.blockCard]);
   });
 
   testWidgets('builds in dark mode', (tester) async {

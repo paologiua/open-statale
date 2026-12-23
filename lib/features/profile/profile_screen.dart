@@ -3,12 +3,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/profile/widgets/profile_hero.dart';
+import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/open_link.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/models/student_data.dart';
+import 'package:open_statale/models/unimi_web_page.dart';
+import 'package:open_statale/services/unimi_web_opener.dart';
 
-/// The student's profile and the logout, opened from the avatar on Home.
+/// The student's profile, fees, services, help and the logout, opened from
+/// the avatar on Home.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  static const prepaidCardUrl =
+      'https://www.unimi.it/it/studiare/servizi-gli-studenti/badge-carta-la-statale/carta-flash-studio-la-statale';
+
+  /// The student offices: InformaStudenti and their call center.
+  static const helpUrl = 'https://www.unimi.it/it/node/359';
+
+  static const _outside = AppIcon(
+    AppIcons.link,
+    size: 18,
+    semanticLabel: 'Si apre fuori dall\'app',
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => AppScaffold(
@@ -21,6 +38,7 @@ class ProfileScreen extends ConsumerWidget {
 
   Widget _content(BuildContext context, WidgetRef ref, StudentData data) {
     final colors = context.colors;
+    final fees = data.fees;
     final sections = <Widget>[
       ProfileHero(profile: data.profile),
       AppTileGroup(
@@ -38,13 +56,86 @@ class ProfileScreen extends ConsumerWidget {
           ),
           AppTile(
             leading: AppIcon.tinted(
-              AppIcons.curriculum,
+              AppIcons.fees,
+              tint: colors.amber,
+              size: 18,
+              boxSize: 34,
+            ),
+            title: 'Tasse',
+            subtitle: fees.items.isEmpty
+                ? 'Nessun pagamento'
+                : fees.toPay > 0
+                ? 'Da pagare: ${formatEuro(fees.toPay)}'
+                : 'Tutto pagato',
+            onPress: () => Navigator.of(context).pushNamed('/fees'),
+          ),
+          AppTile(
+            leading: AppIcon.tinted(
+              AppIcons.services,
               tint: colors.violet,
               size: 18,
               boxSize: 34,
             ),
-            title: 'Piano di studi',
-            onPress: () => Navigator.of(context).pushNamed('/curriculum'),
+            title: 'Servizi',
+            subtitle: 'Certificati, borse, estero e lavoro',
+            onPress: () => Navigator.of(context).pushNamed('/services'),
+          ),
+          AppTile(
+            leading: AppIcon.tinted(
+              AppIcons.mail,
+              tint: colors.sky,
+              size: 18,
+              boxSize: 34,
+            ),
+            title: 'Posta',
+            subtitle: 'La tua casella di Ateneo su Outlook',
+            trailing: _outside,
+            onPress: () => openMailbox(context, ref),
+          ),
+        ],
+      ),
+      AppTileGroup(
+        label: 'Carta La Statale',
+        children: [
+          AppTile(
+            leading: AppIcon.tinted(
+              AppIcons.badge,
+              tint: colors.sky,
+              size: 18,
+              boxSize: 34,
+            ),
+            title: 'Usala come prepagata',
+            subtitle: 'Per ricevere borse e contributi',
+            trailing: _outside,
+            onPress: () => openLink(context, ref, prepaidCardUrl),
+          ),
+          AppTile(
+            leading: AppIcon.tinted(
+              AppIcons.closed,
+              tint: colors.sky,
+              size: 18,
+              boxSize: 34,
+            ),
+            title: 'Blocca la carta',
+            subtitle: 'Se l\'hai persa o te l\'hanno rubata',
+            onPress: () => _blockCard(context, ref),
+          ),
+        ],
+      ),
+      AppTileGroup(
+        label: 'Aiuto',
+        children: [
+          AppTile(
+            leading: AppIcon.tinted(
+              AppIcons.assistance,
+              tint: colors.emerald,
+              size: 18,
+              boxSize: 34,
+            ),
+            title: 'InformaStudenti',
+            subtitle: 'Segreterie e call center',
+            trailing: _outside,
+            onPress: () => openLink(context, ref, helpUrl),
           ),
         ],
       ),
@@ -78,6 +169,25 @@ class ProfileScreen extends ConsumerWidget {
         itemBuilder: (_, i) => Appear(index: i, child: sections[i]),
       ),
     );
+  }
+}
+
+/// Asks first: nobody has seen whether the university's page does.
+Future<void> _blockCard(BuildContext context, WidgetRef ref) async {
+  final confirmed = await showAppConfirmDialog(
+    context: context,
+    icon: AppIcons.closed,
+    title: 'Bloccare la carta?',
+    message:
+        'Si apre il servizio di Ateneo che blocca la tua Carta La Statale. '
+        'Continua solo se l\'hai persa o te l\'hanno rubata.',
+    confirmLabel: 'Continua',
+    destructive: true,
+  );
+  if (confirmed && context.mounted) {
+    await ref
+        .read(unimiWebOpenerProvider)
+        .open(context, UnimiWebPage.blockCard);
   }
 }
 

@@ -72,6 +72,16 @@ abstract final class AppIcons {
   static const IconData telegram = RemixIcons.telegram_line;
   static const IconData website = RemixIcons.global_line;
   static const IconData editions = RemixIcons.stack_line;
+  static const IconData services = RemixIcons.apps_2_line;
+  static const IconData assistance = RemixIcons.customer_service_2_line;
+  static const IconData selfCertification = RemixIcons.file_text_line;
+  static const IconData certificate = RemixIcons.verified_badge_line;
+  static const IconData grants = RemixIcons.hand_coin_line;
+  static const IconData healthCare = RemixIcons.heart_pulse_line;
+  static const IconData studentJobs = RemixIcons.team_line;
+  static const IconData abroad = RemixIcons.plane_line;
+  static const IconData jobs = RemixIcons.briefcase_line;
+  static const IconData companies = RemixIcons.briefcase_4_line;
 
   // Actions and states
   static const IconData logout = RemixIcons.logout_box_r_line;

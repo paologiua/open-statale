@@ -12,6 +12,10 @@ abstract interface class LinkOpener {
   /// Shows [query] (a place or address) in the device's maps app. Returns
   /// false if no map could be opened.
   Future<bool> openMap(String query);
+
+  /// Opens the Outlook app when installed, otherwise the mailbox at
+  /// [webUrl]. Returns false if neither could be opened.
+  Future<bool> openOutlook(String webUrl);
 }
 
 /// Opens links in a browser shown over the app (Safari View Controller on
@@ -48,6 +52,21 @@ class UrlLauncherLinkOpener implements LinkOpener {
       }
     }
     return open(googleMapsUrl(query));
+  }
+
+  /// Microsoft signs in the university's mailboxes by itself, not through
+  /// the CAS: only the Outlook app may be already logged in.
+  @override
+  Future<bool> openOutlook(String webUrl) async {
+    try {
+      final app = Uri.parse('ms-outlook://');
+      if (await launchUrl(app, mode: LaunchMode.externalApplication)) {
+        return true;
+      }
+    } catch (_) {
+      // Not installed.
+    }
+    return open(webUrl);
   }
 
   /// The maps apps to try, in order. On iOS, Google Maps when installed

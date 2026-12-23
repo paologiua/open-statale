@@ -6,8 +6,8 @@ import 'package:open_statale/features/library/library_flows.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/library/widgets/library_reservation_card.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/shared/open_link.dart';
 import 'package:open_statale/models/library.dart';
-import 'package:open_statale/services/link_opener.dart';
 
 /// The "Biblioteche" tab: the student's upcoming bookings, the QR access
 /// pass and the reading rooms of the libraries, from the library booking
@@ -190,17 +190,7 @@ class _LinkCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AppCard(
     semanticLabel: '$title, $caption. Si apre fuori dall\'app',
     padding: const EdgeInsets.all(AppSpacing.md),
-    onPress: () async {
-      final opened = await ref.read(linkOpenerProvider).open(url);
-      if (!opened && context.mounted) {
-        await showAppDialog(
-          context: context,
-          icon: AppIcons.error,
-          title: 'Impossibile aprire il link',
-          message: url,
-        );
-      }
-    },
+    onPress: () => openLink(context, ref, url),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

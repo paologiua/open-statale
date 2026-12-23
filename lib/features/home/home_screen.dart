@@ -2,16 +2,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/home/widgets/booking_tile.dart';
+import 'package:open_statale/features/home/widgets/fees_due_card.dart';
 import 'package:open_statale/features/home/widgets/home_hero.dart';
 import 'package:open_statale/features/home/widgets/last_grade_tile.dart';
 import 'package:open_statale/features/home/widgets/pending_results_card.dart';
 import 'package:open_statale/features/home/widgets/today_lessons_card.dart';
-import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/models/student_data.dart';
 
-/// Home: a blue hero band with the key numbers, then a bento of tiles and
-/// shortcuts.
+/// Home: a blue hero band with the key numbers, then what changes or has a
+/// deadline. What is about the student is in the profile, and what is about
+/// the studies in the Career tab. No links out of the app here.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, this.onOpenCareer, this.onOpenTimetable});
 
@@ -40,6 +41,10 @@ class HomeScreen extends StatelessWidget {
     final body = <Widget>[
       if (data.status.hasPendingResults) ...[
         PendingResultsCard(status: data.status),
+        const SizedBox(height: AppSpacing.md),
+      ],
+      if (fees.toPay > 0) ...[
+        FeesDueCard(fees: fees),
         const SizedBox(height: AppSpacing.md),
       ],
       TodayLessonsCard(onOpen: onOpenTimetable),
@@ -92,42 +97,6 @@ class HomeScreen extends StatelessWidget {
         subtitle: 'Voti pubblicati e prove in itinere',
         tint: colors.emerald,
         onPress: () => Navigator.of(context).pushNamed('/exam-results'),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      QuickActionCard(
-        icon: AppIcons.curriculum,
-        title: 'Piano di studi',
-        subtitle: '${data.curriculum.length} insegnamenti',
-        tint: colors.violet,
-        onPress: () => Navigator.of(context).pushNamed('/curriculum'),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      QuickActionCard(
-        icon: AppIcons.school,
-        title: 'Esami del corso di laurea',
-        subtitle: 'Tutti gli esami e i loro appelli',
-        tint: colors.sky,
-        onPress: () => Navigator.of(context).pushNamed('/degree-exams'),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      QuickActionCard(
-        icon: AppIcons.personalData,
-        title: 'Dati personali',
-        subtitle: 'Matricola, iscrizione e contatti',
-        tint: colors.sky,
-        onPress: () => Navigator.of(context).pushNamed('/personal-data'),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      QuickActionCard(
-        icon: AppIcons.fees,
-        title: 'Tasse',
-        subtitle: fees.items.isEmpty
-            ? 'Nessun pagamento'
-            : fees.toPay > 0
-            ? 'Da pagare: ${formatEuro(fees.toPay)}'
-            : 'Tutto pagato',
-        tint: colors.amber,
-        onPress: () => Navigator.of(context).pushNamed('/fees'),
       ),
       const SizedBox(height: AppSpacing.md),
       QuickActionCard(

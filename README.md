@@ -18,7 +18,9 @@ together in one app for iOS and Android, built with Flutter.
 - **Lessons**: your timetable and the details of each course.
 - **Libraries**: study room bookings.
 - **Fees, notices and events**, plus your profile and personal data.
-- Pages the app does not cover yet (payments, enrollments) open in a built-in
+- **Services**: certificates, grants, Erasmus+ and career services in one list.
+- Pages the app does not cover yet (payments, enrollments,
+  certificates) open in a built-in
   web view, already signed in.
 
 The interface is available in Italian, English and Spanish.
