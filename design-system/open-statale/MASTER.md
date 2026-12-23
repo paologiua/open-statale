@@ -69,7 +69,7 @@ Names from the university systems come all in capitals or all in small letters: 
   status bar. Where there is the way back (Profile and inner pages) only its bar stays: when the
   panel gets there it takes the bar in, and the page's title replaces the name in it. However short, the content always lets the
   panel reach the top. Through `SectionedPage` (tabs;
-  `low` bands on Lessons, Libraries and Profile) and `BandDetailPage` (a page about one thing: way back, line
+  the same height on every page) and `BandDetailPage` (a page about one thing: way back, line
   of context, title). `BandHeader` is only the bar, for documents.
 - **`SubjectPage`**: a subject in an academic year, or a lesson with its day in place of the year, on the
   soft tint of the subject (`CourseLook`), dark in the dark theme like the cards of the lessons, with `foreground` on it. The whole name, never cut, the year to change
@@ -118,14 +118,15 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
 
 - **Home**: what changes or has a deadline. Greeting with the next exam, then the sections bar: it stays
   under the status bar while the page scrolls and switches in place between Oggi, Appelli, Esiti, Avvisi and
-  Laboratori. Oggi has results to accept, fees (only when due, only here), upcoming exams, today's lessons and the
-  career in short. No links out of the app.
+  Laboratori. Oggi has results to accept, fees (only when due), upcoming exams and today's lessons, or a
+  message when there is nothing. Appelli has every exam still to take, only here: a search, the plan by how soon
+  ("Iscritto" when booked) and the other exams of the course, closed. No links out of the app.
 - **Career**: a mint band with `meditating`, a few words on how far the degree is (`careerTitle`) and the
   credits, as tall as the band of Home. Below, the same sticky tabs as Home (`SectionedPage`): Panoramica,
-  Libretto, Piano and Esami, the exams of the degree course. Panoramica has no bordered cards: the average with
+  Libretto and Piano. Panoramica has no bordered cards: the average with
   its line and where it can go with all 30, the same average or all 18 (dashed, always called an estimate; the
   numbers on a violet tint); the grades as blocks (yellow with honours, the latest in `mintStrong` or full yellow, like its box, bars over 10
-  for a grade) with the last exam below, on mint or on sun with honours; the exams still to take as cards with drawings.
+  for a grade) with the last exam below, on mint or on sun with honours.
 - **Charts**: one `primary` series on hairline gridlines, grey for context; text never takes the series colour.
 - **Lessons**: a peach band with how the day stands, then Giorno (hours at the side, the room in large, the free
   time between two lessons), Settimana and Corsi. A lesson opens as a `SubjectPage` in the
@@ -134,10 +135,10 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
 - **Course**: a `SubjectPage` in the colour and with the icon of the row or card it was opened from, else
   `courseTint` of the name and the book. Panoramica (links out, teachers, details), Programma and, when there are
   any, Obiettivi. Below the band only white, greys and violet icons.
-- **Libraries**: a sky band with the next seat, then Panoramica (the next booking as a violet ticket, the QR
-  access pass, Minerva and BiblioHELP), Sale and Prenotazioni. The QR code is black on white in dark too.
-- **Profile**: a lilac band with the name, then Panoramica (student number to copy, fees, mailbox, card, logout),
-  Dati, Tasse (the receipt of what is due) and Servizi. `/personal-data`, `/fees` and `/services` open it there.
+- **Libraries**: a sky band with the next seat, then Prenotazioni (the next booking as a violet ticket, the
+  others, the QR access pass, Minerva and BiblioHELP, the past ones) and Sale. The QR code is black on white in dark too.
+- **Profile**: a lilac band with the name, then Panoramica (student number to copy, mailbox, card, logout),
+  Dati, Tasse (the receipt of what is due, the count on its tab) and Servizi. `/fees` opens it at Tasse.
 - **Splash**: the native screen is the yellow with the drawing of the icon; in the app the drawing grows and the
   logo comes in, then the page slides up. It stays a second even when the
   check is instant, or nobody would see it; the spinner shows only after that.

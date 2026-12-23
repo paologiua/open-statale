@@ -21,6 +21,7 @@ abstract final class AppIcons {
   static const IconData chevronRight = PhosphorIconsBold.caretRight;
   static const IconData chevronLeft = PhosphorIconsBold.caretLeft;
   static const IconData chevronDown = PhosphorIconsBold.caretDown;
+  static const IconData chevronUp = PhosphorIconsBold.caretUp;
 
   // Content
   static const IconData personalData = PhosphorIconsRegular.identificationCard;

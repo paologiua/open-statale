@@ -85,9 +85,13 @@ class FakeUnimiDataSource implements UnimiDataSource {
   /// [fetchDegreeExams].
   List<PlanExam> otherDegreeExams = sampleOtherDegreeExams;
 
+  /// What [fetchDegreeExams] fails with, if anything.
+  Object? degreeExamsError;
+
   @override
   Future<({List<PlanExam> plan, List<PlanExam> others})>
   fetchDegreeExams() async {
+    if (degreeExamsError case final error?) throw error;
     if (sessionExpired) throw const SessionExpiredException();
     return (
       plan: [

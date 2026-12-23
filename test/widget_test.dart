@@ -25,6 +25,7 @@ import 'package:open_statale/models/career_data.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/curriculum_data.dart';
+import 'package:open_statale/models/exam_booking.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/library.dart';
@@ -167,9 +168,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Ciao,\nMario!'), findsOneWidget);
-    expect(find.text('28,20'), findsWidgets);
+    // The average is only in Career.
+    expect(find.text('28,20'), findsNothing);
     await tester.scrollUntilVisible(
-      find.text('Algoritmi avanzati'),
+      find.text('Oggi a lezione'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -177,7 +179,8 @@ void main() {
     // The items built by scrolling wait for their turn to appear.
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('Algoritmi avanzati'), findsOneWidget);
+    expect(find.text('Oggi a lezione'), findsOneWidget);
+    expect(find.text('La tua carriera'), findsNothing);
   });
 
   testWidgets('switches tabs and logs out from the profile on Home', (
@@ -329,7 +332,8 @@ void main() {
     expect(find.textContaining('Tasse da pagare'), findsNothing);
     await tester.tap(find.bySemanticsLabel('Profilo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tasse in regola'));
+    expect(find.text('Tasse in regola'), findsNothing);
+    await tester.tap(find.text('Tasse'));
     await tester.pumpAndSettle();
     expect(find.text('Tutto pagato'), findsOneWidget);
     expect(find.text('Paga'), findsNothing);
@@ -398,23 +402,29 @@ void main() {
     expect(find.textContaining('Tasse da pagare'), findsNothing);
   });
 
-  testWidgets('Home has no average nor exams for a new student', (
+  /// A student with nothing due, booked or to accept.
+  final idleStudent = StudentData(
+    profile: sampleStudent.profile,
+    curriculum: const [],
+    career: CareerData.fromMap(const {}),
+  );
+
+  testWidgets('Home says when nothing is planned and leads to the sessions', (
     tester,
   ) async {
-    final student = StudentData(
-      profile: sampleStudent.profile,
-      curriculum: const [],
-      career: CareerData.fromMap(const {}),
-    );
     await tester.pumpWidget(
-      app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
+      app(
+        FakeUnimiDataSource(hasSavedSession: true, student: idleStudent)
+          ..allLessons = [],
+      ),
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Niente in programma'), findsOneWidget);
     expect(find.text('I tuoi prossimi esami'), findsNothing);
     expect(find.textContaining('Tasse da pagare'), findsNothing);
-    await scrollHomeTo(tester, find.textContaining('Ancora nessun voto'));
-    expect(find.text('Media'), findsNothing);
+    await scrollAndTap(tester, find.text('Vedi gli appelli'));
+    expect(find.text('Cerca un esame'), findsOneWidget);
   });
 
   testWidgets('shows the published exam results', (tester) async {
@@ -439,14 +449,23 @@ void main() {
     double barTop() => tester.getTopLeft(find.byType(SectionTabs)).dy;
     expect(barTop(), greaterThan(200));
 
-    await scrollHomeTo(tester, find.textContaining('CFU su'));
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(HomeScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+      const Offset(0, -900),
+    );
+    await tester.pumpAndSettle();
     expect(barTop(), 0);
 
     // Every section starts below the bar, also the short ones.
     for (final (tab, content) in [
       ('Avvisi', 'Chiusura biblioteche'),
       ('Laboratori', 'Iscriviti sul sito'),
-      ('Appelli', 'Iscrizioni aperte'),
+      ('Appelli', 'Cerca un esame'),
       ('Esiti', 'Esiti finali'),
     ]) {
       await tester.tap(find.text(tab));
@@ -655,7 +674,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Media ponderata'), findsOneWidget);
     expect(find.text('Dove puoi arrivare'), findsNothing);
-    expect(find.textContaining('Ti manca'), findsNothing);
   });
 
   testWidgets('Career welcomes a student without exams', (tester) async {
@@ -681,60 +699,97 @@ void main() {
     );
     expect(find.text('Media ponderata'), findsNothing);
     expect(find.text('I tuoi voti'), findsNothing);
-    expect(find.text('Ti mancano 3 esami'), findsOneWidget);
+    expect(find.textContaining('Ti mancano'), findsNothing);
 
     await tester.tap(find.text('Libretto'));
     await tester.pumpAndSettle();
     expect(find.text('Libretto vuoto'), findsOneWidget);
   });
 
-  testWidgets('the tabs of Career stay on screen and lead to the exams', (
-    tester,
-  ) async {
+  testWidgets('Career has no exams to take: they are in Home', (tester) async {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Carriera').last);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.textContaining('non sei iscritto').first);
-    await tester.pumpAndSettle();
-    final tabs = find.byType(SectionTabs);
-    expect(tester.getTopLeft(tabs).dy, 0);
-
-    await tester.ensureVisible(find.text('Ti mancano 3 esami'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Ti mancano 3 esami'));
-    await tester.pumpAndSettle();
-    expect(find.text('Nel tuo piano di studi (3)'), findsOneWidget);
-    expect(tester.getTopLeft(tabs).dy, greaterThanOrEqualTo(0));
+    expect(find.text('Piano'), findsOneWidget);
+    expect(find.text('Esami'), findsNothing);
   });
 
-  testWidgets('lists and searches the exams of the degree course', (
-    tester,
-  ) async {
+  testWidgets('opens and searches the exams outside the plan', (tester) async {
     final source = FakeUnimiDataSource(hasSavedSession: true);
     await tester.pumpWidget(app(source));
     await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.text('Appelli'));
 
-    await tester.tap(find.text('Carriera').last);
+    // Closed at first.
+    expect(find.text('Computer vision'), findsNothing);
+    await scrollAndTap(tester, find.text('Altri esami del corso (2)'));
+    expect(find.text('Computer vision'), findsOneWidget);
+    await scrollAndTap(tester, find.text('Altri esami del corso (2)'));
+    expect(find.text('Computer vision'), findsNothing);
+
+    // A name in the plan, then a code outside it.
+    final field = find.byType(EditableText);
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'critto');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Esami'));
+    expect(find.text('Nel tuo piano di studi (1)'), findsOneWidget);
+    expect(find.text('Crittografia'), findsOneWidget);
+    expect(find.textContaining('Altri esami'), findsNothing);
+
+    await tester.enterText(field, 'nessuno così');
     await tester.pumpAndSettle();
+    expect(find.text('Nessun esame trovato'), findsOneWidget);
 
-    expect(find.text('Nel tuo piano di studi (3)'), findsOneWidget);
-    expect(find.text('Altri esami del corso (2)'), findsOneWidget);
-
-    await tester.enterText(find.byType(EditableText), 'vision');
+    await tester.enterText(field, 'f1x09');
     await tester.pumpAndSettle();
     expect(find.text('Altri esami del corso (1)'), findsOneWidget);
     expect(find.textContaining('Nel tuo piano'), findsNothing);
-    expect(find.text('Informatica teorica'), findsNothing);
-
-    await tester.ensureVisible(find.text('Computer vision'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Computer vision'));
-    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.text('Computer vision'));
     expect(source.fetchedSessions, ['F1X09']);
     expect(find.text('Nessun appello disponibile.'), findsOneWidget);
+  });
+
+  testWidgets('marks the exams the student has registered for', (tester) async {
+    final student = StudentData(
+      profile: sampleStudent.profile,
+      curriculum: sampleStudent.curriculum,
+      career: sampleStudent.career,
+      bookings: const [
+        ExamBooking(course: 'Algoritmi avanzati', date: '29/03/2099'),
+        // Over: it doesn't count.
+        ExamBooking(course: 'Sistemi distribuiti', date: '10/01/2020'),
+      ],
+    );
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
+    );
+    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.text('Appelli'));
+
+    expect(find.text('Iscritto'), findsOneWidget);
+    expect(find.text('Aperte'), findsNothing);
+    // The day of the registration, not of the next session.
+    expect(find.text('29/03/2099 · Orale · 2 appelli'), findsOneWidget);
+    expect(find.text('30/03/2099 · Scritto'), findsOneWidget);
+  });
+
+  testWidgets('shows the plan when the other exams cannot be loaded', (
+    tester,
+  ) async {
+    final source = FakeUnimiDataSource(hasSavedSession: true)
+      ..degreeExamsError = Exception('offline');
+    await tester.pumpWidget(app(source));
+    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.text('Appelli'));
+
+    expect(find.text('Algoritmi avanzati'), findsOneWidget);
+    source.degreeExamsError = null;
+    await scrollAndTap(
+      tester,
+      find.text('Altri esami non disponibili, riprova'),
+    );
+    expect(find.text('Altri esami del corso (2)'), findsOneWidget);
   });
 
   testWidgets('shows study regime and badge in the personal data', (
@@ -1186,7 +1241,6 @@ void main() {
     ) async {
       final source = await openLibraries(tester);
       source.qrKnown = false;
-      await tapVisible(tester, find.text('Le tue prenotazioni'));
       await tapVisible(tester, find.text('BICF - 1° Piano'));
 
       expect(find.textContaining('è nel PDF'), findsOneWidget);
@@ -1195,8 +1249,7 @@ void main() {
 
     testWidgets('lists past bookings', (tester) async {
       await openLibraries(tester);
-      await tapVisible(tester, find.text('Le tue prenotazioni'));
-
+      expect(find.text('Panoramica'), findsNothing);
       expect(find.text('Passate'), findsOneWidget);
       expect(find.text('BICF - 1° Piano'), findsOneWidget);
       expect(find.text('Nessuna prenotazione in programma.'), findsOneWidget);

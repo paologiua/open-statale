@@ -11,9 +11,8 @@ import 'package:open_statale/models/library.dart';
 
 /// The sections of the libraries.
 enum LibrarySection {
-  overview('Panoramica', AppIcons.services),
-  rooms('Sale', AppIcons.seat),
-  reservations('Prenotazioni', AppIcons.calendar);
+  reservations('Prenotazioni', AppIcons.calendar),
+  rooms('Sale', AppIcons.seat);
 
   const LibrarySection(this.label, this.icon);
 
@@ -22,8 +21,8 @@ enum LibrarySection {
 }
 
 /// The "Biblioteche" tab: the next seat of the student on a sky band, then
-/// the bookings with the QR access pass, the reading rooms of the libraries
-/// and every booking, from the library booking portal.
+/// the bookings with the QR access pass and the reading rooms of the
+/// libraries, from the library booking portal.
 class LibraryScreen extends ConsumerStatefulWidget {
   const LibraryScreen({super.key});
 
@@ -32,7 +31,7 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  LibrarySection _section = LibrarySection.overview;
+  LibrarySection _section = LibrarySection.reservations;
 
   void _open(LibrarySection section) => setState(() => _section = section);
 
@@ -63,8 +62,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         title: words.title,
         message: words.message,
         drawing: AppDrawing.reading,
-        low: true,
-        drawingWidth: 0.36,
+        drawingWidth: 0.46,
         clearWidth: 0,
         clearHeight: 0.6,
       ),
@@ -83,9 +81,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           AppSpacing.xxl,
         ),
         child: switch (_section) {
-          LibrarySection.overview => _Overview(seats: seats, onOpen: _open),
           LibrarySection.rooms => const _Rooms(),
           LibrarySection.reservations => _Reservations(
+            seats: seats,
             onChooseRoom: () => _open(LibrarySection.rooms),
           ),
         },
@@ -112,17 +110,25 @@ class _Sections extends StatelessWidget {
   );
 }
 
-class _Overview extends ConsumerWidget {
-  const _Overview({required this.seats, required this.onOpen});
+/// The bookings still to come, how to enter the rooms with free access, the
+/// services of the libraries, then the past bookings.
+class _Reservations extends ConsumerWidget {
+  const _Reservations({required this.seats, required this.onChooseRoom});
 
   /// The bookings still to come, first the soonest.
   final List<LibraryReservation> seats;
-  final ValueChanged<LibrarySection> onOpen;
+  final VoidCallback onChooseRoom;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(libraryCatalogProvider);
     final pass = catalog.value?.accessPass;
+    final past = [
+      ...?ref
+          .watch(libraryReservationsProvider)
+          .value
+          ?.where((r) => r.isOver()),
+    ]..sort((a, b) => b.start.compareTo(a.start));
     return _Sections([
       _upcoming(ref),
       if (catalog.isLoading && !catalog.hasValue)
@@ -132,6 +138,11 @@ class _Overview extends ConsumerWidget {
           catalog.value!.rooms.any((r) => r.access == RoomAccess.free))
         AccessPassCard(pass: pass),
       const _LibraryLinks(),
+      if (past.isNotEmpty)
+        AppTileGroup(
+          label: 'Passate',
+          children: [for (final r in past) _pastTile(context, r)],
+        ),
     ]);
   }
 
@@ -140,10 +151,7 @@ class _Overview extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          'Le tue prenotazioni',
-          onPress: () => onOpen(LibrarySection.reservations),
-        ),
+        const SectionHeader('In programma'),
         if (value.isLoading && !value.hasValue)
           const AppSkeleton(height: 260, radius: AppRadii.lg)
         else if (value.hasError && !value.hasValue)
@@ -155,7 +163,7 @@ class _Overview extends ConsumerWidget {
             onPress: () => ref.invalidate(libraryReservationsProvider),
           )
         else if (seats.isEmpty)
-          _NoSeat(onChooseRoom: () => onOpen(LibrarySection.rooms))
+          _NoSeat(onChooseRoom: onChooseRoom)
         else ...[
           NextReservationTicket(reservation: seats.first),
           for (final reservation in seats.skip(1))
@@ -167,6 +175,20 @@ class _Overview extends ConsumerWidget {
       ],
     );
   }
+
+  static AppTile _pastTile(BuildContext context, LibraryReservation r) =>
+      AppTile(
+        title: r.roomName.isEmpty ? 'Prenotazione' : r.roomName,
+        subtitle: [
+          formatLongDay(r.start),
+          formatTimeRange(r.start, r.end),
+          if (r.seat.isNotEmpty) r.seat,
+          'Codice ${r.code}',
+        ].join(' · '),
+        onPress: () =>
+            Navigator.of(context)
+                .pushNamed('/library-reservation', arguments: r),
+      );
 }
 
 /// No booking to come, and the way to the rooms.
@@ -236,67 +258,6 @@ class _Rooms extends ConsumerWidget {
           Navigator.of(context).pushNamed('/library-room', arguments: room),
     );
   }
-}
-
-/// Every booking of the student: those still to come, then the past ones.
-class _Reservations extends ConsumerWidget {
-  const _Reservations({required this.onChooseRoom});
-
-  final VoidCallback onChooseRoom;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => AsyncValueView(
-    value: ref.watch(libraryReservationsProvider),
-    loading: (_) => const _RowsSkeleton(),
-    onRetry: () => ref.invalidate(libraryReservationsProvider),
-    data: (context, reservations) {
-      if (reservations.isEmpty) {
-        return StateMessage(
-          title: 'Nessuna prenotazione',
-          message: 'Non hai mai prenotato un posto in biblioteca.',
-          actionLabel: 'Scegli una sala',
-          actionIcon: AppIcons.seat,
-          onAction: onChooseRoom,
-        );
-      }
-      final upcoming = reservations.where((r) => !r.isOver()).toList()
-        ..sort((a, b) => a.start.compareTo(b.start));
-      final past = reservations.where((r) => r.isOver()).toList()
-        ..sort((a, b) => b.start.compareTo(a.start));
-      return _Sections([
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SectionHeader('In programma'),
-            if (upcoming.isEmpty) _NoSeat(onChooseRoom: onChooseRoom),
-            for (final (i, r) in upcoming.indexed) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.md),
-              LibraryReservationCard(reservation: r),
-            ],
-          ],
-        ),
-        if (past.isNotEmpty)
-          AppTileGroup(
-            label: 'Passate',
-            children: [for (final r in past) _pastTile(context, r)],
-          ),
-      ]);
-    },
-  );
-
-  static AppTile _pastTile(BuildContext context, LibraryReservation r) =>
-      AppTile(
-        title: r.roomName.isEmpty ? 'Prenotazione' : r.roomName,
-        subtitle: [
-          formatLongDay(r.start),
-          formatTimeRange(r.start, r.end),
-          if (r.seat.isNotEmpty) r.seat,
-          'Codice ${r.code}',
-        ].join(' · '),
-        onPress: () =>
-            Navigator.of(context)
-                .pushNamed('/library-reservation', arguments: r),
-      );
 }
 
 class _RowsSkeleton extends StatelessWidget {

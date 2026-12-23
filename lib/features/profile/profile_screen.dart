@@ -7,7 +7,6 @@ import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/controllers/student_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/fees/fees_section.dart';
-import 'package:open_statale/features/home/widgets/todo_cards.dart';
 import 'package:open_statale/features/profile/widgets/personal_data_section.dart';
 import 'package:open_statale/features/services/services_section.dart';
 import 'package:open_statale/features/shared/formatters.dart';
@@ -67,8 +66,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             if (profile != null && profile.year > 0) '${profile.year}° anno',
           ].where((s) => s.isNotEmpty).join('\n'),
           drawing: AppDrawing.groovy,
-          low: true,
-          drawingWidth: 0.46,
+          drawingWidth: 0.54,
           clearWidth: 0,
           clearHeight: 0.6,
         ),
@@ -100,10 +98,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   builder: (context, data) => switch (_section) {
                     ProfileSection.data => PersonalDataSection(student: data),
                     ProfileSection.fees => FeesSection(fees: data.fees),
-                    _ => ProfileOverview(
-                      student: data,
-                      onOpenFees: () => _open(ProfileSection.fees),
-                    ),
+                    _ => ProfileOverview(student: data),
                   },
                 ),
         ),
@@ -112,17 +107,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
-/// The student number, the fees when due, and what has no section of its
-/// own: the mailbox, the card, the help and the logout.
+/// The student number and what has no section of its own: the mailbox, the card, the help and the logout.
 class ProfileOverview extends ConsumerWidget {
-  const ProfileOverview({
-    super.key,
-    required this.student,
-    required this.onOpenFees,
-  });
+  const ProfileOverview({super.key, required this.student});
 
   final StudentData student;
-  final VoidCallback onOpenFees;
 
   static const prepaidCardUrl =
       'https://www.unimi.it/it/studiare/servizi-gli-studenti/badge-carta-la-statale/carta-flash-studio-la-statale';
@@ -142,10 +131,6 @@ class ProfileOverview extends ConsumerWidget {
     final sections = <Widget>[
       if (student.profile.serialNumber.isNotEmpty)
         _SerialNumber(student.profile.serialNumber),
-      if (student.fees.toPay > 0)
-        FeesDueCard(fees: student.fees, onPress: onOpenFees)
-      else if (student.fees.items.isNotEmpty)
-        FeesPaidCard(onPress: onOpenFees),
       AppTileGroup(
         label: 'Università',
         children: [
@@ -301,8 +286,6 @@ class _ProfileSkeleton extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       AppSkeleton(height: 56, radius: AppRadii.lg),
-      SizedBox(height: AppSpacing.xl),
-      AppSkeleton(height: 112, radius: AppRadii.lg),
       SizedBox(height: AppSpacing.xl),
       AppSkeleton(height: 160, radius: AppRadii.lg),
     ],

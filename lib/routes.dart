@@ -16,10 +16,6 @@ final Map<String, WidgetBuilder> routes = {
   '/splash': (context) => const SplashScreen(),
   '/main': (context) => const MainShell(),
   '/profile': (context) => const ProfileScreen(),
-  '/personal-data': (context) =>
-      const ProfileScreen(initial: ProfileSection.data),
-  '/services': (context) =>
-      const ProfileScreen(initial: ProfileSection.services),
   '/fees': (context) => const ProfileScreen(initial: ProfileSection.fees),
   '/notice': (context) => const NoticeDetailScreen(),
   '/exam-sessions': (context) => const ExamSessionsScreen(),

@@ -8,7 +8,6 @@ import 'package:open_statale/features/events/events_section.dart';
 import 'package:open_statale/features/exam_sessions/exam_results_section.dart';
 import 'package:open_statale/features/exam_sessions/plan_exams_section.dart';
 import 'package:open_statale/features/home/home_format.dart';
-import 'package:open_statale/features/home/widgets/career_summary.dart';
 import 'package:open_statale/features/home/widgets/today_lessons.dart';
 import 'package:open_statale/features/home/widgets/todo_cards.dart';
 import 'package:open_statale/features/home/widgets/upcoming_exams.dart';
@@ -36,15 +35,7 @@ enum HomeSection {
 /// profile, and what is about the studies in the Career tab. No links out
 /// of the app here.
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({
-    super.key,
-    this.onOpenCareer,
-    this.onOpenTimetable,
-    this.now,
-  });
-
-  /// Switches to the Career tab.
-  final VoidCallback? onOpenCareer;
+  const HomeScreen({super.key, this.onOpenTimetable, this.now});
 
   /// Switches to the Lezioni tab.
   final VoidCallback? onOpenTimetable;
@@ -63,10 +54,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _refresh() => switch (_section) {
     HomeSection.today || HomeSection.notices => refreshStudent(ref),
-    HomeSection.sessions => ref.refresh(planExamsProvider.future),
+    HomeSection.sessions => _refreshSessions(),
     HomeSection.results => ref.refresh(examResultsProvider.future),
     HomeSection.events => ref.refresh(eventsProvider.future),
   };
+
+  Future<void> _refreshSessions() {
+    ref.invalidate(degreeExamsProvider);
+    return ref.refresh(planExamsProvider.future);
+  }
 
   @override
   Widget build(BuildContext context) =>
@@ -111,7 +107,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 AppSpacing.xxl,
               ),
               child: switch (_section) {
-                HomeSection.sessions => const PlanExamsSection(),
+                HomeSection.sessions => PlanExamsSection(
+                  bookings: data.bookings,
+                  now: now,
+                ),
                 HomeSection.results => const ExamResultsSection(),
                 HomeSection.events => const EventsSection(),
                 _ => NoticesSection(notices: data.notices),
@@ -125,6 +124,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
       child: child,
     );
+    final lessons = ref.watch(lessonsProvider);
+    // While the lessons load their skeleton is there.
+    if (!TodoCards.isNeeded(data.status, data.fees) &&
+        data.bookings.isEmpty &&
+        !lessons.isLoading &&
+        (lessons.value ?? const []).isEmpty) {
+      return Appear(
+        child: StateMessage(
+          title: 'Niente in programma',
+          message: lessons.hasError
+              ? 'Non hai scadenze o esami prenotati.'
+              : 'Non hai scadenze, esami prenotati o lezioni in arrivo.',
+          actionLabel: 'Vedi gli appelli',
+          actionIcon: AppIcons.examSessions,
+          onAction: () => _open(HomeSection.sessions),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -148,8 +165,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
         inset(TodayLessons(onOpen: widget.onOpenTimetable, now: now)),
-        const SizedBox(height: AppSpacing.xl),
-        inset(CareerSummary(data: data, onOpen: widget.onOpenCareer)),
         const SizedBox(height: AppSpacing.xxl),
       ],
     );

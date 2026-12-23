@@ -1,7 +1,5 @@
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/career_statistics.dart';
-import 'package:open_statale/models/exam_booking.dart';
-import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/student_data.dart';
 import 'package:open_statale/models/timetable.dart';
 import 'package:open_statale/models/transcript.dart';
@@ -31,42 +29,6 @@ String careerMessage({required double earned, required double planned}) {
 }
 
 double _sum(List<double> values) => values.fold(0, (sum, v) => sum + v);
-
-/// The booking of [exam], if the student has registered for a session.
-ExamBooking? bookingOf(PlanExam exam, List<ExamBooking> bookings) {
-  final name = normalizeName(exam.name);
-  return bookings.where((b) => normalizeName(b.course) == name).firstOrNull;
-}
-
-/// The day of the session the student has registered for, else of the next
-/// one.
-DateTime? examDay(
-  PlanExam exam,
-  List<ExamBooking> bookings, {
-  required DateTime now,
-}) => bookingOf(exam, bookings)?.day ?? exam.nextSession(today: now)?.day;
-
-/// The exams still to take by day, nearest first, those without a session
-/// last.
-List<PlanExam> nextExams(
-  List<PlanExam> exams,
-  List<ExamBooking> bookings, {
-  required DateTime now,
-}) {
-  final days =
-      [
-        for (final (i, e) in exams.indexed)
-          (
-            i: i,
-            exam: e,
-            day: examDay(e, bookings, now: now) ?? DateTime(9999),
-          ),
-      ]..sort((a, b) {
-        final byDay = a.day.compareTo(b.day);
-        return byDay != 0 ? byDay : a.i.compareTo(b.i);
-      });
-  return [for (final d in days) d.exam];
-}
 
 /// The weighted average with [cfu] more credits, all passed with [grade].
 /// Null when it can't be said: no weighted average yet, or no credits.

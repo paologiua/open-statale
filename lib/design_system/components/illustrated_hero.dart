@@ -15,8 +15,8 @@ import '../tokens/app_spacing.dart';
 /// drawing, under the status bar. [panel] follows on the page's own colour,
 /// with round corners over the band.
 ///
-/// The band takes about half of the screen, less when [low], and grows with
-/// the text. A `SectionedPage` takes its parts to move them while scrolling.
+/// The band takes about half of the screen, the same on every page, and grows
+/// with the text. A `SectionedPage` takes its parts to move them while scrolling.
 class IllustratedHero extends StatelessWidget {
   const IllustratedHero({
     super.key,
@@ -31,7 +31,6 @@ class IllustratedHero extends StatelessWidget {
     this.clearWidth = 0.52,
     this.clearHeight = 0.32,
     this.compact = false,
-    this.low = false,
   });
 
   final String title;
@@ -48,7 +47,7 @@ class IllustratedHero extends StatelessWidget {
   /// In the top-right corner.
   final Widget? action;
 
-  /// How much of the screen's width the drawing takes.
+  /// How much of the screen's width the drawing takes, on a tall one.
   final double drawingWidth;
 
   /// The empty top-left corner of the drawing, as parts of its size: the
@@ -59,27 +58,20 @@ class IllustratedHero extends StatelessWidget {
   /// Only the title: for when the keyboard takes the screen.
   final bool compact;
 
-  /// Shorter, for the pages opened many times a day.
-  final bool low;
-
   /// Air between the drawing and the panel below.
   static const lift = AppSpacing.xl;
 
   Size drawingSize(BuildContext context) {
-    final width = math.min(
-      MediaQuery.sizeOf(context).width * drawingWidth,
-      380.0,
-    );
+    final screen = MediaQuery.sizeOf(context);
+    // Smaller on short screens, or it would make some bands taller.
+    final scale = math.min(1.0, screen.height / 844);
+    final width = math.min(screen.width * drawingWidth * scale, 380.0);
     return Size(width, width / drawing.aspectRatio);
   }
 
   /// Of the whole band, from the top of the screen.
-  double minHeight(BuildContext context) {
-    final screen = MediaQuery.sizeOf(context).height;
-    return low
-        ? (screen * 0.4125).clamp(320, 380)
-        : (screen * 0.5).clamp(320, 460);
-  }
+  double minHeight(BuildContext context) =>
+      (MediaQuery.sizeOf(context).height * 0.5).clamp(376, 460);
 
   /// What the text leaves free below it for the drawing. Large text takes
   /// the whole width, above the drawing.

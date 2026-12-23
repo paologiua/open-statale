@@ -102,7 +102,6 @@ void main() {
             title: 'Marta Rinaldi',
             message: 'Informatica',
             drawing: AppDrawing.groovy,
-            low: true,
           ),
           tabs: const [
             SectionTab(label: 'Dati', icon: AppIcons.timetable),

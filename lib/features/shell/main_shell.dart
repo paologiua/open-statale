@@ -72,10 +72,7 @@ class _MainShellState extends ConsumerState<MainShell> {
         body: IndexedStack(
           index: _index,
           children: [
-            HomeScreen(
-              onOpenTimetable: () => _open(1),
-              onOpenCareer: () => _open(2),
-            ),
+            HomeScreen(onOpenTimetable: () => _open(1)),
             if (_visited.contains(1))
               const TimetableScreen()
             else

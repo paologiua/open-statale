@@ -97,19 +97,12 @@ class PendingResultsCard extends StatelessWidget {
   }
 }
 
-/// Fees to pay, and by when if the office says it. Opens the fees.
+/// Fees to pay, and by when if the office says it. Opens the fees
+/// in the profile.
 class FeesDueCard extends StatelessWidget {
-  const FeesDueCard({
-    super.key,
-    required this.fees,
-    this.onPress,
-    this.half = false,
-  });
+  const FeesDueCard({super.key, required this.fees, this.half = false});
 
   final Fees fees;
-
-  /// Defaults to opening the fees in the profile.
-  final VoidCallback? onPress;
   final bool half;
 
   @override
@@ -122,23 +115,7 @@ class FeesDueCard extends StatelessWidget {
         if (fees.nextDeadline.isNotEmpty) 'Scadenza ${fees.nextDeadline}',
       ],
       tint: context.colors.sun,
-      onPress: onPress ?? () => Navigator.of(context).pushNamed('/fees'),
+      onPress: () => Navigator.of(context).pushNamed('/fees'),
     );
   }
-}
-
-/// All the fees are paid. [onPress] opens the payments.
-class FeesPaidCard extends StatelessWidget {
-  const FeesPaidCard({super.key, required this.onPress});
-
-  final VoidCallback onPress;
-
-  @override
-  Widget build(BuildContext context) => FigureCard(
-    label: 'Tasse in regola',
-    icon: AppIcons.fees,
-    lines: const ['Vedi i pagamenti'],
-    tint: context.colors.mint,
-    onPress: onPress,
-  );
 }

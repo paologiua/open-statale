@@ -1,11 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/career/widgets/career_band.dart';
 import 'package:open_statale/features/career/widgets/career_overview.dart';
 import 'package:open_statale/features/curriculum/curriculum_section.dart';
-import 'package:open_statale/features/exam_sessions/degree_exams_section.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/features/transcript/transcript_section.dart';
 
@@ -13,8 +11,7 @@ import 'package:open_statale/features/transcript/transcript_section.dart';
 enum CareerSection {
   overview('Panoramica', AppIcons.services),
   transcript('Libretto', AppIcons.exam),
-  plan('Piano', AppIcons.curriculum),
-  exams('Esami', AppIcons.school);
+  plan('Piano', AppIcons.curriculum);
 
   const CareerSection(this.label, this.icon);
 
@@ -23,13 +20,10 @@ enum CareerSection {
 }
 
 /// What is about the studies: how far the degree is on a mint band, then
-/// the overview, the transcript, the study plan and the exams of the degree
-/// course as sections.
+/// the overview, the transcript and the study plan as sections. The exams
+/// still to take are in Home.
 class CareerScreen extends ConsumerStatefulWidget {
-  const CareerScreen({super.key, this.now});
-
-  /// Overrides the current time, for tests.
-  final DateTime? now;
+  const CareerScreen({super.key});
 
   @override
   ConsumerState<CareerScreen> createState() => _CareerScreenState();
@@ -39,14 +33,6 @@ class _CareerScreenState extends ConsumerState<CareerScreen> {
   CareerSection _section = CareerSection.overview;
 
   void _open(CareerSection section) => setState(() => _section = section);
-
-  Future<void> _refresh() {
-    if (_section == CareerSection.exams) {
-      return ref.refresh(degreeExamsProvider.future);
-    }
-    if (_section == CareerSection.overview) ref.invalidate(planExamsProvider);
-    return refreshStudent(ref);
-  }
 
   @override
   Widget build(BuildContext context) => StudentDataView(
@@ -59,13 +45,11 @@ class _CareerScreenState extends ConsumerState<CareerScreen> {
       ],
       index: _section.index,
       onChange: (i) => _open(CareerSection.values[i]),
-      onRefresh: _refresh,
+      onRefresh: () => refreshStudent(ref),
       child: _section == CareerSection.overview
           ? CareerOverview(
               data: data,
               onOpenTranscript: () => _open(CareerSection.transcript),
-              onOpenExams: () => _open(CareerSection.exams),
-              now: widget.now ?? DateTime.now(),
             )
           : Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -78,10 +62,7 @@ class _CareerScreenState extends ConsumerState<CareerScreen> {
                 CareerSection.transcript => TranscriptSection(
                   transcript: data.transcript,
                 ),
-                CareerSection.plan => CurriculumSection(
-                  courses: data.curriculum,
-                ),
-                _ => const DegreeExamsSection(),
+                _ => CurriculumSection(courses: data.curriculum),
               },
             ),
     ),

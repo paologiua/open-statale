@@ -2,8 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/features/career/career_format.dart';
 import 'package:open_statale/models/career_data.dart';
 import 'package:open_statale/models/curriculum_data.dart';
-import 'package:open_statale/models/exam_booking.dart';
-import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/last_exam.dart';
 import 'package:open_statale/models/student_data.dart';
 import 'package:open_statale/models/transcript.dart';
@@ -135,31 +133,6 @@ void main() {
       final fresh = AverageForecast(student(earned: 0, average: 0));
       expect(fresh.history, isEmpty);
     });
-  });
-
-  test('nextExams puts the nearest first, by booking or session', () {
-    const exams = [
-      PlanExam(code: 'A', name: 'SENZA APPELLI'),
-      PlanExam(
-        code: 'B',
-        name: 'RETI',
-        sessions: [ExamSession(date: '10/01/2027')],
-      ),
-      PlanExam(
-        code: 'C',
-        name: 'LOGICA',
-        sessions: [ExamSession(date: '05/01/2027')],
-      ),
-    ];
-    const bookings = [
-      ExamBooking(course: 'Logica', date: '20/02/2027', time: '', place: ''),
-    ];
-    final now = DateTime(2026, 12, 23);
-    expect(nextExams(exams, bookings, now: now).map((e) => e.code), [
-      'B',
-      'C',
-      'A',
-    ]);
   });
 
   test('says what the last exam did to the average', () {

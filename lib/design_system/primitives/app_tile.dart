@@ -3,6 +3,7 @@ import 'package:forui/forui.dart';
 
 import '../components/section_header.dart';
 import '../icons/app_icons.dart';
+import '../tokens/app_spacing.dart';
 
 /// A row of a [AppTileGroup]: optional leading widget, title, subtitle and
 /// a chevron when it can be tapped.
@@ -16,6 +17,7 @@ class AppTile extends StatelessWidget with FTileMixin {
     this.onPress,
     this.destructive = false,
     this.showChevron,
+    this.expanded,
   });
 
   final String title;
@@ -28,17 +30,38 @@ class AppTile extends StatelessWidget with FTileMixin {
   /// Defaults to true when [onPress] is set and the tile is not destructive.
   final bool? showChevron;
 
+  /// Whether the tiles below that this one opens and closes are shown. Null
+  /// for a tile that doesn't: the others are the heading of theirs.
+  final bool? expanded;
+
   @override
   Widget build(BuildContext context) {
+    final expanded = this.expanded;
     final chevron = showChevron ?? (onPress != null && !destructive);
-    return FTile(
+    final tile = FTile(
       variant: destructive ? FItemVariant.destructive : FItemVariant.primary,
       prefix: leading,
-      title: Text(title),
+      title: expanded == null
+          ? Text(title)
+          // One line alone would be too low to tap.
+          : Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Text(
+                title,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
       subtitle: subtitle == null ? null : Text(subtitle!),
-      suffix: trailing ?? (chevron ? const Icon(AppIcons.chevronRight) : null),
+      suffix:
+          trailing ??
+          switch (expanded) {
+            true => const Icon(AppIcons.chevronUp),
+            false => const Icon(AppIcons.chevronDown),
+            null => chevron ? const Icon(AppIcons.chevronRight) : null,
+          },
       onPress: onPress,
     );
+    return expanded == null ? tile : Semantics(expanded: expanded, child: tile);
   }
 }
 
