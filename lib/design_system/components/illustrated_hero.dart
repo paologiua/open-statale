@@ -230,17 +230,33 @@ class HeroPanel extends StatelessWidget {
   );
 }
 
-/// Tells the [HeroButton]s below it whether the panel reached them.
+/// Tells the [HeroButton]s below it whether the panel reached them, and
+/// whether the band is dark.
 class HeroScope extends InheritedWidget {
-  const HeroScope({super.key, required this.covered, required super.child});
+  const HeroScope({
+    super.key,
+    required this.covered,
+    this.dark = false,
+    required super.child,
+  });
 
   final bool covered;
+  final bool dark;
 
-  static bool coveredOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<HeroScope>()?.covered ?? false;
+  static HeroScope? _of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HeroScope>();
+
+  static bool coveredOf(BuildContext context) => _of(context)?.covered ?? false;
+
+  /// The surface of what sits on the band: white, or the one of the cards
+  /// where the band is dark.
+  static Color surfaceOf(BuildContext context) => _of(context)?.dark ?? false
+      ? context.colors.card
+      : const Color(0xFFFFFFFF);
 
   @override
-  bool updateShouldNotify(HeroScope old) => covered != old.covered;
+  bool updateShouldNotify(HeroScope old) =>
+      covered != old.covered || dark != old.dark;
 }
 
 /// A round button on a band: white, then grey once the panel is behind it.
@@ -262,6 +278,7 @@ class HeroButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final covered = HeroScope.coveredOf(context);
+    final dark = HeroScope._of(context)?.dark ?? false;
     return AppPressable(
       semanticLabel: semanticLabel,
       onPress: onPress,
@@ -271,13 +288,13 @@ class HeroButton extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: covered ? colors.muted : const Color(0xFFFFFFFF),
+          color: covered ? colors.muted : HeroScope.surfaceOf(context),
           shape: BoxShape.circle,
         ),
         child: AppIcon(
           icon,
           size: 22,
-          color: covered ? colors.foreground : colors.ink,
+          color: covered || dark ? colors.foreground : colors.ink,
         ),
       ),
     );

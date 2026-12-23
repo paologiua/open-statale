@@ -58,11 +58,12 @@ class _ExpandableSectionState extends State<ExpandableSection> {
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   AnimatedRotation(
-                    turns: _open ? 0.25 : 0,
+                    turns: _open ? 0.5 : 0,
                     duration: duration,
                     curve: AppMotion.enter,
                     child: AppIcon(
-                      AppIcons.chevronRight,
+                      AppIcons.chevronDown,
+                      size: 18,
                       color: colors.mutedForeground,
                     ),
                   ),

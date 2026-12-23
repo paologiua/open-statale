@@ -3,69 +3,96 @@ import 'package:flutter/widgets.dart';
 import '../primitives/app_card.dart';
 import '../primitives/app_text.dart';
 import '../theme/app_theme.dart';
-import '../tokens/app_colors.dart';
 import '../tokens/app_spacing.dart';
 import '../tokens/app_typography.dart';
 
-/// One box of a [FactPair].
+/// One half of a [FactPair].
 class Fact {
-  const Fact({
-    required this.label,
-    required this.value,
-    this.note = '',
-    required this.tint,
-  });
+  const Fact({required this.label, required this.value, this.note = ''});
 
   final String label;
   final String value;
   final String note;
-  final AppTint tint;
 }
 
-/// The two facts one opens a page for, big and side by side, on two
-/// different tints. A value too long for the big size takes two lines of a
-/// smaller one.
+/// The two facts one opens a page for, big and side by side in a white card
+/// with a line between them; one above the other with large text. A value too
+/// long for the big size takes two lines of a smaller one.
 class FactPair extends StatelessWidget {
   const FactPair(this.first, this.second, {super.key});
 
   final Fact first;
   final Fact second;
 
-  static const _gap = AppSpacing.md;
   static const _padding = AppSpacing.lg;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = (constraints.maxWidth - _gap) / 2 - _padding * 2;
-      return IntrinsicHeight(
-        child: Row(
+  Widget build(BuildContext context) {
+    final line = BorderSide(color: context.colors.border);
+    if (context.largeText) {
+      return AppCard(
+        padding: EdgeInsets.zero,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: _box(context, first, width)),
-            const SizedBox(width: _gap),
-            Expanded(child: _box(context, second, width)),
+            _FactBox(first),
+            DecoratedBox(
+              decoration: BoxDecoration(border: Border(top: line)),
+              child: _FactBox(second),
+            ),
           ],
         ),
       );
-    },
-  );
+    }
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth / 2 - _padding * 2;
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _FactBox(first, width: width)),
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(border: Border(left: line)),
+                    child: _FactBox(second, width: width),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
 
-  Widget _box(BuildContext context, Fact fact, double width) {
-    final big = _fits(context, fact.value, width);
+class _FactBox extends StatelessWidget {
+  const _FactBox(this.fact, {this.width});
+
+  final Fact fact;
+
+  /// What the value has, to choose its size. With large text null: always
+  /// the smaller one.
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = this.width;
+    final big = width != null && _fits(context, fact.value, width);
     return MergeSemantics(
-      child: AppCard(
-        tint: fact.tint,
-        padding: const EdgeInsets.all(_padding),
+      child: Padding(
+        padding: const EdgeInsets.all(FactPair._padding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AppText.caption(fact.label, color: fact.tint.foreground),
+            AppText.caption(fact.label),
             const SizedBox(height: AppSpacing.xs),
             AppText(
               fact.value,
               variant: big ? AppTextVariant.metric : AppTextVariant.title,
-              color: context.colors.foreground,
               maxLines: big ? 1 : 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -74,7 +101,7 @@ class FactPair extends StatelessWidget {
               AppText(
                 fact.note,
                 variant: AppTextVariant.bodySmall,
-                color: fact.tint.foreground,
+                tone: AppTextTone.muted,
               ),
             ],
           ],

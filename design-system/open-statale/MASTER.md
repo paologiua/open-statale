@@ -33,7 +33,8 @@ yellow greeting with a hand-drawn person. Flat pastel surfaces, hairline borders
 | sky (tint) | `#DDEBFF` / `#1F4B8C` | `#1D304D` / `#AFCEFF` | Variety |
 
 All text pairs are ≥ 4.5:1. `hero` and the art surfaces stay light in the dark theme too, because the drawings
-have black lines and see-through bodies: always put `ink` on them, never `foreground`.
+have black lines and see-through bodies: always put `ink` on them, never `foreground`. The tints
+turn dark instead: `foreground` on them, also as the band of a `SubjectPage`.
 
 ## Typography (`AppTypography`)
 
@@ -66,7 +67,16 @@ Figtree (400–800), bundled in `assets/fonts/` (OFL).
   panel reach the top. Through `SectionedPage` (tabs;
   `low` bands on Lessons, Libraries and Profile) and `BandDetailPage` (a page about one thing: way back, line
   of context, title). `BandHeader` is only the bar, for documents.
-- **`FactPair`**: the two facts a page is opened for, in 34, or 21 on two lines when long.
+- **`SubjectPage`**: a subject in an academic year, or a lesson with its day in place of the year, on the
+  soft tint of the subject (`CourseLook`), dark in the dark theme like the cards of the lessons, with `foreground` on it. The whole name, never cut, the year to change
+  and the icon in a 56px tile. It scrolls like the Profile; the bar takes the name with the year below, as one
+  button.
+- **`showAppChoice`**: one of a few options, in a white panel that rises from the bottom with the corners of the page
+  panel (28), a section title and rows with lines like `DetailRows`; a check on the current one. Never a dialog or a
+  floating menu.
+- **`DetailRows`**: facts to read, label and value with hairlines, no card nor icons because they can't be tapped.
+- **`FactPair`**: the two facts a page is opened for, in 34, or 21 on two lines when long, in one white card with a
+  line between them, never on tints.
 - **`QuickActions`**: up to three actions with an icon, instead of a pile of buttons.
 - **`TicketCard`**: ticket or receipt with a line to tear, `TicketRow` and `TicketTotal`; padding 24, rows 8 apart.
 - **`ExpandableGroup`**: `ExpandableSection`s in one card with hairlines.
@@ -115,7 +125,12 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
   for a grade) with the last exam below, on mint or on sun with honours; the exams still to take as cards with drawings.
 - **Charts**: one `primary` series on hairline gridlines, grey for context; text never takes the series colour.
 - **Lessons**: a peach band with how the day stands, then Giorno (hours at the side, the room in large, the free
-  time between two lessons), Settimana and Corsi. A lesson and a course open as `BandDetailPage`.
+  time between two lessons), Settimana and Corsi. A lesson opens as a `SubjectPage` in the
+  colour of its card, without tabs: start and room as `FactPair`, notes, then rows that do something (online,
+  course, calendar, map, mail) and the details. Yellow only to say it is cancelled.
+- **Course**: a `SubjectPage` in the colour and with the icon of the row or card it was opened from, else
+  `courseTint` of the name and the book. Panoramica (links out, teachers, details), Programma and, when there are
+  any, Obiettivi. Below the band only white, greys and violet icons.
 - **Libraries**: a sky band with the next seat, then Panoramica (the next booking as a violet ticket, the QR
   access pass, Minerva and BiblioHELP), Sale and Prenotazioni. The QR code is black on white in dark too.
 - **Profile**: a lilac band with the name, then Panoramica (student number to copy, fees, mailbox, card, logout),

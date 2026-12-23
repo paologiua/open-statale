@@ -1,7 +1,10 @@
+import 'dart:collection';
+
 import 'package:open_statale/models/timetable.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/features/library/library_screen.dart';
 import 'package:open_statale/controllers/library_controller.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,8 +18,11 @@ import 'package:open_statale/features/career/career_screen.dart';
 import 'package:open_statale/features/course_info/course_info_screen.dart';
 import 'package:open_statale/features/home/home_screen.dart';
 import 'package:open_statale/features/library/library_format.dart';
+import 'package:open_statale/features/shell/main_shell.dart';
 import 'package:open_statale/features/timetable/timetable_screen.dart';
+import 'package:open_statale/features/timetable/widgets/lesson_block.dart';
 import 'package:open_statale/models/career_data.dart';
+import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/curriculum_data.dart';
 import 'package:open_statale/models/exam_session.dart';
@@ -1281,7 +1287,7 @@ void main() {
       final lesson = sampleLessons(DateTime.now().add(const Duration(days: 2)))
           .first;
       Navigator.of(tester.element(find.byType(TimetableScreen)))
-          .pushNamed('/lesson', arguments: lesson);
+          .pushNamed('/lesson', arguments: LessonArgs(lesson));
       await tester.pumpAndSettle();
 
       expect(find.text('Algoritmi avanzati'), findsOneWidget);
@@ -1297,15 +1303,15 @@ void main() {
       );
       expect(find.text('Portare il portatile'), findsOneWidget);
 
-      await scrollAndTapIn(tester, find.text('Calendario'));
+      await scrollAndTapIn(tester, find.text('Aggiungi al calendario'));
       expect(calendar.events.single.title, 'Algoritmi avanzati');
       expect(calendar.events.single.start, lesson.start);
       expect(calendar.events.single.location, contains('Aula Magna'));
 
-      await scrollAndTapIn(tester, find.text('Mappa'));
+      await scrollAndTapIn(tester, find.text('Settore didattico'));
       expect(links.maps.single, 'Settore didattico, Via Celoria, 20, Milano');
 
-      await scrollAndTapIn(tester, find.text('Scrivi al docente'));
+      await scrollAndTapIn(tester, find.text('Bianchi Anna'));
       expect(links.opened.last, startsWith('mailto:anna.bianchi@unimi.it'));
     });
 
@@ -1338,6 +1344,110 @@ void main() {
       expect(find.text('Aggiungi un corso'), findsOneWidget);
     });
 
+    testWidgets('a lesson has the colour of its card and its day in the bar', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(HomeScreen));
+      final lesson = sampleLessons().first;
+      final look = CourseLook(
+        context,
+        tint: context.colors.sky,
+        icon: SubjectIcons.algorithms,
+      );
+      Navigator.of(context)
+          .pushNamed('/lesson', arguments: LessonArgs(lesson, look: look));
+      await tester.pumpAndSettle();
+
+      final page = tester.widget<SubjectPage>(find.byType(SubjectPage));
+      expect(page.tint, same(context.colors.sky));
+      expect(page.icon, same(SubjectIcons.algorithms));
+      expect(find.text('Lezione'), findsOneWidget);
+      final day = find.text(formatLongDay(lesson.start));
+      expect(day, findsOneWidget);
+
+      final position = tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(SubjectPage),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('Lezione'), findsNothing);
+      expect(find.text('Algoritmi avanzati').hitTestable(), findsOneWidget);
+      expect(day.hitTestable(), findsOneWidget);
+    });
+
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.6, 2.0]) {
+        testWidgets('a lesson fits at 320, text $scale, dark $dark', (
+          tester,
+        ) async {
+          tester.view
+            ..physicalSize = const Size(320, 568)
+            ..devicePixelRatio = 1;
+          tester.platformDispatcher
+            ..textScaleFactorTestValue = scale
+            ..platformBrightnessTestValue = dark
+                ? Brightness.dark
+                : Brightness.light;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearAllTestValues);
+          await tester.pumpWidget(
+            app(FakeUnimiDataSource(hasSavedSession: true)),
+          );
+          await tester.pumpAndSettle();
+          final day = DateTime.now().add(const Duration(days: 2));
+          Navigator.of(tester.element(find.byType(HomeScreen))).pushNamed(
+            '/lesson',
+            arguments: LessonArgs(
+              Lesson(
+                courseId: 'X',
+                courseCode: 'F1X-01',
+                courseName:
+                    'Progettazione di sistemi operativi distribuiti e '
+                    'laboratorio di programmazione concorrente avanzata',
+                start: DateTime(day.year, day.month, day.day, 10, 30),
+                end: DateTime(day.year, day.month, day.day, 12),
+                type: 'Laboratorio',
+                teacher: 'Bianchi Anna, Verdi Ugo',
+                teacherEmails: const [
+                  'anna.bianchi.docente@example.org',
+                  'ugo.verdi.docente@example.org',
+                ],
+                room: 'Laboratorio Sigma del primo piano',
+                roomCapacity: 40,
+                site: 'Settore didattico',
+                siteAddress: 'Via Celoria, 20, Milano',
+                path: 'INFORMATICA MAGISTRALE [F1X] - 1 anno',
+                notes: const ['Portare il portatile'],
+                onlineLinks: const ['https://example.org/live'],
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          await tester.scrollUntilVisible(
+            find.text('F1X-01'),
+            200,
+            scrollable: find
+                .descendant(
+                  of: find.byType(SubjectPage),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
     testWidgets('a cancelled lesson with two teachers and a long room', (
       tester,
     ) async {
@@ -1352,26 +1462,29 @@ void main() {
       final day = DateTime.now().add(const Duration(days: 2));
       Navigator.of(tester.element(find.byType(HomeScreen))).pushNamed(
         '/lesson',
-        arguments: Lesson(
-          courseId: 'X',
-          courseCode: 'F1X-01',
-          courseName: 'ALGORITMI AVANZATI',
-          start: DateTime(day.year, day.month, day.day, 10),
-          end: DateTime(day.year, day.month, day.day, 12),
-          type: 'Lezione',
-          teacher: 'Bianchi Anna, Verdi Ugo',
-          teacherEmails: const ['a@example.org', 'b@example.org'],
-          room: 'Laboratorio Sigma',
-          onlineLinks: const ['https://example.org/live'],
-          cancelled: true,
+        arguments: LessonArgs(
+          Lesson(
+            courseId: 'X',
+            courseCode: 'F1X-01',
+            courseName: 'ALGORITMI AVANZATI',
+            start: DateTime(day.year, day.month, day.day, 10),
+            end: DateTime(day.year, day.month, day.day, 12),
+            type: 'Lezione',
+            teacher: 'Bianchi Anna, Verdi Ugo',
+            teacherEmails: const ['a@example.org', 'b@example.org'],
+            room: 'Laboratorio Sigma',
+            onlineLinks: const ['https://example.org/live'],
+            cancelled: true,
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('Questa lezione è stata annullata.'), findsOneWidget);
-      expect(find.text('Calendario'), findsNothing);
+      expect(find.text('Aggiungi al calendario'), findsNothing);
       expect(find.text('Laboratorio Sigma'), findsOneWidget);
-      expect(find.text('Scrivi ai docenti'), findsOneWidget);
+      expect(find.text('Docenti'), findsOneWidget);
+      expect(find.text('Bianchi Anna, Verdi Ugo'), findsOneWidget);
       await tester.tap(find.text('b@example.org'));
       await tester.pumpAndSettle();
       expect(links.opened.last, startsWith('mailto:b@example.org'));
@@ -1468,9 +1581,75 @@ void main() {
 
     /// The numbers of the sample course.
     void expectFacts() {
-      for (final text in ['Crediti', '6', 'INF/01', 'Ore', '48', 'Italiano']) {
+      for (final text in [
+        'Crediti',
+        '6 CFU',
+        'INF/01',
+        'Ore',
+        '48',
+        'Italiano',
+      ]) {
         expect(find.text(text), findsOneWidget);
       }
+    }
+
+    /// Picks [year] from the panel the year of the page opens.
+    Future<void> chooseYear(WidgetTester tester, int year) async {
+      await tester.tap(find.bySemanticsLabel(RegExp(r'cambia$')).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(academicYearLabel(year)).last);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> openTab(WidgetTester tester, String label) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(SectionTabs).last,
+          matching: find.text(label),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The new content comes in after a frame.
+      await tester.pump(AppMotion.stagger);
+      await tester.pumpAndSettle();
+    }
+
+    ScrollPosition pagePosition(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(SubjectPage),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+
+    SubjectPage subjectPage(WidgetTester tester) =>
+        tester.widget(find.byType(SubjectPage));
+
+    /// Opens the course page as a row without a colour does.
+    Future<void> openPlain(
+      WidgetTester tester, {
+      String name = 'ALGORITMI AVANZATI',
+      String code = '',
+    }) async {
+      Navigator.of(tester.element(find.byType(MainShell))).pushNamed(
+        '/course-info',
+        arguments: CourseInfoArgs(CourseRef(name: name, timetableCode: code)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// The source with only [info] for the current year.
+    FakeUnimiDataSource sourceWith(CourseInfo info) {
+      final current = academicEndYear(DateTime.now());
+      return courseSource()
+        ..teachingCatalog = {
+          current: [TeachingHit(title: info.title, url: info.url)],
+        }
+        ..teachingPages = {info.url: info}
+        ..teachingsByCode = {(current, 'X-1'): info};
     }
 
     testWidgets('opens a course page from the study plan', (tester) async {
@@ -1485,6 +1664,7 @@ void main() {
       expect(find.text('Algoritmi avanzati'), findsOneWidget);
       expectFacts();
       // The program of a single edition starts open, the rest closed.
+      await openTab(tester, 'Programma');
       await tester.scrollUntilVisible(
         find.text('Algoritmi di approssimazione'),
         200,
@@ -1496,18 +1676,20 @@ void main() {
         find.text('Modalità di verifica dell’apprendimento'),
       );
       expect(find.text('Esame orale.'), findsOneWidget);
-      await scrollAndTapIn(tester, find.text('Obiettivi del corso'));
+      await openTab(tester, 'Obiettivi');
+      expect(find.text('Obiettivi del corso'), findsOneWidget);
       expect(
         find.text('Saper progettare algoritmi efficienti.'),
         findsOneWidget,
       );
 
+      await openTab(tester, 'Panoramica');
       await scrollAndTapIn(tester, find.text('MyAriel'));
       expect(
         links.opened.last,
         'https://myariel.unimi.it/course/view.php?id=1',
       );
-      await scrollAndTapIn(tester, find.text('Telegram'));
+      await scrollAndTapIn(tester, find.text('Gruppo Telegram'));
       expect(links.opened.last, 'https://t.me/+algoritmi');
       // The university lists a MyAriel site: no older Ariel site.
       expect(find.text('Ariel'), findsNothing);
@@ -1520,17 +1702,20 @@ void main() {
       await tester.pumpAndSettle();
       await openStudyPlanCourse(tester);
 
-      await tester.tap(find.text(academicYearLabel(current - 1)));
-      await tester.pumpAndSettle();
+      await chooseYear(tester, current - 1);
       expect(
         find.text('Non c’è nel ${academicYearLabel(current - 1)}'),
         findsOneWidget,
       );
 
-      await tester.tap(find.text(academicYearLabel(current - 2)));
-      await tester.pumpAndSettle();
-      expect(find.text('Responsabile: Neri Carlo'), findsOneWidget);
+      expect(find.byType(SectionTabs), findsNothing);
+
+      await chooseYear(tester, current - 2);
+      // Neither objectives nor outcomes that year.
+      expect(find.text('Obiettivi'), findsNothing);
+      await openTab(tester, 'Programma');
       expect(find.text('Grafi e flussi.'), findsOneWidget);
+      await openTab(tester, 'Panoramica');
       // No site from the university that year: the one the students know.
       await tester.scrollUntilVisible(
         find.text('Ariel'),
@@ -1540,8 +1725,8 @@ void main() {
       expect(find.text('Ariel'), findsOneWidget);
 
       // Back to a year already seen: not downloaded again.
-      await tester.tap(find.text(academicYearLabel(current)));
-      await tester.pumpAndSettle();
+      await chooseYear(tester, current);
+      expectFacts();
       expect(source.teachingSearches, hasLength(3));
     });
 
@@ -1563,7 +1748,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Apri il ${academicYearLabel(current - 2)}'));
       await tester.pumpAndSettle();
-      expect(find.text('Responsabile: Neri Carlo'), findsOneWidget);
+      expect(
+        find.text('Anno ${academicYearLabel(current - 2)}'),
+        findsOneWidget,
+      );
+      await openTab(tester, 'Programma');
+      expect(find.text('Grafi e flussi.'), findsOneWidget);
     });
 
     testWidgets('says when no year has the course, rather than showing '
@@ -1834,11 +2024,11 @@ void main() {
 
       expectFacts();
       await tester.scrollUntilVisible(
-        find.text('unimi.it'),
+        find.text('Pagina su unimi.it'),
         200,
         scrollable: pageScrollable,
       );
-      expect(find.text('Telegram'), findsNothing);
+      expect(find.text('Gruppo Telegram'), findsNothing);
     });
 
     testWidgets('opens the course of a lesson by its timetable code', (
@@ -1856,7 +2046,7 @@ void main() {
 
       final lesson = sampleLessons(DateTime.now()).first;
       Navigator.of(tester.element(find.byType(TimetableScreen)))
-          .pushNamed('/lesson', arguments: lesson);
+          .pushNamed('/lesson', arguments: LessonArgs(lesson));
       await tester.pumpAndSettle();
       await scrollAndTapIn(tester, find.text('Informazioni sul corso'));
 
@@ -1864,5 +2054,299 @@ void main() {
       expectFacts();
       expect(source.teachingSearches, isEmpty);
     });
+
+    testWidgets('a lesson gives the page the colour and icon of its card', (
+      tester,
+    ) async {
+      // Two in a row of the same course: the second card changes colour.
+      final now = DateTime.now();
+      final lesson = sampleLessons(now).first;
+      final source = courseSource();
+      await tester.pumpWidget(app(source));
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.byType(MainShell))).push(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, __, ___) => AppScaffold(
+            body: SingleChildScrollView(
+              child: DayAgenda(lessons: [lesson, lesson]),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final cards = find.descendant(
+        of: find.byType(DayAgenda),
+        matching: find.byType(AppDuotoneTile),
+      );
+      final colors = tester.element(cards.last).colors;
+      final tile = tester.widget<AppDuotoneTile>(cards.last);
+      final tint = colors.tints.firstWhere(
+        (t) => t.foreground == tile.tint.foreground,
+      );
+      expect(
+        tint,
+        isNot(same(courseTint(tester.element(cards.last), lesson.courseCode))),
+      );
+
+      await tester.tap(cards.last);
+      await tester.pumpAndSettle();
+      await scrollAndTapIn(tester, find.text('Informazioni sul corso'));
+      expect(subjectPage(tester).tint, same(tint));
+      expect(subjectPage(tester).icon, same(tile.icon));
+    });
+
+    testWidgets('a row of the study plan gives its colour and icon', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(courseSource()));
+      await tester.pumpAndSettle();
+      await openStudyPlanCourse(tester);
+      expect(subjectPage(tester).icon, same(SubjectIcons.algorithms));
+    });
+
+    testWidgets('without a coloured card, the page has the default look', (
+      tester,
+    ) async {
+      await tester.pumpWidget(app(courseSource()));
+      await tester.pumpAndSettle();
+      await openPlain(tester);
+      expect(tester.takeException(), isNull);
+      expect(subjectPage(tester).icon, same(SubjectIcons.generic));
+      expect(
+        subjectPage(tester).tint,
+        same(
+          courseTint(
+            tester.element(find.byType(SubjectPage)),
+            'ALGORITMI AVANZATI',
+          ),
+        ),
+      );
+    });
+
+    testWidgets('the name goes in the bar and a new tab starts from its top', (
+      tester,
+    ) async {
+      final current = academicEndYear(DateTime.now());
+      await tester.pumpWidget(app(courseSource()));
+      await tester.pumpAndSettle();
+      await openPlain(tester);
+      final bar = find.descendant(
+        of: find.byType(SubjectPage),
+        matching: find.byType(PinnedHeaderSliver),
+      );
+      Finder inBar(String text) =>
+          find.descendant(of: bar.first, matching: find.text(text));
+      expect(inBar('Corso'), findsOneWidget);
+
+      final page = pagePosition(tester);
+      page.jumpTo(page.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(inBar('Corso'), findsNothing);
+      expect(inBar('Algoritmi avanzati'), findsOneWidget);
+      expect(inBar(academicYearLabel(current)), findsOneWidget);
+
+      await openTab(tester, 'Obiettivi');
+      expect(inBar('Algoritmi avanzati'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Obiettivi del corso')).dy,
+        moreOrLessEquals(
+          tester.getBottomLeft(find.byType(SectionTabs).last).dy +
+              AppSpacing.xl,
+          epsilon: 1,
+        ),
+      );
+
+      // The name and the year in the bar are one button. That year has no
+      // objectives: the page goes back to the first tab.
+      await tester.tap(inBar('Algoritmi avanzati'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(academicYearLabel(current - 2)).last);
+      await tester.pumpAndSettle();
+      expect(inBar(academicYearLabel(current - 2)), findsOneWidget);
+      expect(find.text('Dettagli'), findsOneWidget);
+    });
+
+    testWidgets('has labels for screen readers', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final year = academicYearLabel(academicEndYear(DateTime.now()));
+      await tester.pumpWidget(app(courseSource()));
+      await tester.pumpAndSettle();
+      await openPlain(tester);
+      expect(find.bySemanticsLabel('Indietro'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Anno accademico $year, cambia'),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Panoramica')),
+        isSemantics(isButton: true, isSelected: true),
+      );
+      await openTab(tester, 'Programma');
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Programma').last),
+        isSemantics(isButton: true, isExpanded: true),
+      );
+
+      final page = pagePosition(tester);
+      page.jumpTo(page.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(
+          'Algoritmi avanzati, Anno accademico $year, cambia',
+        ),
+        findsOneWidget,
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('several teachers and editions, no links but unimi.it', (
+      tester,
+    ) async {
+      const info = CourseInfo(
+        title: 'Analisi',
+        url: 'https://www.unimi.it/analisi',
+        teachers: [
+          CourseTeacher(name: 'Rossi Ada', officeHours: ['lunedì']),
+          CourseTeacher(name: 'Verdi Ugo', website: 'https://verdi.example'),
+        ],
+        editions: [
+          CourseEdition(
+            name: 'Turno A',
+            coordinator: 'Rossi Ada',
+            period: 'Primo semestre',
+            sections: [
+              CourseSection(title: 'Programma A', paragraphs: ['Limiti.']),
+            ],
+          ),
+          CourseEdition(name: 'Turno B'),
+        ],
+      );
+      await tester.pumpWidget(app(sourceWith(info)));
+      await tester.pumpAndSettle();
+      await openPlain(tester, name: 'ANALISI');
+
+      expect(find.text('Pagina su unimi.it'), findsOneWidget);
+      expect(find.text('MyAriel'), findsNothing);
+      expect(find.text('Gruppo Telegram'), findsNothing);
+      expect(find.text('Docenti'), findsOneWidget);
+      expect(find.text('Ricevimento: lunedì'), findsOneWidget);
+      expect(find.text('Sito di Verdi Ugo'), findsOneWidget);
+      // Nothing to say: no empty rows.
+      expect(find.text('Dettagli'), findsNothing);
+      expect(find.text('Obiettivi'), findsNothing);
+
+      await openTab(tester, 'Programma');
+      expect(
+        find.text('Responsabile: Rossi Ada · Primo semestre'),
+        findsOneWidget,
+      );
+      expect(find.text('Limiti.'), findsNothing);
+      expect(find.text('Turno B'), findsOneWidget);
+      expect(
+        find.text('Il programma non è ancora pubblicato.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('keeps the links when unimi.it can\'t be loaded', (
+      tester,
+    ) async {
+      final source = courseSource()..teachingPages = _Unreachable();
+      await tester.pumpWidget(app(source));
+      await tester.pumpAndSettle();
+      await openPlain(tester);
+      expect(find.byType(ErrorState), findsOneWidget);
+      expect(find.text('Riprova'), findsOneWidget);
+      expect(find.byType(SectionTabs), findsNothing);
+      expect(find.text('Gruppo Telegram'), findsOneWidget);
+      expect(find.text('Pagina su unimi.it'), findsNothing);
+    });
+
+    for (final dark in [false, true]) {
+      for (final scale in [1.0, 1.6, 2.0]) {
+        testWidgets(
+          'fits 320 points, text $scale, ${dark ? 'dark' : 'light'}',
+          (tester) async {
+            tester.view
+              ..physicalSize = const Size(320, 640)
+              ..devicePixelRatio = 1;
+            tester.platformDispatcher
+              ..textScaleFactorTestValue = scale
+              ..platformBrightnessTestValue = dark
+                  ? Brightness.dark
+                  : Brightness.light;
+            addTearDown(tester.view.reset);
+            addTearDown(tester.platformDispatcher.clearAllTestValues);
+            const name =
+                'Architettura degli elaboratori sistemi operativi e '
+                'fondamenti di programmazione concorrente e distribuita';
+            final sample = sampleTeachingPages.values.first;
+            await tester.pumpWidget(
+              app(
+                sourceWith(
+                  CourseInfo(
+                    title: name,
+                    url: sample.url,
+                    cfu: sample.cfu,
+                    grading: sample.grading,
+                    degreeCourses: const [
+                      "Informatica (Classe LM-18)-immatricolati nell'a.a. "
+                          '2025/26',
+                    ],
+                    editions: sample.editions,
+                    objectives: sample.objectives,
+                    teachers: sample.teachers,
+                    teachingSites: sample.teachingSites,
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            // Other pages are not what this test is about.
+            tester.takeException();
+            await openPlain(tester, name: name, code: 'X-1');
+            expect(tester.takeException(), isNull);
+            final title = find.text(name).first;
+            expect(
+              tester
+                  .renderObject<RenderParagraph>(
+                    find.descendant(of: title, matching: find.byType(RichText)),
+                  )
+                  .didExceedMaxLines,
+              isFalse,
+            );
+
+            // The name may push the tabs below the screen.
+            final page = pagePosition(tester);
+            page.jumpTo(page.maxScrollExtent);
+            await tester.pumpAndSettle();
+            expect(find.byType(SectionTabs), findsOneWidget);
+            expect(tester.takeException(), isNull);
+            for (final tab in ['Programma', 'Obiettivi']) {
+              await openTab(tester, tab);
+              expect(tester.takeException(), isNull);
+            }
+            await tester.tap(find.bySemanticsLabel(RegExp(r'cambia$')).first);
+            await tester.pumpAndSettle();
+            expect(find.byIcon(AppIcons.check), findsOneWidget);
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
   });
+}
+
+/// Teaching pages that fail to load.
+class _Unreachable extends MapBase<String, CourseInfo> {
+  @override
+  CourseInfo? operator [](Object? key) => throw StateError('offline');
+  @override
+  void operator []=(String key, CourseInfo value) {}
+  @override
+  Iterable<String> get keys => const [];
+  @override
+  void clear() {}
+  @override
+  CourseInfo? remove(Object? key) => null;
 }

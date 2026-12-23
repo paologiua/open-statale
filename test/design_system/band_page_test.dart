@@ -142,4 +142,53 @@ void main() {
       moreOrLessEquals(47 + BandBar.height),
     );
   });
+
+  for (final still in [false, true]) {
+    testWidgets('a subject scrolls like the other pages, '
+        '${still ? 'reduced motion' : 'motion'}', (tester) async {
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _host(
+          SubjectPage(
+            barTitle: 'Corso',
+            title: 'Basi di dati',
+            tint: AppColors.light.sun,
+            icon: SubjectIcons.databases,
+            years: AppChoice(
+              options: const ['2026/27', '2025/26'],
+              selected: 0,
+              onSelect: (_) {},
+            ),
+            tabs: const [
+              SectionTab(label: 'Panoramica', icon: AppIcons.services),
+              SectionTab(label: 'Programma', icon: AppIcons.exam),
+            ],
+            onTab: (_) {},
+            child: _short,
+          ),
+          still: still,
+        ),
+      );
+      final page = tester.state<ScrollableState>(find.byType(Scrollable).first);
+      double words() => tester.getTopLeft(find.text('Anno 2026/27')).dy;
+      double tabs() => tester.getTopLeft(find.byType(SectionTabs)).dy;
+      final start = words();
+      final tabsStart = tabs();
+
+      page.position.jumpTo(24);
+      await tester.pumpAndSettle();
+      expect(words(), moreOrLessEquals(start - 24));
+      expect(tabs(), moreOrLessEquals(tabsStart - 24));
+      expect(find.text('Corso'), findsOneWidget);
+
+      page.position.jumpTo(page.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(find.text('Corso'), findsNothing);
+      expect(find.text('2026/27'), findsOneWidget);
+      expect(tabs(), moreOrLessEquals(47 + BandBar.height));
+    });
+  }
 }

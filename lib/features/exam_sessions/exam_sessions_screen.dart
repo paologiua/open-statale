@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/models/course_info.dart';
@@ -10,14 +11,16 @@ import 'package:open_statale/models/unimi_web_page.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
 /// The sessions of an exam with registration window, time and place.
-/// Opened with the [PlanExam] as route argument: its sessions are shown
+/// Opened with [ExamSessionsArgs] as route argument: its sessions are shown
 /// right away, their details as soon as they are loaded.
 class ExamSessionsScreen extends ConsumerWidget {
   const ExamSessionsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final exam = ModalRoute.of(context)!.settings.arguments! as PlanExam;
+    final args =
+        ModalRoute.of(context)!.settings.arguments! as ExamSessionsArgs;
+    final exam = args.exam;
     final provider = examSessionsProvider(exam.code);
     final value = ref.watch(provider);
     final loaded = value.value ?? const [];
@@ -56,13 +59,16 @@ class ExamSessionsScreen extends ConsumerWidget {
                   subtitle: 'Programma, docenti, MyAriel e gruppo Telegram',
                   onPress: () => Navigator.of(context).pushNamed(
                     '/course-info',
-                    arguments: CourseRef(
-                      name: exam.name,
-                      code: exam.code,
-                      teacher: exam
-                          .withSessions(sessions)
-                          .presidents
-                          .join(', '),
+                    arguments: CourseInfoArgs(
+                      CourseRef(
+                        name: exam.name,
+                        code: exam.code,
+                        teacher: exam
+                            .withSessions(sessions)
+                            .presidents
+                            .join(', '),
+                      ),
+                      look: args.look,
                     ),
                   ),
                 ),

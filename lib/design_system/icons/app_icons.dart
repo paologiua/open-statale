@@ -20,11 +20,13 @@ abstract final class AppIcons {
   static const IconData back = PhosphorIconsBold.caretLeft;
   static const IconData chevronRight = PhosphorIconsBold.caretRight;
   static const IconData chevronLeft = PhosphorIconsBold.caretLeft;
+  static const IconData chevronDown = PhosphorIconsBold.caretDown;
 
   // Content
   static const IconData personalData = PhosphorIconsRegular.identificationCard;
   static const IconData curriculum = PhosphorIconsRegular.bookOpen;
   static const IconData exam = PhosphorIconsRegular.listChecks;
+  static const IconData goals = PhosphorIconsRegular.target;
   static const IconData award = PhosphorIconsRegular.medal;
   static const IconData calendar = PhosphorIconsRegular.calendarCheck;
   static const IconData school = PhosphorIconsRegular.buildings;
@@ -77,6 +79,7 @@ abstract final class AppIcons {
 
   // Actions and states
   static const IconData logout = PhosphorIconsRegular.signOut;
+  static const IconData check = PhosphorIconsBold.check;
   static const IconData copy = PhosphorIconsRegular.copy;
   static const IconData refresh = PhosphorIconsRegular.arrowClockwise;
   static const IconData error = PhosphorIconsRegular.warningCircle;

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_format.dart';
+import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/timetable/course_icon.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/timetable.dart';
@@ -95,8 +96,17 @@ class _LessonBlock extends StatelessWidget {
         if (off) 'annullata',
         if (place.isNotEmpty) place,
       ].join(', '),
-      onPress: () =>
-          Navigator.of(context).pushNamed('/lesson', arguments: lesson),
+      onPress: () => Navigator.of(context).pushNamed(
+        '/lesson',
+        arguments: LessonArgs(
+          lesson,
+          look: CourseLook(
+            context,
+            tint: tint,
+            icon: courseIcon(lesson.courseName),
+          ),
+        ),
+      ),
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,

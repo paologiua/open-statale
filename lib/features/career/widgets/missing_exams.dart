@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/career/career_format.dart';
 import 'package:open_statale/features/library/library_format.dart';
+import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/exam_cards.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/exam_booking.dart';
@@ -49,9 +50,8 @@ class MissingExams extends StatelessWidget {
             exam,
             drawing: _drawings[i % _drawings.length],
             surface: surfaces[i % surfaces.length],
-            open: () =>
-                Navigator.of(context)
-                    .pushNamed('/exam-sessions', arguments: exam),
+            open: () => Navigator.of(context)
+                .pushNamed('/exam-sessions', arguments: ExamSessionsArgs(exam)),
           ),
       ],
     );

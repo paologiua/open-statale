@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/curriculum/widgets/course_tile.dart';
+import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/timetable/course_icon.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/curriculum_data.dart';
 
@@ -40,9 +42,13 @@ class CurriculumSection extends StatelessWidget {
                   tint: tintFor(context, i),
                   onPress: () => Navigator.of(context).pushNamed(
                     '/course-info',
-                    arguments: CourseRef(
-                      name: course.course,
-                      code: course.code,
+                    arguments: CourseInfoArgs(
+                      CourseRef(name: course.course, code: course.code),
+                      look: CourseLook(
+                        context,
+                        tint: tintFor(context, i),
+                        icon: courseIcon(course.course),
+                      ),
                     ),
                   ),
                 ),

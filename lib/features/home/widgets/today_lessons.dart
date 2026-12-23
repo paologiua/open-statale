@@ -4,6 +4,7 @@ import 'package:open_statale/controllers/timetable_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/features/library/library_format.dart';
+import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/timetable/course_icon.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/timetable.dart';
@@ -69,9 +70,17 @@ class TodayLessons extends ConsumerWidget {
                   formatTimeRange(lesson.start, lesson.end),
                   lessonPlace(lesson),
                 ],
-                onPress: () =>
-                    Navigator.of(context)
-                        .pushNamed('/lesson', arguments: lesson),
+                onPress: () => Navigator.of(context).pushNamed(
+                  '/lesson',
+                  arguments: LessonArgs(
+                    lesson,
+                    look: CourseLook.row(
+                      context,
+                      lesson.courseName,
+                      lesson.courseCode,
+                    ),
+                  ),
+                ),
               ),
             ],
         ],

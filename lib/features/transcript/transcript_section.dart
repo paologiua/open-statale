@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_format.dart';
+import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/transcript/widgets/grade_row.dart';
 import 'package:open_statale/models/course_info.dart';
@@ -65,9 +66,8 @@ class TranscriptSection extends StatelessWidget {
                       ],
                       onPress: () => Navigator.of(context).pushNamed(
                         '/course-info',
-                        arguments: CourseRef(
-                          name: exam.course,
-                          takenOn: exam.day,
+                        arguments: CourseInfoArgs(
+                          CourseRef(name: exam.course, takenOn: exam.day),
                         ),
                       ),
                     ),

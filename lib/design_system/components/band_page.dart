@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../icons/app_icons.dart';
+import '../primitives/app_icon.dart';
 import '../primitives/app_illustration.dart';
+import '../primitives/app_pressable.dart';
 import '../primitives/app_refresh.dart';
 import '../primitives/app_text.dart';
 import '../theme/app_theme.dart';
@@ -13,18 +15,33 @@ import '../tokens/app_colors.dart';
 import '../tokens/app_motion.dart';
 import '../tokens/app_radii.dart';
 import '../tokens/app_spacing.dart';
+import 'choice_sheet.dart';
 import 'illustrated_hero.dart';
 
 /// The row above the band of a page opened over another one: the way back
 /// and the name of the page.
 class BandBar {
-  const BandBar({this.title = '', required this.scrolledTitle});
+  const BandBar({
+    this.title = '',
+    required this.scrolledTitle,
+    this.scrolledNote = '',
+    this.scrolledChoice,
+    this.choiceLabel = '',
+  });
 
   /// On the band, when its words don't say what the page is.
   final String title;
 
   /// Once the panel has taken the bar in.
   final String scrolledTitle;
+
+  /// Small below [scrolledTitle], without a [scrolledChoice].
+  final String scrolledNote;
+
+  /// Its current option goes small below [scrolledTitle]: together they are
+  /// one button, which opens the others. [choiceLabel] says what it chooses.
+  final AppChoice? scrolledChoice;
+  final String choiceLabel;
 
   static const height = 70.0;
 }
@@ -36,7 +53,7 @@ class BandBar {
 /// [bar] the way back stays where it is: when the panel gets there it takes
 /// the bar in, and [header] stops below it.
 ///
-/// Use it through `SectionedPage` or `BandDetailPage`.
+/// Use it through `SectionedPage`, `BandDetailPage` or `SubjectPage`.
 class BandPage extends StatefulWidget {
   const BandPage({
     super.key,
@@ -53,10 +70,10 @@ class BandPage extends StatefulWidget {
     this.onRefresh,
   });
 
-  /// Of the band. Light in both themes.
+  /// Of the band. Where it is dark, the bar and the status bar turn light.
   final Color color;
 
-  /// In ink, on the band.
+  /// In ink on a light [color], in the text colour on a dark one.
   final Widget words;
 
   /// Of the band, from the top of the screen.
@@ -72,7 +89,7 @@ class BandPage extends StatefulWidget {
   final Widget? header;
 
   /// When it changes, the content starts again right below [header].
-  final int section;
+  final Object section;
   final Future<void> Function()? onRefresh;
 
   /// It doesn't scroll by itself.
@@ -164,14 +181,19 @@ class _BandPageState extends State<BandPage> {
     _motion
       ..inset = inset
       ..bar = bar == null ? 0 : BandBar.height
+      // Measured again while laying out, if there is one.
+      ..headerHeight = widget.header == null ? 0 : _motion.headerHeight
       ..still = bar == null || AppMotion.reduced(context);
+    final dark = widget.color.computeLuminance() < 0.2;
 
     final scroll = CustomScrollView(
       controller: _motion.scroll,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         if (bar != null)
-          PinnedHeaderSliver(child: _follow(() => _bar(colors, bar))),
+          PinnedHeaderSliver(
+            child: _follow(() => _bar(colors, bar, dark: dark)),
+          ),
         SliverToBoxAdapter(
           child: ConstrainedBox(
             key: _motion.band,
@@ -232,10 +254,9 @@ class _BandPageState extends State<BandPage> {
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // Dark status bar icons over the band, in both themes.
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: const Color(0x00000000),
-      ),
+      // Dark status bar icons over a light band, in both themes.
+      value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(statusBarColor: const Color(0x00000000)),
       child: ColoredBox(
         color: widget.color,
         child: Stack(
@@ -292,9 +313,19 @@ class _BandPageState extends State<BandPage> {
     );
   }
 
-  Widget _bar(AppColors colors, BandBar bar) {
+  Widget _bar(AppColors colors, BandBar bar, {required bool dark}) {
     final covered = _motion.covered;
     final title = covered ? bar.scrolledTitle : bar.title;
+    final choose = covered ? bar.scrolledChoice : null;
+    final text = title.isEmpty
+        ? const SizedBox.shrink()
+        : AppText(
+            title,
+            variant: AppTextVariant.subtitle,
+            color: covered || dark ? colors.foreground : colors.ink,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          );
     final row = SizedBox(
       height: BandBar.height,
       child: Padding(
@@ -303,6 +334,7 @@ class _BandPageState extends State<BandPage> {
           children: [
             HeroScope(
               covered: covered,
+              dark: dark,
               child: Builder(
                 builder: (context) => HeroButton(
                   icon: AppIcons.back,
@@ -315,22 +347,23 @@ class _BandPageState extends State<BandPage> {
             Expanded(
               // The page's own title is read by screen readers.
               child: ExcludeSemantics(
+                excluding: choose == null,
                 child: AnimatedSwitcher(
-                  duration: AppMotion.fast,
+                  duration: AppMotion.reduced(context)
+                      ? Duration.zero
+                      : AppMotion.fast,
                   layoutBuilder: (current, previous) => Stack(
                     alignment: Alignment.centerLeft,
                     children: [...previous, if (current != null) current],
                   ),
-                  child: title.isEmpty
-                      ? const SizedBox.shrink()
-                      : AppText(
-                          title,
-                          key: ValueKey(title),
-                          variant: AppTextVariant.subtitle,
-                          color: covered ? colors.foreground : colors.ink,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                  child: KeyedSubtree(
+                    key: ValueKey((covered, title)),
+                    child: choose != null
+                        ? _choice(bar, text, choose)
+                        : covered && bar.scrolledNote.isNotEmpty
+                        ? _twoLines(text, bar.scrolledNote)
+                        : text,
+                  ),
                 ),
               ),
             ),
@@ -361,6 +394,58 @@ class _BandPageState extends State<BandPage> {
     );
   }
 }
+
+/// The scrolled title with its choice, as one button.
+Widget _choice(BandBar bar, Widget title, AppChoice choice) => Builder(
+  builder: (context) => AppPressable(
+    semanticLabel:
+        '${bar.scrolledTitle}, ${bar.choiceLabel} ${choice.current}, cambia',
+    onPress: () =>
+        showAppChoice(context, title: bar.choiceLabel, choice: choice),
+    child: ExcludeSemantics(
+      child: _twoLines(title, choice.current, arrow: true),
+    ),
+  ),
+);
+
+/// The bar doesn't grow: two lines fit in it up to this text size.
+Widget _twoLines(Widget title, String note, {bool arrow = false}) =>
+    MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.5,
+      child: Container(
+        height: BandBar.height,
+        alignment: Alignment.centerLeft,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            title,
+            Builder(
+              builder: (context) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: AppText.caption(
+                      note,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (arrow) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    AppIcon(
+                      AppIcons.chevronDown,
+                      size: 12,
+                      color: context.colors.mutedForeground,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
 
 /// Tells the height of [child] while the page is being laid out, in time for
 /// what comes after it.

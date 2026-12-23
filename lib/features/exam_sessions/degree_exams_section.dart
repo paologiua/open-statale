@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/features/timetable/course_icon.dart';
@@ -96,9 +97,13 @@ class _DegreeExamsSectionState extends ConsumerState<DegreeExamsSection> {
                       if (exam.credits.isNotEmpty) '${exam.credits} CFU',
                       exam.code,
                     ].join(' · '),
-                    onPress: () =>
-                        Navigator.of(context)
-                            .pushNamed('/exam-sessions', arguments: exam),
+                    onPress: () => Navigator.of(context).pushNamed(
+                      '/exam-sessions',
+                      arguments: ExamSessionsArgs(
+                        exam,
+                        look: CourseLook.row(context, exam.name, exam.code),
+                      ),
+                    ),
                   ),
               ],
             ),
