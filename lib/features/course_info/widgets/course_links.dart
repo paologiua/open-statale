@@ -1,9 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/course_info/course_info_format.dart';
 import 'package:open_statale/features/shared/external_mark.dart';
 import 'package:open_statale/features/shared/open_link.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/course_info.dart';
 
 /// Where a course can be found out of the app: its sites, its Telegram
@@ -34,7 +34,7 @@ class CourseLinks extends ConsumerWidget {
             ref,
             icon: AppIcons.teachingSite,
             title: _isMyAriel(site.url) ? 'MyAriel' : 'Sito del corso',
-            subtitle: withAccents(site.label),
+            subtitle: courseTitle(site.label),
             url: site.url,
           ),
         // Older, from the students: only without one from the university.

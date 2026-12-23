@@ -4,6 +4,7 @@ import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/course_info/widgets/course_links.dart';
 import 'package:open_statale/features/shared/external_mark.dart';
 import 'package:open_statale/features/shared/open_link.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/course_info.dart';
 
 /// The links of a course, who teaches it and its facts.
@@ -27,7 +28,7 @@ class CourseOverview extends ConsumerWidget {
             for (final t in info.teachers) ...[
               AppTile(
                 leading: AppIcon(AppIcons.teacher, color: color),
-                title: t.name,
+                title: personName(t.name),
                 subtitle: t.officeHours.isEmpty
                     ? null
                     : 'Ricevimento: ${t.officeHours.join(' · ')}',
@@ -35,7 +36,9 @@ class CourseOverview extends ConsumerWidget {
               if (t.website.isNotEmpty)
                 AppTile(
                   leading: AppIcon(AppIcons.website, color: color),
-                  title: single ? 'Sito del docente' : 'Sito di ${t.name}',
+                  title: single
+                      ? 'Sito del docente'
+                      : 'Sito di ${personName(t.name)}',
                   subtitle: Uri.tryParse(t.website)?.host ?? t.website,
                   trailing: const ExternalMark(),
                   onPress: () => openLink(context, ref, t.website),
@@ -76,7 +79,8 @@ class CourseOverview extends ConsumerWidget {
       if (info.period.isNotEmpty)
         DetailRow('Periodo', _capitalize(info.period)),
       if (info.ssd.isNotEmpty) DetailRow('Settore', info.ssd),
-      if (info.language.isNotEmpty) DetailRow('Lingua', info.language),
+      if (info.language.isNotEmpty)
+        DetailRow('Lingua', sentenceCase(info.language)),
       if (exam.isNotEmpty) DetailRow('Esame', _capitalize(exam)),
       for (final degree in info.degreeCourses) _degree(degree),
     ];

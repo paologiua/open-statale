@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/exam_result.dart';
 
 /// The published results of the exams and of the intermediate tests. Read
@@ -65,7 +65,7 @@ class _ResultCard extends StatelessWidget {
     final r = result;
     final colors = context.colors;
     final facts = [
-      if (r.president.isNotEmpty) 'Presidente: ${titleCase(r.president)}',
+      if (r.president.isNotEmpty) 'Presidente: ${personName(r.president)}',
       [
         if (r.credits.isNotEmpty) '${r.credits} CFU',
         if (r.publishedOn.isNotEmpty) 'Pubblicato il ${r.publishedOn}',
@@ -95,10 +95,10 @@ class _ResultCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
-              AppText(titleCase(r.course), variant: AppTextVariant.title),
+              AppText(courseTitle(r.course), variant: AppTextVariant.title),
               if (r.status.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.xs),
-                AppText(r.status),
+                AppText(sentenceCase(r.status)),
               ],
               for (final fact in facts)
                 if (fact.isNotEmpty)

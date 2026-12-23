@@ -2,12 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/course_info_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/course_info/course_info_format.dart';
 import 'package:open_statale/features/course_info/widgets/course_links.dart';
 import 'package:open_statale/features/course_info/widgets/course_not_found.dart';
 import 'package:open_statale/features/course_info/widgets/course_overview.dart';
 import 'package:open_statale/features/course_info/widgets/course_texts.dart';
 import 'package:open_statale/features/shared/course_look.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/course_info.dart';
 
 /// The page of a subject from www.unimi.it, for any academic year of the
@@ -159,7 +159,7 @@ class _CourseInfoScreenState extends ConsumerState<CourseInfoScreen> {
     return AppScaffold(
       body: SubjectPage(
         barTitle: 'Corso',
-        title: prettyCourseName(title ?? name),
+        title: courseTitle(title ?? name),
         tint: look.tintOf(context),
         icon: look.icon,
         years: year == null

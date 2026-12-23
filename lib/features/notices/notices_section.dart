@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/notice.dart';
 
 /// Notices from the university ("Avvisi - studenti"). A section of Home.
@@ -48,7 +49,9 @@ class _NoticeCard extends StatelessWidget {
       onPress: hasDetail
           ? () => Navigator.of(context).pushNamed('/notice', arguments: notice)
           : null,
-      semanticLabel: hasDetail ? '${notice.title}, apri l\'avviso' : null,
+      semanticLabel: hasDetail
+          ? '${sentenceCase(notice.title)}, apri l\'avviso'
+          : null,
       child: MergeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,7 +60,10 @@ class _NoticeCard extends StatelessWidget {
               AppText.caption(notice.date),
               const SizedBox(height: AppSpacing.xs),
             ],
-            AppText(notice.title, variant: AppTextVariant.bodyStrong),
+            AppText(
+              sentenceCase(notice.title),
+              variant: AppTextVariant.bodyStrong,
+            ),
             if (notice.body.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xs),
               AppText(

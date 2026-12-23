@@ -1,44 +1,6 @@
 import 'package:intl/intl.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/curriculum_data.dart';
-
-const _lowercaseWords = {
-  'di',
-  'e',
-  'del',
-  'della',
-  'dei',
-  'delle',
-  'per',
-  'in',
-  'a',
-  'da',
-  'con',
-  'il',
-  'la',
-  'lo',
-  'le',
-  'gli',
-  'and',
-  'of',
-  'for',
-  'the',
-};
-
-/// "ALGORITMI E STRUTTURE DATI II" → "Algoritmi e Strutture Dati II".
-String titleCase(String text) {
-  final words = text.trim().toLowerCase().split(RegExp(r'\s+'));
-  return [
-    for (final (i, w) in words.indexed)
-      if (w.isEmpty)
-        w
-      else if (RegExp(r'^[ivx]+$').hasMatch(w) && w.length > 1)
-        w.toUpperCase()
-      else if (i > 0 && _lowercaseWords.contains(w))
-        w
-      else
-        w[0].toUpperCase() + w.substring(1),
-  ].join(' ');
-}
 
 final _average = NumberFormat('0.00', 'it');
 final _integerish = NumberFormat('0.#', 'it');
@@ -60,7 +22,7 @@ double plannedCfu(List<CurriculumData> curriculum) =>
 /// The first name, for a friendly greeting.
 String firstName(String fullName) {
   final parts = fullName.trim().split(RegExp(r'\s+'));
-  return parts.isEmpty || parts.first.isEmpty ? '' : titleCase(parts.first);
+  return parts.isEmpty || parts.first.isEmpty ? '' : personName(parts.first);
 }
 
 final _euro = NumberFormat.currency(locale: 'it', symbol: '€');
@@ -106,11 +68,7 @@ String degreeTypeLabel(String degreeType) {
 /// classe LM-18 - Informatica)" → name "Informatica", class "LM-18", code
 /// "F94". Parts it doesn't say are "".
 ({String name, String degreeClass, String code}) degreeParts(String degree) {
-  var name = degree.split('(').first.trim();
-  if (name.isNotEmpty && name == name.toUpperCase()) {
-    final lower = name.toLowerCase();
-    name = lower[0].toUpperCase() + lower.substring(1);
-  }
+  final name = sentenceCase(degree.split('(').first);
   final degreeClass = RegExp(
     r'classe\s+([a-z]+\s*-\s*\d+)',
     caseSensitive: false,

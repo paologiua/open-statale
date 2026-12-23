@@ -13,6 +13,7 @@ import 'package:open_statale/features/services/services_section.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/open_link.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/student_data.dart';
 import 'package:open_statale/models/unimi_web_page.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
@@ -50,7 +51,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final student = ref.watch(studentControllerProvider).value;
     final profile = student?.profile;
-    final name = titleCase(profile?.name ?? '');
+    final name = personName(profile?.name ?? '');
     final title = name.isEmpty ? 'Profilo' : name;
     return AppScaffold(
       body: SectionedPage(

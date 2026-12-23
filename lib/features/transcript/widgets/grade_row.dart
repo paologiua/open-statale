@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 
 /// A recorded exam: the grade in a big tile, yellow with honours, then the
 /// name and its [details]. A pass without a grade shows a seal, and what
@@ -43,10 +43,13 @@ class GradeRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppText(titleCase(course), variant: AppTextVariant.bodyStrong),
+                AppText(
+                  courseTitle(course),
+                  variant: AppTextVariant.bodyStrong,
+                ),
                 AppText(
                   [
-                    if (grade == null && vote.isNotEmpty) titleCase(vote),
+                    if (grade == null && vote.isNotEmpty) sentenceCase(vote),
                     ...details,
                   ].where((d) => d.isNotEmpty).join(', '),
                   variant: AppTextVariant.bodySmall,

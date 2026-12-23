@@ -169,7 +169,7 @@ void main() {
     expect(find.text('Ciao,\nMario!'), findsOneWidget);
     expect(find.text('28,20'), findsWidgets);
     await tester.scrollUntilVisible(
-      find.text('Algoritmi Avanzati'),
+      find.text('Algoritmi avanzati'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -177,7 +177,7 @@ void main() {
     // The items built by scrolling wait for their turn to appear.
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('Algoritmi Avanzati'), findsOneWidget);
+    expect(find.text('Algoritmi avanzati'), findsOneWidget);
   });
 
   testWidgets('switches tabs and logs out from the profile on Home', (
@@ -224,8 +224,8 @@ void main() {
     expect(find.text('2026'), findsOneWidget);
     expect(find.text('30L'), findsOneWidget);
     expect(find.text('27'), findsOneWidget);
-    final latest = tester.getTopLeft(find.text('Algoritmi Avanzati')).dy;
-    final older = tester.getTopLeft(find.text('Basi di Dati')).dy;
+    final latest = tester.getTopLeft(find.text('Algoritmi avanzati')).dy;
+    final older = tester.getTopLeft(find.text('Basi di dati')).dy;
     expect(latest, lessThan(older));
   });
 
@@ -265,7 +265,7 @@ void main() {
 
     await scrollHomeTo(tester, find.text('I tuoi prossimi esami'));
     expect(find.text('I tuoi prossimi esami'), findsOneWidget);
-    expect(find.text('Reti di Calcolatori'), findsOneWidget);
+    expect(find.text('Reti di calcolatori'), findsOneWidget);
     expect(
       find.text('${formatLongDay(DateTime(2027, 1, 20))}, ore 09:30'),
       findsOneWidget,
@@ -357,7 +357,7 @@ void main() {
 
     expect(find.text('Esito da accettare'), findsOneWidget);
     // The course is also the last recorded exam, below.
-    expect(find.text('Algoritmi Avanzati'), findsWidgets);
+    expect(find.text('Algoritmi avanzati'), findsWidgets);
     expect(find.widgetWithText(FigureCard, '28'), findsOneWidget);
     expect(find.text('I tuoi prossimi esami'), findsNothing);
 
@@ -423,7 +423,7 @@ void main() {
 
     await scrollAndTap(tester, find.text('Esiti'));
     expect(find.text('Esiti finali'), findsOneWidget);
-    expect(find.text('Algoritmi Avanzati'), findsOneWidget);
+    expect(find.text('Algoritmi avanzati'), findsOneWidget);
     expect(find.text('28'), findsOneWidget);
     expect(find.text('Accettato il 13/02/2026 18:30'), findsOneWidget);
     expect(find.text('6 CFU · Pubblicato il 12/02/2026'), findsOneWidget);
@@ -552,7 +552,7 @@ void main() {
     expect(find.text('08/01/2099 · Orale · 2 appelli'), findsOneWidget);
     expect(find.text('Nessun appello disponibile'), findsOneWidget);
 
-    await tester.tap(find.text('Algoritmi Avanzati'));
+    await tester.tap(find.text('Algoritmi avanzati'));
     await tester.pumpAndSettle();
 
     expect(source.fetchedSessions, ['F1X01']);
@@ -575,10 +575,10 @@ void main() {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
 
-    await scrollAndTap(tester, find.text('Reti di Calcolatori'));
+    await scrollAndTap(tester, find.text('Reti di calcolatori'));
 
     expect(find.text('Iscrizioni confermate'), findsOneWidget);
-    expect(find.text('Basi di Dati'), findsOneWidget);
+    expect(find.text('Basi di dati'), findsOneWidget);
     expect(find.text('20/01/2099 · ore 09:30'), findsOneWidget);
     expect(find.text('Scritto · Aula Omega'), findsOneWidget);
     expect(find.text('Presidente: Neri Giulia'), findsOneWidget);
@@ -592,7 +592,7 @@ void main() {
     await tester.pumpWidget(app(source, sharer: sharer));
     await tester.pumpAndSettle();
 
-    await scrollAndTap(tester, find.text('Reti di Calcolatori'));
+    await scrollAndTap(tester, find.text('Reti di calcolatori'));
     await tester.tap(find.text('Ricevuta'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -603,7 +603,7 @@ void main() {
     await tester.tap(find.text('Salva o condividi'));
     await tester.pump();
     expect(sharer.shared.map((s) => s.$1), [
-      'Ricevuta Basi di Dati 20-01-2099.pdf',
+      'Ricevuta Basi di dati 20-01-2099.pdf',
     ]);
     expect(String.fromCharCodes(sharer.shared.single.$2), startsWith('%PDF'));
 
@@ -727,11 +727,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Altri esami del corso (1)'), findsOneWidget);
     expect(find.textContaining('Nel tuo piano'), findsNothing);
-    expect(find.text('Informatica Teorica'), findsNothing);
+    expect(find.text('Informatica teorica'), findsNothing);
 
-    await tester.ensureVisible(find.text('Computer Vision'));
+    await tester.ensureVisible(find.text('Computer vision'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Computer Vision'));
+    await tester.tap(find.text('Computer vision'));
     await tester.pumpAndSettle();
     expect(source.fetchedSessions, ['F1X09']);
     expect(find.text('Nessun appello disponibile.'), findsOneWidget);
@@ -1573,9 +1573,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Piano'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Algoritmi Avanzati').last);
+      await tester.ensureVisible(find.text('Algoritmi avanzati').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Algoritmi Avanzati').last);
+      await tester.tap(find.text('Algoritmi avanzati').last);
       await tester.pumpAndSettle();
     }
 
@@ -1894,9 +1894,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Libretto'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Algoritmi Avanzati').last);
+      await tester.ensureVisible(find.text('Algoritmi avanzati').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Algoritmi Avanzati').last);
+      await tester.tap(find.text('Algoritmi avanzati').last);
       await tester.pumpAndSettle();
 
       expect(

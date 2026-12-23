@@ -1,5 +1,6 @@
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/exam_booking.dart';
 import 'package:open_statale/models/timetable.dart';
 
@@ -21,7 +22,7 @@ String homeMessage({
     if (day == null) break;
     final when = daysUntil(day, today: now);
     if (when.isNotEmpty) {
-      return "$when hai l'esame di ${titleCase(booking.course)}.";
+      return "$when hai l'esame di ${courseTitle(booking.course)}.";
     }
   }
   final left = lessonsLeft(lessons, now).length;
@@ -62,12 +63,12 @@ AppDrawing examDrawing(DateTime? day, {required DateTime now}) {
     r'^(.+?) · (\d{1,2}\s*L?|idone[oa]|approvat[oa])$',
     caseSensitive: false,
   ).firstMatch(line.trim());
-  if (match == null) return (course: titleCase(line), grade: '');
+  if (match == null) return (course: courseTitle(line), grade: '');
   final grade = match[2]!.toUpperCase();
   return (
-    course: titleCase(match[1]!),
+    course: courseTitle(match[1]!),
     // "30L" stays as it is, "IDONEO" doesn't.
-    grade: grade.startsWith(RegExp(r'\d')) ? grade : titleCase(grade),
+    grade: grade.startsWith(RegExp(r'\d')) ? grade : sentenceCase(grade),
   );
 }
 

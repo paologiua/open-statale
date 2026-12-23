@@ -5,6 +5,7 @@ import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/unimi_web_page.dart';
@@ -42,7 +43,7 @@ class ExamSessionsScreen extends ConsumerWidget {
                   ].join(' · '),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                AppText.headline(titleCase(exam.name)),
+                AppText.headline(courseTitle(exam.name)),
               ],
             ),
           ),
@@ -174,9 +175,9 @@ class _SessionCard extends StatelessWidget {
       null => '',
     };
     final details = [
-      if (session.kind.isNotEmpty) titleCase(session.kind),
+      if (session.kind.isNotEmpty) sentenceCase(session.kind),
       if (session.time.isNotEmpty) 'ore ${session.time}',
-      if (session.place.isNotEmpty) session.place,
+      if (session.place.isNotEmpty) placeName(session.place),
     ];
     final status = registrationStatus(session);
 
@@ -208,7 +209,7 @@ class _SessionCard extends StatelessWidget {
             ],
             if (session.president.isNotEmpty)
               AppText(
-                'Presidente: ${titleCase(session.president)}',
+                'Presidente: ${personName(session.president)}',
                 variant: AppTextVariant.bodySmall,
                 tone: AppTextTone.muted,
               ),

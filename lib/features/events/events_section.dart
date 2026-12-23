@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/events_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/uni_event.dart';
 import 'package:open_statale/models/unimi_web_page.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
@@ -114,7 +115,10 @@ class _EventCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
             ],
-            AppText(event.title, variant: AppTextVariant.bodyStrong),
+            AppText(
+              sentenceCase(event.title),
+              variant: AppTextVariant.bodyStrong,
+            ),
             for (final line in [
               if (event.registrationFrom.isNotEmpty)
                 'Iscrizioni dal ${event.registrationFrom} '

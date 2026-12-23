@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_format.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/timetable.dart';
 
 const _shortMonths = [
@@ -103,7 +104,7 @@ String _when(DateTime day, DateTime now) {
 /// The room without the word "Aula", for where a label says it already.
 String roomName(String room) {
   final name = room.replaceFirst(RegExp(r'^aula\s+', caseSensitive: false), '');
-  return name.isEmpty ? room : name;
+  return placeName(name.isEmpty ? room : name);
 }
 
 /// What the band of the timetable says: how the day stands, then the next
@@ -126,7 +127,7 @@ String roomName(String room) {
   if (left.isNotEmpty) {
     final next = left.first;
     final name = courseTitle(next.courseName);
-    final room = next.room.isEmpty ? '' : ', in ${next.room}';
+    final room = next.room.isEmpty ? '' : ', in ${placeName(next.room)}';
     final n = left.length;
     final noun = n == 1 ? 'lezione' : 'lezioni';
     return (
@@ -165,15 +166,6 @@ AppTint courseTint(BuildContext context, String courseCode) {
 
 /// The room and its building: "Bs · Biologia".
 String lessonPlace(Lesson lesson) => [
-  if (lesson.room.isNotEmpty) lesson.room,
-  if (lesson.site.isNotEmpty) lesson.site,
+  if (lesson.room.isNotEmpty) placeName(lesson.room),
+  if (lesson.site.isNotEmpty) placeName(lesson.site),
 ].join(' · ');
-
-/// Course names come in capitals from the portal: "ALGORITMI E
-/// COMPLESSITA'" → "Algoritmi e complessita'".
-String courseTitle(String name) {
-  final trimmed = name.trim();
-  if (trimmed.isEmpty || trimmed != trimmed.toUpperCase()) return trimmed;
-  final lower = trimmed.toLowerCase();
-  return lower[0].toUpperCase() + lower.substring(1);
-}

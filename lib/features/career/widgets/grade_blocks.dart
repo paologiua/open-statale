@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/career/career_format.dart';
 import 'package:open_statale/features/library/library_format.dart';
-import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/career_statistics.dart';
 import 'package:open_statale/models/last_exam.dart';
 
@@ -100,7 +100,7 @@ class GradeBlocks extends StatelessWidget {
                     ].join(', '),
                   ),
                   AppText(
-                    titleCase(last.course),
+                    courseTitle(last.course),
                     variant: AppTextVariant.subtitle,
                   ),
                   if (grade == null && latest.label.isNotEmpty)

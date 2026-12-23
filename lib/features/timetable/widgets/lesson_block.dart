@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/shared/course_look.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/features/timetable/course_icon.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/timetable.dart';
@@ -153,7 +154,7 @@ class _LessonBlock extends StatelessWidget {
                             child: off
                                 ? AppBadge(label: 'Annullata', tint: colors.sun)
                                 : AppText(
-                                    lesson.type,
+                                    sentenceCase(lesson.type),
                                     variant: AppTextVariant.label,
                                     color: surface.foreground,
                                     textAlign: TextAlign.end,
@@ -169,8 +170,11 @@ class _LessonBlock extends StatelessWidget {
                       color: text,
                     ),
                     if (lesson.room.isNotEmpty)
-                      AppText.title(lesson.room, color: text),
-                    for (final line in [lesson.site, lesson.teacher])
+                      AppText.title(placeName(lesson.room), color: text),
+                    for (final line in [
+                      placeName(lesson.site),
+                      personName(lesson.teacher),
+                    ])
                       if (line.isNotEmpty)
                         AppText(
                           line,

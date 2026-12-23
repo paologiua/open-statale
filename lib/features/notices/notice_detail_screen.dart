@@ -4,6 +4,7 @@ import 'package:open_statale/controllers/notice_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/features/shared/open_link.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/notice.dart';
 
 /// A notice in full: its text, downloaded from its page on www.unimi.it when
@@ -70,7 +71,7 @@ class _NoticeBody extends ConsumerWidget {
                 AppText.caption(date),
                 const SizedBox(height: AppSpacing.xs),
               ],
-              AppText.headline(title),
+              AppText.headline(sentenceCase(title)),
             ],
           ),
         ),
@@ -96,7 +97,7 @@ class _NoticeBody extends ConsumerWidget {
                       link.isPdf ? AppIcons.pdf : AppIcons.link,
                       color: context.colors.primaryText,
                     ),
-                    title: link.label,
+                    title: sentenceCase(link.label),
                     subtitle: link.isPdf
                         ? 'Documento PDF'
                         : Uri.tryParse(link.url)?.host ?? link.url,

@@ -19,7 +19,7 @@ void main() {
           ExamBooking(course: 'SISTEMI OPERATIVI', date: '04/02/2027'),
           ExamBooking(course: 'BASI DI DATI', date: '20/01/2027'),
         ]),
-        "Tra 9 giorni hai l'esame di Basi di Dati.",
+        "Tra 9 giorni hai l'esame di Basi di dati.",
       );
     });
 
@@ -63,7 +63,7 @@ void main() {
 
   test('splits the results waiting for an answer', () {
     expect(pendingResultParts('ALGORITMI AVANZATI · 30L'), (
-      course: 'Algoritmi Avanzati',
+      course: 'Algoritmi avanzati',
       grade: '30L',
     ));
     expect(pendingResultParts('CRITTOGRAFIA · IDONEO').grade, 'Idoneo');

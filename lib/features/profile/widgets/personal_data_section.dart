@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/profile_data.dart';
 import 'package:open_statale/models/student_data.dart';
 import 'package:open_statale/models/student_status.dart';
@@ -23,7 +24,7 @@ class PersonalDataSection extends StatelessWidget {
         entries: [
           InfoEntry(
             'Nome e cognome',
-            titleCase(data.name),
+            personName(data.name),
             icon: AppIcons.user,
           ),
           InfoEntry(
@@ -31,8 +32,16 @@ class PersonalDataSection extends StatelessWidget {
             data.serialNumber,
             icon: AppIcons.personalData,
           ),
-          InfoEntry('Residenza', data.residence, icon: AppIcons.place),
-          InfoEntry('Domicilio', data.domicile, icon: AppIcons.place),
+          InfoEntry(
+            'Residenza',
+            placeName(data.residence),
+            icon: AppIcons.place,
+          ),
+          InfoEntry(
+            'Domicilio',
+            placeName(data.domicile),
+            icon: AppIcons.place,
+          ),
         ],
       ),
       InfoTileGroup(
@@ -74,7 +83,11 @@ class PersonalDataSection extends StatelessWidget {
             data.year > 0 ? '${data.year}°' : '',
             icon: AppIcons.calendar,
           ),
-          InfoEntry('Tipo di iscrizione', data.entryType, icon: AppIcons.award),
+          InfoEntry(
+            'Tipo di iscrizione',
+            sentenceCase(data.entryType),
+            icon: AppIcons.award,
+          ),
           InfoEntry(
             'Ultimo anno di iscrizione',
             data.lastEnrolmentYear,
@@ -82,12 +95,12 @@ class PersonalDataSection extends StatelessWidget {
           ),
           InfoEntry('Regime', switch (status.fullTime) {
             true => 'Tempo pieno',
-            false => status.partTime,
+            false => sentenceCase(status.partTime),
             null => '',
           }, icon: AppIcons.time),
           InfoEntry('Carta La Statale', switch (status.badgeActive) {
             true => 'Attiva',
-            false => status.badge,
+            false => sentenceCase(status.badge),
             null => '',
           }, icon: AppIcons.badge),
         ],

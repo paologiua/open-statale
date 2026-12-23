@@ -5,6 +5,7 @@ import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/exam_cards.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/exam_booking.dart';
 import 'package:open_statale/models/exam_session.dart';
 
@@ -67,7 +68,7 @@ class MissingExams extends StatelessWidget {
     final day = examDay(exam, bookings, now: now);
     final time = booking?.time ?? '';
     return (
-      course: titleCase(exam.name),
+      course: courseTitle(exam.name),
       countdown: day == null ? '' : daysUntil(day, today: now),
       lines: [
         day == null

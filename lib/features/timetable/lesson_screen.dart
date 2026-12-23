@@ -5,6 +5,7 @@ import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/external_mark.dart';
 import 'package:open_statale/features/shared/open_link.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/timetable.dart';
@@ -30,7 +31,8 @@ class LessonScreen extends ConsumerWidget {
     final details = [
       // Without a room it is already above.
       if (lesson.room.isNotEmpty) DetailRow('Durata', duration),
-      if (lesson.path.isNotEmpty) DetailRow('Percorso', lesson.path),
+      if (lesson.path.isNotEmpty)
+        DetailRow('Percorso', degreePath(lesson.path)),
       if (lesson.courseCode.isNotEmpty) DetailRow('Codice', lesson.courseCode),
     ];
 
@@ -67,7 +69,7 @@ class LessonScreen extends ConsumerWidget {
             const SectionHeader('Note'),
             for (final (i, note) in lesson.notes.indexed) ...[
               if (i > 0) const SizedBox(height: AppSpacing.sm),
-              AppText(note),
+              AppText(sentenceCase(note)),
             ],
           ],
         ),
@@ -112,10 +114,12 @@ class LessonScreen extends ConsumerWidget {
           children: [
             AppTile(
               leading: AppIcon(AppIcons.place, color: color),
-              title: lesson.site.isEmpty ? lesson.siteAddress : lesson.site,
+              title: placeName(
+                lesson.site.isEmpty ? lesson.siteAddress : lesson.site,
+              ),
               subtitle: lesson.site.isEmpty || lesson.siteAddress.isEmpty
                   ? 'Apri nella mappa'
-                  : lesson.siteAddress,
+                  : placeName(lesson.siteAddress),
               trailing: const ExternalMark(),
               onPress: () =>
                   ref.read(linkOpenerProvider).openMap(lesson.mapQuery),
@@ -136,7 +140,7 @@ class LessonScreen extends ConsumerWidget {
 
     return AppScaffold(
       body: SubjectPage(
-        barTitle: lesson.type.isEmpty ? 'Lezione' : lesson.type,
+        barTitle: lesson.type.isEmpty ? 'Lezione' : sentenceCase(lesson.type),
         title: courseTitle(lesson.courseName),
         subtitle: formatLongDay(lesson.start),
         tint: look.tintOf(context),
@@ -167,7 +171,7 @@ class LessonScreen extends ConsumerWidget {
         if (lesson.teacher.isNotEmpty)
           AppTile(
             leading: AppIcon(AppIcons.teacher, color: color),
-            title: lesson.teacher,
+            title: personName(lesson.teacher),
             subtitle: together ? emails.single : null,
             trailing: together ? const _MailMark() : null,
             onPress: together ? () => write(emails.single) : null,
@@ -192,12 +196,12 @@ class LessonScreen extends ConsumerWidget {
         end: lesson.end,
         location: [
           lessonPlace(lesson),
-          if (lesson.siteAddress.isNotEmpty) lesson.siteAddress,
+          if (lesson.siteAddress.isNotEmpty) placeName(lesson.siteAddress),
         ].where((p) => p.isNotEmpty).join(', '),
         notes: [
-          if (lesson.type.isNotEmpty) lesson.type,
-          if (lesson.teacher.isNotEmpty) lesson.teacher,
-          ...lesson.notes,
+          if (lesson.type.isNotEmpty) sentenceCase(lesson.type),
+          if (lesson.teacher.isNotEmpty) personName(lesson.teacher),
+          ...lesson.notes.map(sentenceCase),
         ].join('\n'),
       );
 }

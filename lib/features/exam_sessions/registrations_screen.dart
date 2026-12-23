@@ -4,6 +4,7 @@ import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/confirmed_registration.dart';
 
 /// The exam sessions the student has registered for, from the exam
@@ -72,11 +73,11 @@ class _RegistrationCard extends StatelessWidget {
       if (r.time.isNotEmpty) 'ore ${r.time}',
     ].join(' · ');
     final details = [
-      if (r.kind.isNotEmpty) titleCase(r.kind),
-      if (r.place.isNotEmpty) r.place,
+      if (r.kind.isNotEmpty) sentenceCase(r.kind),
+      if (r.place.isNotEmpty) placeName(r.place),
     ];
     final facts = [
-      if (r.president.isNotEmpty) 'Presidente: ${titleCase(r.president)}',
+      if (r.president.isNotEmpty) 'Presidente: ${personName(r.president)}',
       if (r.position.isNotEmpty) 'Iscrizione n. ${r.position}',
       if (r.credits.isNotEmpty) '${r.credits} CFU',
     ];
@@ -99,7 +100,7 @@ class _RegistrationCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
-            AppText(titleCase(r.course), variant: AppTextVariant.title),
+            AppText(courseTitle(r.course), variant: AppTextVariant.title),
             if (details.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xs),
               AppText(details.join(' · ')),

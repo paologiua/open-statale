@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/course_look.dart';
-import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/features/timetable/course_icon.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/exam_session.dart';
@@ -98,11 +98,11 @@ class _ExamTile extends AppTile {
             tint: courseTint(context, exam.code),
           ),
         ),
-        title: titleCase(exam.name),
+        title: courseTitle(exam.name),
         subtitle: switch (exam.nextSession()) {
           final next? => [
             next.date,
-            if (next.kind.isNotEmpty) titleCase(next.kind),
+            if (next.kind.isNotEmpty) sentenceCase(next.kind),
             if (exam.sessions.length > 1) '${exam.sessions.length} appelli',
           ].join(' · '),
           null => 'Nessun appello disponibile',

@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/course_look.dart';
-import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/features/timetable/course_icon.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/exam_session.dart';
@@ -92,7 +92,7 @@ class _DegreeExamsSectionState extends ConsumerState<DegreeExamsSection> {
                       courseIcon(exam.name),
                       tint: courseTint(context, exam.code),
                     ),
-                    title: titleCase(exam.name),
+                    title: courseTitle(exam.name),
                     subtitle: [
                       if (exam.credits.isNotEmpty) '${exam.credits} CFU',
                       exam.code,

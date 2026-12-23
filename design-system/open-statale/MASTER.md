@@ -51,6 +51,10 @@ Figtree (400–800), bundled in `assets/fonts/` (OFL).
 | bodySmall | 400 | 14 / 1.4, second line of every row |
 | label / caption | 600 / 500 | 13 |
 
+Names from the university systems come all in capitals or all in small letters: never show them as they are. Use
+`features/shared/text_case.dart`: `courseTitle` for subjects (sentence case, "Basi di dati"), `personName`, `placeName`,
+`degreePath`, else `sentenceCase`. Text that already mixes the two only gets its accents.
+
 ## Surfaces
 
 - **`AppCard`**: flat, 1px `border`, radius 20; or a pastel `tint` without border.
@@ -77,7 +81,6 @@ Figtree (400–800), bundled in `assets/fonts/` (OFL).
 - **`DetailRows`**: facts to read, label and value with hairlines, no card nor icons because they can't be tapped.
 - **`FactPair`**: the two facts a page is opened for, in 34, or 21 on two lines when long, in one white card with a
   line between them, never on tints.
-- **`QuickActions`**: up to three actions with an icon, instead of a pile of buttons.
 - **`TicketCard`**: ticket or receipt with a line to tear, `TicketRow` and `TicketTotal`; padding 24, rows 8 apart.
 - **`ExpandableGroup`**: `ExpandableSection`s in one card with hairlines.
 - Two boxes next to each other never have the same colour.

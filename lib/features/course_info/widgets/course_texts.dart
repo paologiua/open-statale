@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/course_info.dart';
 
 /// The program of each edition of a course. The one of a single edition
@@ -23,7 +24,7 @@ class CourseProgram extends StatelessWidget {
       children: [
         for (final (i, edition) in editions.indexed) ...[
           if (i > 0) const SizedBox(height: AppSpacing.xxl),
-          SectionHeader(edition.name),
+          SectionHeader(sentenceCase(edition.name)),
           if (_details(edition) case final details when details.isNotEmpty) ...[
             AppText(
               details,
@@ -39,8 +40,9 @@ class CourseProgram extends StatelessWidget {
   }
 
   static String _details(CourseEdition edition) => [
-    if (edition.coordinator.isNotEmpty) 'Responsabile: ${edition.coordinator}',
-    if (edition.period.isNotEmpty) edition.period,
+    if (edition.coordinator.isNotEmpty)
+      'Responsabile: ${personName(edition.coordinator)}',
+    if (edition.period.isNotEmpty) sentenceCase(edition.period),
   ].join(' · ');
 
   static Widget _sections(CourseEdition edition, {bool open = false}) =>
@@ -48,7 +50,7 @@ class CourseProgram extends StatelessWidget {
         children: [
           for (final (i, section) in edition.sections.indexed)
             ExpandableSection(
-              title: section.title,
+              title: sentenceCase(section.title),
               initiallyOpen: open && i == 0,
               child: CourseParagraphs(section.paragraphs),
             ),

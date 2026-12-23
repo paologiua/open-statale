@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/confirmed_registration.dart';
 import 'package:open_statale/services/file_sharer.dart';
 
@@ -25,10 +25,10 @@ class ReceiptScreen extends ConsumerWidget {
       registration.date,
     );
     final name =
-        'Ricevuta ${titleCase(registration.course)} '
+        'Ricevuta ${courseTitle(registration.course)} '
         '${registration.date.replaceAll('/', '-')}.pdf';
     return AppScaffold(
-      header: AppDetailHeader(title: titleCase(registration.course)),
+      header: AppDetailHeader(title: courseTitle(registration.course)),
       body: AsyncValueView(
         value: ref.watch(provider),
         loading: (_) => const Center(

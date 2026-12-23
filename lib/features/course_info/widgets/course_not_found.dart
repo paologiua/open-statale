@@ -2,12 +2,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/course_info_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/course_info/course_info_format.dart';
 import 'package:open_statale/features/exam_sessions/exam_sessions_screen.dart';
 import 'package:open_statale/features/shared/course_look.dart';
-import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/external_mark.dart';
 import 'package:open_statale/features/shared/open_link.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/exam_session.dart';
 
@@ -80,7 +79,7 @@ class CourseNotFound extends ConsumerWidget {
                   AppIcons.search,
                   color: context.colors.primaryText,
                 ),
-                title: prettyCourseName(renamed.label),
+                title: courseTitle(renamed.label),
                 subtitle:
                     'Stesso docente e obiettivi quasi uguali: chiedi '
                     'conferma al docente',
@@ -126,7 +125,7 @@ class CourseNotFound extends ConsumerWidget {
                     AppIcons.teacher,
                     color: context.colors.primaryText,
                   ),
-                  title: teacher.name,
+                  title: personName(teacher.name),
                   subtitle: 'Contatti e corsi su unimi.it',
                   trailing: const ExternalMark(),
                   onPress: () => openLink(context, ref, teacher.url),
@@ -175,13 +174,13 @@ class CourseNotFound extends ConsumerWidget {
 /// "08/01/2027 · Orale · ore 14:30".
 String _sessionTitle(ExamSession session) => [
   session.date,
-  if (session.kind.isNotEmpty) titleCase(session.kind),
+  if (session.kind.isNotEmpty) sentenceCase(session.kind),
   if (session.time.isNotEmpty) 'ore ${session.time}',
 ].join(' · ');
 
 /// Who presides over it, where it is and where registration stands.
 String _sessionDetails(ExamSession session) => [
-  if (session.president.isNotEmpty) titleCase(session.president),
-  if (session.place.isNotEmpty) session.place,
+  if (session.president.isNotEmpty) personName(session.president),
+  if (session.place.isNotEmpty) placeName(session.place),
   registrationStatus(session),
 ].where((s) => s.isNotEmpty).join(' · ');

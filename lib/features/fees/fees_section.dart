@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/unimi_web_page.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
@@ -74,7 +75,7 @@ class _Receipt extends StatelessWidget {
         children: [
           AppText.title(due.length == 1 ? 'Prossima rata' : 'Da pagare'),
           if (due.length == 1) ...[
-            TicketRow('Voce', titleCase(due.single.reason), tint: tint),
+            TicketRow('Voce', sentenceCase(due.single.reason), tint: tint),
             if (due.single.installment.isNotEmpty)
               TicketRow('Rata', due.single.installment, tint: tint),
           ] else
@@ -113,7 +114,7 @@ class _DueRow extends StatelessWidget {
           Expanded(
             child: AppText(
               [
-                titleCase(fee.reason),
+                sentenceCase(fee.reason),
                 if (fee.installment.isNotEmpty) 'rata ${fee.installment}',
               ].join(', '),
               variant: AppTextVariant.bodySmall,
@@ -173,7 +174,7 @@ class _Messages extends StatelessWidget {
         for (final (i, message) in messages.indexed) ...[
           if (i > 0) const SizedBox(height: AppSpacing.sm),
           AppText(
-            message,
+            sentenceCase(message),
             variant: AppTextVariant.bodySmall,
             tone: AppTextTone.muted,
           ),
@@ -186,7 +187,7 @@ class _Messages extends StatelessWidget {
 class _FeeTile extends AppTile {
   _FeeTile({required Fee fee})
     : super(
-        title: titleCase(fee.reason),
+        title: sentenceCase(fee.reason),
         subtitle: [
           if (fee.installment.isNotEmpty) 'Rata ${fee.installment}',
           if (fee.isPaid)

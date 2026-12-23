@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/timetable_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/features/timetable/course_icon.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/timetable.dart';
@@ -90,8 +91,8 @@ class _ExtraCourses extends ConsumerWidget {
 
 /// "P. Boldi · primo quadrimestre".
 String _details(TimetableCourse course) => [
-  if (course.teacher.isNotEmpty) course.teacher,
-  if (course.period.isNotEmpty) course.period,
+  if (course.teacher.isNotEmpty) personName(course.teacher),
+  if (course.period.isNotEmpty) course.period.toLowerCase(),
 ].join(' · ');
 
 class _PlanCourses extends ConsumerWidget {

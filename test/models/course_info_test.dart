@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/controllers/course_info_controller.dart';
-import 'package:open_statale/features/course_info/course_info_format.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/curriculum_data.dart';
 
@@ -260,15 +260,9 @@ void main() {
     });
   });
 
-  test('prettyCourseName writes accents and sentence case', () {
-    expect(
-      prettyCourseName("ALGORITMI E COMPLESSITA'"),
-      'Algoritmi e complessità',
-    );
-    expect(
-      prettyCourseName("Algoritmi e complessita'"),
-      'Algoritmi e complessità',
-    );
+  test('courseTitle writes accents and sentence case', () {
+    expect(courseTitle("ALGORITMI E COMPLESSITA'"), 'Algoritmi e complessità');
+    expect(courseTitle("Algoritmi e complessita'"), 'Algoritmi e complessità');
     expect(
       withAccents("Storia dell'arte e perche'."),
       "Storia dell'arte e perchè.",

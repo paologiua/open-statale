@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/credits_progress.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/student_data.dart';
 
 /// The career in short: the average, the credits and the last grade. Leads
@@ -99,7 +100,7 @@ class CareerSummary extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppText(
-                        titleCase(last.course),
+                        courseTitle(last.course),
                         variant: AppTextVariant.bodyStrong,
                       ),
                       AppText(

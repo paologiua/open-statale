@@ -4,6 +4,7 @@ import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/shared/exam_cards.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/exam_booking.dart';
 
 /// The exams the student has registered for, nearest first. A card opens the
@@ -36,9 +37,12 @@ class UpcomingExams extends StatelessWidget {
       if (booking.time.isNotEmpty) 'ore ${booking.time}',
     ].where((p) => p.isNotEmpty).join(', ');
     return (
-      course: titleCase(booking.course),
+      course: courseTitle(booking.course),
       countdown: day == null ? '' : daysUntil(day, today: now),
-      lines: [when.isEmpty ? 'Data non disponibile' : when, booking.place],
+      lines: [
+        when.isEmpty ? 'Data non disponibile' : when,
+        placeName(booking.place),
+      ],
       drawing: examDrawing(day, now: now),
       surface: surface,
       onPress: open,

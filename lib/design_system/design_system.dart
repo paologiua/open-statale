@@ -20,7 +20,6 @@ export 'components/figure_card.dart';
 export 'components/illustrated_hero.dart'
     show HeroButton, HeroPanel, IllustratedHero;
 export 'components/info_tile_group.dart';
-export 'components/quick_actions.dart';
 export 'components/section_header.dart';
 export 'components/section_tabs.dart';
 export 'components/sectioned_page.dart';
