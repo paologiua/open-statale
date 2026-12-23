@@ -43,7 +43,6 @@ class StatisticsScreen extends StatelessWidget {
     ];
     if (cards.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.average,
         title: 'Ancora nessun dato',
         message: 'I grafici compaiono con il primo esame registrato.',
       );

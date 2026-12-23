@@ -27,28 +27,26 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final splash = DecoratedBox(
-      decoration: BoxDecoration(gradient: colors.heroGradient),
-      child: const Stack(
-        children: [
-          Positioned.fill(child: GeometricBackdrop()),
-          Center(
-            child: Appear(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppLogo(height: 36, onDark: true),
-                  SizedBox(height: AppSpacing.xxxl),
-                  AppSpinner.onDark(),
-                ],
-              ),
-            ),
+    final splash = ColoredBox(
+      color: colors.hero,
+      child: Center(
+        child: Appear(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppIllustration(AppDrawing.sittingReading, width: 260),
+              const SizedBox(height: AppSpacing.xxl),
+              AppLogo(height: 36, color: colors.ink),
+              const SizedBox(height: AppSpacing.xxl),
+              const AppSpinner.onHero(),
+            ],
           ),
-        ],
+        ),
       ),
     );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
+      value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: const Color(0x00000000),
       ),
       child: splash,

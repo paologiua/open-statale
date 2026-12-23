@@ -29,7 +29,6 @@ class RegistrationsScreen extends ConsumerWidget {
   Widget _content(List<ConfirmedRegistration> registrations) {
     if (registrations.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.booking,
         title: 'Nessuna iscrizione',
         message: 'Non sei iscritto a nessun appello.',
       );

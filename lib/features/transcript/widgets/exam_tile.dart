@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/timetable/course_icon.dart';
 import 'package:open_statale/models/transcript.dart';
 
 /// One recorded exam: name, date and CFU, with the grade in a tinted badge.
@@ -12,6 +13,10 @@ class ExamTile extends AppTile {
     required AppTint tint,
     VoidCallback? onPress,
   }) : super(
+         leading: AppDuotoneTile(
+           courseIcon(exam.course, sector: exam.sector),
+           tint: tint,
+         ),
          title: titleCase(exam.course),
          subtitle: [
            if (exam.date.isNotEmpty) exam.date,

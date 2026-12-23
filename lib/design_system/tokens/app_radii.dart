@@ -5,7 +5,7 @@ abstract final class AppRadii {
   static const double sm = 10;
   static const double md = 14;
   static const double lg = 20;
-  static const double xl = 24;
+  static const double xl = 28;
   static const double pill = 999;
 
   static const BorderRadius smAll = BorderRadius.all(Radius.circular(sm));

@@ -4,6 +4,8 @@ import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/timetable/course_icon.dart';
+import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/exam_session.dart';
 
 /// The exams of the study plan still to take and their sessions, from the
@@ -28,7 +30,6 @@ class PlanExamsScreen extends ConsumerWidget {
   Widget _content(BuildContext context, List<PlanExam> exams) {
     if (exams.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.trophy,
         title: 'Nessun esame da sostenere',
         message: 'Non ci sono esami del piano di studi ancora da sostenere.',
       );
@@ -93,6 +94,12 @@ class PlanExamsScreen extends ConsumerWidget {
 class _ExamTile extends AppTile {
   _ExamTile({required PlanExam exam, required VoidCallback onPress})
     : super(
+        leading: Builder(
+          builder: (context) => AppDuotoneTile(
+            courseIcon(exam.name),
+            tint: courseTint(context, exam.code),
+          ),
+        ),
         title: titleCase(exam.name),
         subtitle: switch (exam.nextSession()) {
           final next? => [
@@ -105,7 +112,7 @@ class _ExamTile extends AppTile {
         trailing: exam.canRegister
             ? Builder(
                 builder: (context) =>
-                    AppBadge(label: 'Aperte', tint: context.colors.emerald),
+                    AppBadge(label: 'Aperte', tint: context.colors.mint),
               )
             : null,
         showChevron: exam.sessions.isNotEmpty,

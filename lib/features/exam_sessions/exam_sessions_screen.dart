@@ -175,7 +175,7 @@ class _SessionCard extends StatelessWidget {
     final status = registrationStatus(session);
 
     return AppCard(
-      tint: open ? colors.emerald : null,
+      tint: open ? colors.mint : null,
       child: MergeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,13 +186,13 @@ class _SessionCard extends StatelessWidget {
                   child: AppText(
                     session.date,
                     variant: AppTextVariant.title,
-                    color: open ? colors.emerald.foreground : null,
+                    color: open ? colors.mint.foreground : null,
                   ),
                 ),
                 if (countdown.isNotEmpty)
                   AppBadge(
                     label: countdown,
-                    tint: open ? colors.emerald : colors.blue,
+                    tint: open ? colors.mint : colors.violet,
                   ),
               ],
             ),
@@ -213,7 +213,7 @@ class _SessionCard extends StatelessWidget {
                 variant: open
                     ? AppTextVariant.bodyStrong
                     : AppTextVariant.bodySmall,
-                color: open ? colors.emerald.foreground : null,
+                color: open ? colors.mint.foreground : null,
                 tone: open ? null : AppTextTone.muted,
               ),
             ],

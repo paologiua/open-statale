@@ -1,10 +1,11 @@
 import 'package:flutter/widgets.dart';
 
+import '../icons/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../tokens/app_colors.dart';
 import '../tokens/app_radii.dart';
 
-/// A Remix icon. Decorative by default: pass [semanticLabel] when the icon
+/// An icon of [AppIcons]. Decorative by default: pass [semanticLabel] when the icon
 /// carries meaning on its own.
 class AppIcon extends StatelessWidget {
   const AppIcon(
@@ -50,7 +51,7 @@ class AppIcon extends StatelessWidget {
       height: boxSize,
       decoration: BoxDecoration(
         color: tint!.background,
-        borderRadius: AppRadii.mdAll,
+        borderRadius: boxSize! < 40 ? AppRadii.smAll : AppRadii.mdAll,
       ),
       alignment: Alignment.center,
       child: semanticLabel == null ? ExcludeSemantics(child: glyph) : glyph,
@@ -58,7 +59,48 @@ class AppIcon extends StatelessWidget {
   }
 }
 
-/// Picks one of the four tints from a seed, so lists get varied colours that
+/// A two-tone icon of [SubjectIcons] centred in a rounded [tint] square.
+class AppDuotoneTile extends StatelessWidget {
+  const AppDuotoneTile(
+    this.icon, {
+    super.key,
+    required this.tint,
+    this.boxSize = 44,
+  });
+
+  final AppDuotoneIcon icon;
+  final AppTint tint;
+  final double boxSize;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: boxSize,
+      height: boxSize,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tint.background,
+        borderRadius: boxSize < 40 ? AppRadii.smAll : AppRadii.mdAll,
+      ),
+      child: Stack(
+        children: [
+          Icon(
+            icon.primary,
+            size: boxSize * 0.56,
+            color: tint.foreground.withValues(alpha: 0.4),
+          ),
+          Icon(
+            icon.secondary,
+            size: boxSize * 0.56,
+            color: context.colors.foreground,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Picks one of the tints from a seed, so lists get varied colours that
 /// stay stable across rebuilds.
 AppTint tintFor(BuildContext context, int seed) {
   final tints = context.colors.tints;

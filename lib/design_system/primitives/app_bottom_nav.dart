@@ -12,7 +12,7 @@ class AppNavItem {
   final String label;
   final IconData icon;
 
-  /// Shown when the destination is selected (the `_fill` Remix variant).
+  /// Shown when the destination is selected (the fill style).
   final IconData activeIcon;
 }
 
@@ -34,6 +34,9 @@ class AppBottomNav extends StatelessWidget {
     index: index,
     onChange: onChange,
     safeAreaBottom: true,
+    style: .delta(
+      itemStyle: .delta(textStyle: .delta([.all(const .delta(fontSize: 12))])),
+    ),
     children: [
       for (final (i, item) in items.indexed)
         FBottomNavigationBarItem(

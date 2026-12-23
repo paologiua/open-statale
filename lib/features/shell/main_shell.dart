@@ -69,7 +69,7 @@ class _MainShellState extends ConsumerState<MainShell> {
 
     if (auth.value == AuthStatus.loggedIn) {
       return AppScaffold(
-        // Home draws its own blue hero under the status bar.
+        // Home draws its own yellow band under the status bar.
         header: switch (_index) {
           0 => null,
           1 => AppHeader(

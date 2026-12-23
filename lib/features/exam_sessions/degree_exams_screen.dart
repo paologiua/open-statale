@@ -5,6 +5,8 @@ import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/timetable/course_icon.dart';
+import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/exam_session.dart';
 
 /// The exams of the degree course not passed yet, from the exam
@@ -52,7 +54,6 @@ class _DegreeExamsScreenState extends ConsumerState<DegreeExamsScreen> {
   ) {
     if (exams.plan.isEmpty && exams.others.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.trophy,
         title: 'Nessun esame da sostenere',
         message: 'Non ci sono esami del corso di laurea ancora da sostenere.',
       );
@@ -93,6 +94,10 @@ class _DegreeExamsScreenState extends ConsumerState<DegreeExamsScreen> {
               children: [
                 for (final exam in list)
                   AppTile(
+                    leading: AppDuotoneTile(
+                      courseIcon(exam.name),
+                      tint: courseTint(context, exam.code),
+                    ),
                     title: titleCase(exam.name),
                     subtitle: [
                       if (exam.credits.isNotEmpty) '${exam.credits} CFU',

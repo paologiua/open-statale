@@ -34,7 +34,6 @@ class CurriculumScreen extends StatelessWidget {
   Widget _content(BuildContext context, List<CurriculumData> courses) {
     if (courses.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.curriculum,
         title: 'Piano di studi vuoto',
         message: 'Non ci sono ancora insegnamenti nel tuo piano.',
       );
@@ -51,16 +50,16 @@ class CurriculumScreen extends StatelessWidget {
       children: [
         Appear(
           child: AppCard(
-            tint: colors.violet,
+            tint: colors.peach,
             child: Row(
               children: [
-                AppIcon(AppIcons.curriculum, color: colors.violet.foreground),
+                AppIcon(AppIcons.curriculum, color: colors.peach.foreground),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: AppText(
                     '${courses.length} insegnamenti · ${formatCfu(plannedCfu(courses))} CFU',
                     variant: AppTextVariant.bodyStrong,
-                    color: colors.violet.foreground,
+                    color: colors.peach.foreground,
                   ),
                 ),
               ],

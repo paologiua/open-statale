@@ -60,7 +60,7 @@ class ColumnChart extends StatelessWidget {
                         height: height * column.count / highest,
                         constraints: const BoxConstraints(maxWidth: 24),
                         decoration: BoxDecoration(
-                          color: colors.accent,
+                          color: colors.primary,
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(4),
                           ),

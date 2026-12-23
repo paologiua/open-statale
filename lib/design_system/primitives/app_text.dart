@@ -14,9 +14,10 @@ enum AppTextVariant {
   label,
   caption,
   metric,
+  metricLarge,
 }
 
-enum AppTextTone { normal, heading, muted, primary, accent, destructive }
+enum AppTextTone { normal, muted, primary, destructive }
 
 /// Text in one of the type scale's styles, coloured by tone.
 class AppText extends StatelessWidget {
@@ -71,7 +72,7 @@ class AppText extends StatelessWidget {
   final String data;
   final AppTextVariant variant;
 
-  /// Defaults to [AppTextTone.heading] for display styles, normal otherwise.
+  /// Defaults to muted for captions, normal otherwise.
   final AppTextTone? tone;
 
   /// Overrides [tone], for text on tinted surfaces.
@@ -91,6 +92,7 @@ class AppText extends StatelessWidget {
     AppTextVariant.label => AppTypography.label,
     AppTextVariant.caption => AppTypography.caption,
     AppTextVariant.metric => AppTypography.metric,
+    AppTextVariant.metricLarge => AppTypography.metricLarge,
   };
 
   @override
@@ -99,17 +101,13 @@ class AppText extends StatelessWidget {
     final resolvedTone =
         tone ??
         switch (variant) {
-          AppTextVariant.displayLarge ||
-          AppTextVariant.headline => AppTextTone.heading,
           AppTextVariant.caption => AppTextTone.muted,
           _ => AppTextTone.normal,
         };
     final toneColor = switch (resolvedTone) {
       AppTextTone.normal => colors.foreground,
-      AppTextTone.heading => colors.heading,
       AppTextTone.muted => colors.mutedForeground,
-      AppTextTone.primary => colors.onPrimarySoft,
-      AppTextTone.accent => colors.accent,
+      AppTextTone.primary => colors.primaryText,
       AppTextTone.destructive => colors.destructive,
     };
 

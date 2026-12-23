@@ -45,12 +45,12 @@ abstract final class AppTheme {
       display: FTypeface.inherit(
         colors: colors,
         touch: true,
-        fontFamily: AppTypography.display,
+        fontFamily: AppTypography.family,
       ),
       body: FTypeface.inherit(
         colors: colors,
         touch: true,
-        fontFamily: AppTypography.body,
+        fontFamily: AppTypography.family,
       ),
     );
 
@@ -67,7 +67,7 @@ abstract final class AppTheme {
             lg: AppRadii.lgAll,
             xl: AppRadii.xlAll,
           ),
-          shadow: AppShadows.elevated(c),
+          shadow: AppShadows.raised(c),
           // Headers line up with the content of the page.
           pagePadding: const .delta(
             left: AppSpacing.page,
@@ -77,7 +77,7 @@ abstract final class AppTheme {
 
     return FThemeData(
       touch: true,
-      debugLabel: c.isDark ? 'Unimi Dark' : 'Unimi Light',
+      debugLabel: c.isDark ? 'openStatale Dark' : 'openStatale Light',
       colors: colors,
       typography: typography,
       icons: AppIcons.forui,
@@ -92,17 +92,17 @@ abstract final class AppTheme {
       colorScheme: base.colorScheme.copyWith(
         primary: c.primary,
         onPrimary: c.onPrimary,
-        secondary: c.accent,
-        onSecondary: c.onAccent,
+        secondary: c.primary,
+        onSecondary: c.onPrimary,
         surface: c.background,
         onSurface: c.foreground,
         error: c.destructive,
         onError: c.onDestructive,
       ),
       textTheme: base.textTheme.apply(
-        fontFamily: AppTypography.body,
+        fontFamily: AppTypography.family,
         bodyColor: c.foreground,
-        displayColor: c.heading,
+        displayColor: c.foreground,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: c.primary),
       extensions: [c],

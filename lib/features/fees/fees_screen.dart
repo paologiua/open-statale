@@ -36,7 +36,6 @@ class FeesScreen extends ConsumerWidget {
   Widget _content(BuildContext context, WidgetRef ref, Fees fees) {
     if (fees.items.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.fees,
         title: 'Nessuna tassa',
         message: "Non ci sono pagamenti per quest'anno accademico.",
       );
@@ -44,7 +43,7 @@ class FeesScreen extends ConsumerWidget {
 
     final colors = context.colors;
     final due = fees.toPay > 0;
-    final tint = due ? colors.amber : colors.emerald;
+    final tint = due ? colors.sun : colors.mint;
     final deadline = fees.nextDeadline;
     return StudentRefresh(
       child: ListView(
@@ -183,7 +182,7 @@ class _FeeTile extends AppTile {
         trailing: Builder(
           builder: (context) => AppBadge(
             label: formatEuro(fee.isPaid ? fee.due : fee.toPay),
-            tint: fee.isPaid ? context.colors.emerald : context.colors.amber,
+            tint: fee.isPaid ? context.colors.mint : context.colors.sun,
           ),
         ),
         showChevron: false,

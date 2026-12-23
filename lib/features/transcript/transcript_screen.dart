@@ -35,7 +35,6 @@ class TranscriptScreen extends StatelessWidget {
   Widget _content(BuildContext context, Transcript transcript) {
     if (transcript.exams.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.exam,
         title: 'Libretto vuoto',
         message: 'Non ci sono ancora esami registrati.',
       );
@@ -57,17 +56,17 @@ class TranscriptScreen extends StatelessWidget {
         children: [
           Appear(
             child: AppCard(
-              tint: colors.emerald,
+              tint: colors.mint,
               child: Row(
                 children: [
-                  AppIcon(AppIcons.exam, color: colors.emerald.foreground),
+                  AppIcon(AppIcons.exam, color: colors.mint.foreground),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: AppText(
                       '${count == 1 ? '1 esame' : '$count esami'} · ${formatCfu(transcript.totalCfu)} CFU'
                       '${transcript.weightedAverage > 0 ? ' · media ${formatAverage(transcript.weightedAverage)}' : ''}',
                       variant: AppTextVariant.bodyStrong,
-                      color: colors.emerald.foreground,
+                      color: colors.mint.foreground,
                     ),
                   ),
                 ],

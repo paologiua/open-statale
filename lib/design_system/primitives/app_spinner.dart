@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:forui/forui.dart';
 
+import '../theme/app_theme.dart';
+
 enum AppSpinnerSize { sm, md, lg }
 
 /// Indeterminate loading indicator.
@@ -9,21 +11,21 @@ class AppSpinner extends StatelessWidget {
     super.key,
     this.size = AppSpinnerSize.md,
     this.semanticLabel,
-  }) : onDark = false;
+  }) : onHero = false;
 
-  /// A white spinner for blue hero surfaces.
-  const AppSpinner.onDark({
+  /// A dark spinner for the yellow bands.
+  const AppSpinner.onHero({
     super.key,
     this.size = AppSpinnerSize.md,
     this.semanticLabel,
-  }) : onDark = true;
+  }) : onHero = true;
 
   final AppSpinnerSize size;
   final String? semanticLabel;
-  final bool onDark;
+  final bool onHero;
 
   @override
-  Widget build(BuildContext context) => onDark
+  Widget build(BuildContext context) => onHero
       ? SizedBox.square(
           dimension: switch (size) {
             AppSpinnerSize.sm => 16,
@@ -32,7 +34,7 @@ class AppSpinner extends StatelessWidget {
           },
           child: CircularProgressIndicator(
             strokeWidth: 3,
-            color: const Color(0xFFFFFFFF),
+            color: context.colors.ink,
             semanticsLabel: semanticLabel ?? 'Caricamento',
           ),
         )

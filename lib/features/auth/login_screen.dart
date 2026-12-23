@@ -5,15 +5,11 @@ import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/auth/widgets/login_form.dart';
-import 'package:open_statale/features/auth/widgets/login_hero.dart';
 
-/// Blue hero with the greeting on top, and the form on a rounded panel that
-/// overlaps it. With the keyboard open the hero shrinks to the logo.
+/// The greeting on a yellow band, and the form on the panel below it. With
+/// the keyboard open the band shrinks to the title and the logo.
 class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
-
-  /// How much the form panel overlaps the hero.
-  static const _overlap = AppSpacing.xl;
 
   void _showError(BuildContext context, Object error) {
     final (title, message) = switch (error) {
@@ -46,54 +42,50 @@ class LoginScreen extends ConsumerWidget {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // White status bar icons over the blue hero.
-      value: SystemUiOverlayStyle.light.copyWith(
+      // Dark status bar icons over the yellow band, in both themes.
+      value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: const Color(0x00000000),
       ),
       child: ColoredBox(
-        color: colors.card,
-        // A Column, not slivers: later children paint on top, so the panel
-        // can overlap the hero. The page background is the panel colour, so
-        // the panel does not need to fill the remaining height.
+        color: colors.background,
         child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              LoginHero(compact: keyboardOpen),
-              Transform.translate(
-                offset: const Offset(0, -_overlap),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: colors.card,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(28),
-                    ),
-                  ),
-                  padding: EdgeInsets.fromLTRB(
-                    AppSpacing.page,
-                    AppSpacing.xxl,
-                    AppSpacing.page,
-                    AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 440),
-                      child: Appear(
-                        index: 1,
-                        child: LoginForm(
-                          loading: loading,
-                          onSubmit: (email, password, {required remember}) =>
-                              ref
-                                  .read(authControllerProvider.notifier)
-                                  .login(email, password, remember: remember),
-                        ),
-                      ),
+          child: IllustratedHero(
+            title: 'Ciao!',
+            message:
+                'Accedi con le credenziali di Ateneo per vedere carriera, '
+                'esami e piano di studi.',
+            drawing: AppDrawing.strolling,
+            drawingWidth: 0.54,
+            clearWidth: 0.1,
+            clearHeight: 0.62,
+            compact: keyboardOpen,
+            action: Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.md),
+              child: AppLogo(height: 24, color: colors.ink),
+            ),
+            panel: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.xxl,
+                AppSpacing.page,
+                AppSpacing.xl + MediaQuery.paddingOf(context).bottom,
+              ),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Appear(
+                    index: 1,
+                    child: LoginForm(
+                      loading: loading,
+                      onSubmit: (email, password, {required remember}) => ref
+                          .read(authControllerProvider.notifier)
+                          .login(email, password, remember: remember),
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

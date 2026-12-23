@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../icons/app_icons.dart';
 import '../theme/app_theme.dart';
+import '../primitives/app_illustration.dart';
 import 'state_message.dart';
 
 /// Shown when data could not be loaded, with a retry button.
@@ -19,8 +20,8 @@ class ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => StateMessage(
-    icon: AppIcons.offline,
-    tint: context.colors.blue,
+    drawing: AppDrawing.clumsy,
+    surface: context.colors.artPeach,
     title: title,
     message: message,
     actionLabel: 'Riprova',

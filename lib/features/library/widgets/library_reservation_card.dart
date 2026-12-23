@@ -38,7 +38,7 @@ class LibraryReservationCard extends StatelessWidget {
                 ),
               ),
               if (countdown.isNotEmpty)
-                AppBadge(label: countdown, tint: context.colors.emerald),
+                AppBadge(label: countdown, tint: context.colors.mint),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),

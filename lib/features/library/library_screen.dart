@@ -150,7 +150,7 @@ class _LibraryLinks extends StatelessWidget {
       BentoTile(
         child: _LinkCard(
           icon: AppIcons.catalog,
-          tint: context.colors.violet,
+          tint: context.colors.peach,
           title: 'Minerva',
           caption: 'Catalogo di libri e riviste',
           url: minervaUrl,
@@ -159,7 +159,7 @@ class _LibraryLinks extends StatelessWidget {
       BentoTile(
         child: _LinkCard(
           icon: AppIcons.help,
-          tint: context.colors.emerald,
+          tint: context.colors.mint,
           title: 'BiblioHELP',
           caption: 'Chiedi ai bibliotecari',
           url: biblioHelpUrl,
@@ -237,7 +237,7 @@ class _FavoriteStar extends ConsumerWidget {
         starred ? AppIcons.favoriteActive : AppIcons.favorite,
         size: 20,
         color: starred
-            ? context.colors.amber.foreground
+            ? context.colors.sun.foreground
             : context.colors.mutedForeground,
       ),
     ),
@@ -266,7 +266,7 @@ class AccessPassCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              AppIcon.tinted(AppIcons.qrCode, tint: tint),
+              AppIcon(AppIcons.qrCode, size: 26, color: tint.foreground),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: AppText(

@@ -47,7 +47,7 @@ class ProfileScreen extends ConsumerWidget {
           AppTile(
             leading: AppIcon.tinted(
               AppIcons.personalData,
-              tint: colors.blue,
+              tint: colors.violet,
               size: 18,
               boxSize: 34,
             ),
@@ -57,7 +57,7 @@ class ProfileScreen extends ConsumerWidget {
           AppTile(
             leading: AppIcon.tinted(
               AppIcons.fees,
-              tint: colors.amber,
+              tint: colors.sun,
               size: 18,
               boxSize: 34,
             ),
@@ -72,7 +72,7 @@ class ProfileScreen extends ConsumerWidget {
           AppTile(
             leading: AppIcon.tinted(
               AppIcons.services,
-              tint: colors.violet,
+              tint: colors.peach,
               size: 18,
               boxSize: 34,
             ),
@@ -128,7 +128,7 @@ class ProfileScreen extends ConsumerWidget {
           AppTile(
             leading: AppIcon.tinted(
               AppIcons.assistance,
-              tint: colors.emerald,
+              tint: colors.mint,
               size: 18,
               boxSize: 34,
             ),

@@ -29,7 +29,6 @@ class ExamResultsScreen extends ConsumerWidget {
     final (:exams, :intermediate) = results;
     if (exams.isEmpty && intermediate.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.exam,
         title: 'Nessun esito',
         message: 'Non ci sono esiti pubblicati.',
       );
@@ -98,7 +97,7 @@ class _ResultCard extends StatelessWidget {
                   if (r.grade.isNotEmpty)
                     AppBadge(
                       label: r.grade,
-                      tint: r.hasMark ? colors.emerald : colors.amber,
+                      tint: r.hasMark ? colors.mint : colors.sun,
                     ),
                 ],
               ),

@@ -24,21 +24,20 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.brightness,
     required this.background,
     required this.foreground,
-    required this.heading,
     required this.card,
     required this.primary,
     required this.onPrimary,
     required this.primaryText,
     required this.primarySoft,
     required this.onPrimarySoft,
-    required this.accent,
-    required this.onAccent,
-    required this.highlight,
-    required this.onHighlight,
-    required this.heroStart,
-    required this.heroEnd,
-    required this.onHero,
-    required this.onHeroMuted,
+    required this.feature,
+    required this.onFeature,
+    required this.onFeatureMuted,
+    required this.hero,
+    required this.artMint,
+    required this.artPeach,
+    required this.artLilac,
+    required this.ink,
     required this.muted,
     required this.mutedForeground,
     required this.border,
@@ -46,11 +45,11 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onDestructive,
     required this.success,
     required this.shadow,
-    required this.blue,
-    required this.sky,
-    required this.amber,
-    required this.emerald,
     required this.violet,
+    required this.mint,
+    required this.peach,
+    required this.sun,
+    required this.sky,
   });
 
   final Brightness brightness;
@@ -58,41 +57,39 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Page background.
   final Color background;
 
-  /// Body text.
+  /// Body text and titles.
   final Color foreground;
-
-  /// Big titles.
-  final Color heading;
 
   /// Surfaces that sit on [background]: cards, tiles, sheets.
   final Color card;
 
-  /// unimia navy: main actions, selection.
+  /// Violet: main actions, selection, progress and charts.
   final Color primary;
   final Color onPrimary;
 
   /// Primary as text or a small icon on [background] (≥ 4.5:1).
   final Color primaryText;
 
-  /// Pale blue for secondary buttons and highlights.
+  /// Pale violet for secondary buttons and grade tiles.
   final Color primarySoft;
   final Color onPrimarySoft;
 
-  /// Bright blue: links and progress.
-  final Color accent;
-  final Color onAccent;
+  /// Solid violet of the one feature card of a page, in both themes.
+  final Color feature;
+  final Color onFeature;
+  final Color onFeatureMuted;
 
-  /// Orange call-to-action colour for grades and milestones (the skill's
-  /// "trust blue + orange CTA"). Use sparingly.
-  final Color highlight;
-  final Color onHighlight;
+  /// Yellow of the illustrated bands: Home, login, splash.
+  final Color hero;
 
-  /// Gradient of hero surfaces (login header, average tile) and the text on it.
-  final Color heroStart;
-  final Color heroEnd;
-  final Color onHero;
-  final Color onHeroMuted;
+  /// Solid surfaces behind the drawings. Always light enough for black ink,
+  /// also in the dark theme.
+  final Color artMint;
+  final Color artPeach;
+  final Color artLilac;
 
+  /// Text and lines on [hero] and on the art surfaces.
+  final Color ink;
   final Color muted;
   final Color mutedForeground;
   final Color border;
@@ -103,108 +100,94 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Base colour of the elevation shadows.
   final Color shadow;
 
-  /// Pastel tints for badges, stat tiles and icons.
-  final AppTint blue;
-  final AppTint sky;
-  final AppTint amber;
-  final AppTint emerald;
+  /// Pastel tints for badges, stat tiles and icons. Sun also means "to do"
+  /// and mint "done".
   final AppTint violet;
+  final AppTint mint;
+  final AppTint peach;
+  final AppTint sun;
+  final AppTint sky;
 
   static const light = AppColors(
     brightness: Brightness.light,
-    background: Color(0xFFF4F7FB),
-    foreground: Color(0xFF0F1B2D),
-    heading: Color(0xFF0F1B2D),
+    background: Color(0xFFFFFFFF),
+    foreground: Color(0xFF222222),
     card: Color(0xFFFFFFFF),
-    primary: Color(0xFF0B3D7A),
+    primary: Color(0xFF6D3FD1),
     onPrimary: Color(0xFFFFFFFF),
-    primaryText: Color(0xFF0B3D7A),
-    primarySoft: Color(0xFFE6EEFA),
-    onPrimarySoft: Color(0xFF0B3D7A),
-    accent: Color(0xFF2563EB),
-    onAccent: Color(0xFFFFFFFF),
-    highlight: Color(0xFFEA580C),
-    onHighlight: Color(0xFF0F1B2D),
-    heroStart: Color(0xFF0B3D7A),
-    heroEnd: Color(0xFF1D4ED8),
-    onHero: Color(0xFFFFFFFF),
-    onHeroMuted: Color(0xFFC7D7F2),
-    muted: Color(0xFFEAEFF6),
-    mutedForeground: Color(0xFF52607A),
-    border: Color(0xFFE3E9F2),
-    destructive: Color(0xFFDC2626),
+    primaryText: Color(0xFF6D3FD1),
+    primarySoft: Color(0xFFECE4FF),
+    onPrimarySoft: Color(0xFF5529B3),
+    feature: Color(0xFF6D3FD1),
+    onFeature: Color(0xFFFFFFFF),
+    onFeatureMuted: Color(0xFFE9E0FF),
+    hero: Color(0xFFFFD95E),
+    artMint: Color(0xFFBFE3DA),
+    artPeach: Color(0xFFFFD2C2),
+    artLilac: Color(0xFFE9E0FF),
+    ink: Color(0xFF222222),
+    muted: Color(0xFFF4F2F7),
+    mutedForeground: Color(0xFF6A6A6A),
+    border: Color(0xFFEBEBEB),
+    destructive: Color(0xFFC62828),
     onDestructive: Color(0xFFFFFFFF),
-    success: Color(0xFF047857),
-    shadow: Color(0xFF0B1B3A),
-    blue: AppTint(background: Color(0xFFDBEAFE), foreground: Color(0xFF1E40AF)),
-    sky: AppTint(background: Color(0xFFE0F2FE), foreground: Color(0xFF0369A1)),
-    amber: AppTint(
-      background: Color(0xFFFEF3C7),
-      foreground: Color(0xFF92400E),
-    ),
-    emerald: AppTint(
-      background: Color(0xFFD1FAE5),
-      foreground: Color(0xFF047857),
-    ),
+    success: Color(0xFF1B7A57),
+    shadow: Color(0xFF000000),
     violet: AppTint(
-      background: Color(0xFFEDE9FE),
-      foreground: Color(0xFF6D28D9),
+      background: Color(0xFFECE4FF),
+      foreground: Color(0xFF5529B3),
     ),
+    mint: AppTint(background: Color(0xFFD6EFE8), foreground: Color(0xFF1C5A4B)),
+    peach: AppTint(
+      background: Color(0xFFFFE4DA),
+      foreground: Color(0xFF8A3A1E),
+    ),
+    sun: AppTint(background: Color(0xFFFFF0C2), foreground: Color(0xFF6B4E00)),
+    sky: AppTint(background: Color(0xFFDDEBFF), foreground: Color(0xFF1F4B8C)),
   );
 
   static const dark = AppColors(
     brightness: Brightness.dark,
-    background: Color(0xFF0B1220),
-    foreground: Color(0xFFEAF0FA),
-    heading: Color(0xFFEAF0FA),
-    card: Color(0xFF131C2E),
-    primary: Color(0xFF7DA8F5),
-    onPrimary: Color(0xFF0B1220),
-    primaryText: Color(0xFF7DA8F5),
-    primarySoft: Color(0xFF1B2A47),
-    onPrimarySoft: Color(0xFF93C5FD),
-    accent: Color(0xFF60A5FA),
-    onAccent: Color(0xFF0B1220),
-    highlight: Color(0xFFFB923C),
-    onHighlight: Color(0xFF0B1220),
-    heroStart: Color(0xFF12305F),
-    heroEnd: Color(0xFF1E3A8A),
-    onHero: Color(0xFFFFFFFF),
-    onHeroMuted: Color(0xFFC7D7F2),
-    muted: Color(0xFF1A2438),
-    mutedForeground: Color(0xFF9AA8C2),
-    border: Color(0xFF22304A),
-    destructive: Color(0xFFF87171),
-    onDestructive: Color(0xFF0B1220),
-    success: Color(0xFF6EE7B7),
+    background: Color(0xFF151317),
+    foreground: Color(0xFFF3F0F7),
+    card: Color(0xFF1F1C23),
+    primary: Color(0xFFB79BFA),
+    onPrimary: Color(0xFF1D1033),
+    primaryText: Color(0xFFB79BFA),
+    primarySoft: Color(0xFF35284F),
+    onPrimarySoft: Color(0xFFD9C9FF),
+    feature: Color(0xFF5B34B5),
+    onFeature: Color(0xFFFFFFFF),
+    onFeatureMuted: Color(0xFFE0D4FF),
+    hero: Color(0xFFE9C351),
+    artMint: Color(0xFF9CC8BD),
+    artPeach: Color(0xFFE8B5A3),
+    artLilac: Color(0xFFC3B2EA),
+    ink: Color(0xFF222222),
+    muted: Color(0xFF2A2630),
+    mutedForeground: Color(0xFFA9A3B3),
+    border: Color(0xFF332F3A),
+    destructive: Color(0xFFFF8A80),
+    onDestructive: Color(0xFF2A0A08),
+    success: Color(0xFF7FD6B4),
     shadow: Color(0xFF000000),
-    blue: AppTint(background: Color(0xFF1B2A47), foreground: Color(0xFF93C5FD)),
-    sky: AppTint(background: Color(0xFF0F2A3D), foreground: Color(0xFF7DD3FC)),
-    amber: AppTint(
-      background: Color(0xFF3A2A0E),
-      foreground: Color(0xFFFCD34D),
-    ),
-    emerald: AppTint(
-      background: Color(0xFF0F2E26),
-      foreground: Color(0xFF6EE7B7),
-    ),
     violet: AppTint(
-      background: Color(0xFF2A2148),
-      foreground: Color(0xFFC4B5FD),
+      background: Color(0xFF35284F),
+      foreground: Color(0xFFD9C9FF),
     ),
+    mint: AppTint(background: Color(0xFF1E3B34), foreground: Color(0xFFA6DDCE)),
+    peach: AppTint(
+      background: Color(0xFF452A21),
+      foreground: Color(0xFFFFC2AD),
+    ),
+    sun: AppTint(background: Color(0xFF40340F), foreground: Color(0xFFFFDF85)),
+    sky: AppTint(background: Color(0xFF1D304D), foreground: Color(0xFFAFCEFF)),
   );
 
   bool get isDark => brightness == Brightness.dark;
 
-  /// The hero gradient, top-left to bottom-right.
-  LinearGradient get heroGradient => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [heroStart, heroEnd],
-  );
-
   /// The tints in a fixed order, for varied but stable list colours.
-  List<AppTint> get tints => [blue, sky, emerald, violet, amber];
+  List<AppTint> get tints => [violet, sun, mint, peach, sky];
 
   @override
   AppColors copyWith() => this;
@@ -217,21 +200,20 @@ class AppColors extends ThemeExtension<AppColors> {
       brightness: t < 0.5 ? brightness : other.brightness,
       background: c(background, other.background),
       foreground: c(foreground, other.foreground),
-      heading: c(heading, other.heading),
       card: c(card, other.card),
       primary: c(primary, other.primary),
       onPrimary: c(onPrimary, other.onPrimary),
       primaryText: c(primaryText, other.primaryText),
       primarySoft: c(primarySoft, other.primarySoft),
       onPrimarySoft: c(onPrimarySoft, other.onPrimarySoft),
-      accent: c(accent, other.accent),
-      onAccent: c(onAccent, other.onAccent),
-      highlight: c(highlight, other.highlight),
-      onHighlight: c(onHighlight, other.onHighlight),
-      heroStart: c(heroStart, other.heroStart),
-      heroEnd: c(heroEnd, other.heroEnd),
-      onHero: c(onHero, other.onHero),
-      onHeroMuted: c(onHeroMuted, other.onHeroMuted),
+      feature: c(feature, other.feature),
+      onFeature: c(onFeature, other.onFeature),
+      onFeatureMuted: c(onFeatureMuted, other.onFeatureMuted),
+      hero: c(hero, other.hero),
+      artMint: c(artMint, other.artMint),
+      artPeach: c(artPeach, other.artPeach),
+      artLilac: c(artLilac, other.artLilac),
+      ink: c(ink, other.ink),
       muted: c(muted, other.muted),
       mutedForeground: c(mutedForeground, other.mutedForeground),
       border: c(border, other.border),
@@ -239,11 +221,11 @@ class AppColors extends ThemeExtension<AppColors> {
       onDestructive: c(onDestructive, other.onDestructive),
       success: c(success, other.success),
       shadow: c(shadow, other.shadow),
-      blue: AppTint.lerp(blue, other.blue, t),
-      sky: AppTint.lerp(sky, other.sky, t),
-      amber: AppTint.lerp(amber, other.amber, t),
-      emerald: AppTint.lerp(emerald, other.emerald, t),
       violet: AppTint.lerp(violet, other.violet, t),
+      mint: AppTint.lerp(mint, other.mint, t),
+      peach: AppTint.lerp(peach, other.peach, t),
+      sun: AppTint.lerp(sun, other.sun, t),
+      sky: AppTint.lerp(sky, other.sky, t),
     );
   }
 }

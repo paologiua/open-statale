@@ -259,7 +259,7 @@ class _TrendPainter extends CustomPainter {
           ..lineTo(xs.last, plot.bottom)
           ..lineTo(xs.first, plot.bottom)
           ..close(),
-        Paint()..color = colors.accent.withValues(alpha: 0.1),
+        Paint()..color = colors.primary.withValues(alpha: 0.1),
       );
     }
 
@@ -275,9 +275,9 @@ class _TrendPainter extends CustomPainter {
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..color = colors.accent,
+        ..color = colors.primary,
     );
-    _dot(canvas, Offset(xs[index], _y(points[index].value)), 5, colors.accent);
+    _dot(canvas, Offset(xs[index], _y(points[index].value)), 5, colors.primary);
   }
 
   /// A dot with a ring of the card's colour, to stand out from the line.

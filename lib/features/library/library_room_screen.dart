@@ -131,8 +131,8 @@ class _Notice extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     final (tint, icon) = switch (room.access) {
-      RoomAccess.free => (colors.emerald, AppIcons.freeAccess),
-      RoomAccess.closed => (colors.amber, AppIcons.closed),
+      RoomAccess.free => (colors.mint, AppIcons.freeAccess),
+      RoomAccess.closed => (colors.sun, AppIcons.closed),
       RoomAccess.booking => (null, AppIcons.seat),
     };
     return AppCard(
@@ -142,7 +142,7 @@ class _Notice extends ConsumerWidget {
         children: [
           Row(
             children: [
-              AppIcon.tinted(icon, tint: tint ?? colors.blue),
+              AppIcon.tinted(icon, tint: tint ?? colors.violet),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: AppText(

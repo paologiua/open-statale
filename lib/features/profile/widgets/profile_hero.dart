@@ -4,7 +4,7 @@ import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/profile_data.dart';
 
 /// The profile as a digital student card: logo, avatar, name, student
-/// number and degree course on the blue hero gradient.
+/// number and degree course on solid violet.
 class ProfileHero extends StatelessWidget {
   const ProfileHero({super.key, required this.profile});
 
@@ -15,20 +15,20 @@ class ProfileHero extends StatelessWidget {
     final colors = context.colors;
     final degree = degreeLabel(profile.degreeType, profile.degree);
 
-    return AppCard.hero(
+    return AppCard.solid(
+      color: colors.feature,
       semanticLabel: 'Tessera studente',
-      dots: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const AppLogo(height: 18, onDark: true),
+              AppLogo(height: 18, color: colors.onFeature),
               const Spacer(),
               AppText(
                 'TESSERA STUDENTE',
                 variant: AppTextVariant.label,
-                color: colors.onHeroMuted,
+                color: colors.onFeatureMuted,
               ),
             ],
           ),
@@ -43,7 +43,7 @@ class ProfileHero extends StatelessWidget {
                 ),
                 child: AppAvatar(
                   name: profile.name,
-                  tint: colors.blue,
+                  tint: colors.violet,
                   size: 64,
                 ),
               ),
@@ -54,7 +54,7 @@ class ProfileHero extends StatelessWidget {
                   children: [
                     AppText.title(
                       titleCase(profile.name),
-                      color: colors.onHero,
+                      color: colors.onFeature,
                       maxLines: 2,
                     ),
                     if (degree.isNotEmpty) ...[
@@ -62,7 +62,7 @@ class ProfileHero extends StatelessWidget {
                       AppText(
                         degree,
                         variant: AppTextVariant.bodySmall,
-                        color: colors.onHeroMuted,
+                        color: colors.onFeatureMuted,
                         maxLines: 2,
                       ),
                     ],
@@ -116,32 +116,26 @@ class _Field extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return AppGlass(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      child: MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppText(
-              label,
-              variant: AppTextVariant.caption,
-              color: colors.onHeroMuted,
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText(
+            label,
+            variant: AppTextVariant.caption,
+            color: colors.onFeatureMuted,
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: AppText(
+              value,
+              variant: AppTextVariant.subtitle,
+              color: colors.onFeature,
+              maxLines: 1,
             ),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: AppText(
-                value,
-                variant: AppTextVariant.subtitle,
-                color: colors.onHero,
-                maxLines: 1,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

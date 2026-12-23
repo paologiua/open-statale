@@ -51,14 +51,14 @@ class ServicesScreen extends ConsumerWidget {
         children: [
           tile(
             AppIcons.selfCertification,
-            colors.blue,
+            colors.violet,
             'Autocertificazioni',
             'Carriera, esami, piano e tasse',
             page: UnimiWebPage.selfCertifications,
           ),
           tile(
             AppIcons.certificate,
-            colors.blue,
+            colors.violet,
             'Certificati',
             'Con marca da bollo',
             page: UnimiWebPage.certificates,
@@ -70,28 +70,28 @@ class ServicesScreen extends ConsumerWidget {
         children: [
           tile(
             AppIcons.grants,
-            colors.amber,
+            colors.sun,
             'Borse, alloggi e mense',
             'Sportello del diritto allo studio',
             page: UnimiWebPage.grants,
           ),
           tile(
             AppIcons.time,
-            colors.amber,
+            colors.sun,
             'Iscrizione part-time',
             'Domanda online',
             page: UnimiWebPage.partTime,
           ),
           tile(
             AppIcons.healthCare,
-            colors.amber,
+            colors.sun,
             'Assistenza sanitaria',
             'Per chi risiede fuori dalla Lombardia',
             page: UnimiWebPage.healthCare,
           ),
           tile(
             AppIcons.studentJobs,
-            colors.amber,
+            colors.sun,
             'Collaborazioni studentesche',
             'Iscrizione ai bandi',
             page: UnimiWebPage.studentJobs,
@@ -103,21 +103,21 @@ class ServicesScreen extends ConsumerWidget {
         children: [
           tile(
             AppIcons.abroad,
-            colors.violet,
+            colors.peach,
             'Domanda Erasmus+',
             'Candidatura al bando',
             page: UnimiWebPage.erasmus,
           ),
           tile(
             AppIcons.courseInfo,
-            colors.violet,
+            colors.peach,
             'Informazioni su Erasmus+',
             'Bando e requisiti',
             url: erasmusUrl,
           ),
           tile(
             AppIcons.website,
-            colors.violet,
+            colors.peach,
             '4EU+',
             'Corsi nelle università partner',
             url: alliance4euUrl,
@@ -129,21 +129,21 @@ class ServicesScreen extends ConsumerWidget {
         children: [
           tile(
             AppIcons.jobs,
-            colors.emerald,
+            colors.mint,
             'Sportello lavoro',
             'Orientamento e consulenza',
             url: jobDeskUrl,
           ),
           tile(
             AppIcons.companies,
-            colors.emerald,
+            colors.mint,
             'Incontri con le aziende',
             'Eventi e presentazioni',
             url: companiesUrl,
           ),
           tile(
             AppIcons.abroad,
-            colors.emerald,
+            colors.mint,
             'Stage e lavoro all\'estero',
             'Opportunità fuori dall\'Italia',
             url: workAbroadUrl,

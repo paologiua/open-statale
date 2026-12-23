@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/career/widgets/credits_hero.dart';
+import 'package:open_statale/features/career/widgets/credits_card.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/models/student_data.dart';
@@ -20,7 +20,7 @@ class CareerScreen extends StatelessWidget {
     final colors = context.colors;
     final career = data.career;
     final sections = <Widget>[
-      CreditsHero(
+      CreditsCard(
         earned: career.totalCfu,
         planned: plannedCfu(data.curriculum),
       ),
@@ -33,7 +33,7 @@ class CareerScreen extends StatelessWidget {
                   ? 'Media ponderata · ${formatAverage(data.transcript.graduationBase)}/110'
                   : 'Media',
               icon: AppIcons.average,
-              tint: colors.blue,
+              tint: colors.violet,
             ),
           ),
           BentoTile(
@@ -41,7 +41,7 @@ class CareerScreen extends StatelessWidget {
               value: '${career.recordedExamsNumber}',
               label: 'Esami registrati',
               icon: AppIcons.exam,
-              tint: colors.emerald,
+              tint: colors.mint,
             ),
           ),
         ],
@@ -53,7 +53,7 @@ class CareerScreen extends StatelessWidget {
               value: '${data.curriculum.length}',
               label: 'Insegnamenti nel piano',
               icon: AppIcons.curriculum,
-              tint: colors.violet,
+              tint: colors.peach,
             ),
           ),
           BentoTile(
@@ -63,38 +63,52 @@ class CareerScreen extends StatelessWidget {
                   : career.lastRecordedExam.vote,
               label: 'Ultimo voto',
               icon: AppIcons.trophy,
-              tint: colors.amber,
+              tint: colors.sun,
             ),
           ),
         ],
       ),
-      QuickActionCard(
-        icon: AppIcons.exam,
-        title: 'Libretto',
-        subtitle: 'Voti, date e CFU degli esami',
-        tint: colors.emerald,
-        onPress: () => Navigator.of(context).pushNamed('/transcript'),
-      ),
-      QuickActionCard(
-        icon: AppIcons.curriculum,
-        title: 'Piano di studi',
-        subtitle: 'Tutti gli insegnamenti e i CFU',
-        tint: colors.violet,
-        onPress: () => Navigator.of(context).pushNamed('/curriculum'),
-      ),
-      QuickActionCard(
-        icon: AppIcons.school,
-        title: 'Esami del corso di laurea',
-        subtitle: 'Tutti gli esami e i loro appelli',
-        tint: colors.sky,
-        onPress: () => Navigator.of(context).pushNamed('/degree-exams'),
-      ),
-      QuickActionCard(
-        icon: AppIcons.average,
-        title: 'Statistiche',
-        subtitle: 'Grafici di media, voti e crediti',
-        tint: colors.blue,
-        onPress: () => Navigator.of(context).pushNamed('/statistics'),
+      const SizedBox(height: AppSpacing.xs),
+      AppTileGroup(
+        label: 'Approfondisci',
+        children: [
+          for (final (icon, title, subtitle, tint, route) in [
+            (
+              AppIcons.exam,
+              'Libretto',
+              'Voti, date e CFU degli esami',
+              colors.mint,
+              '/transcript',
+            ),
+            (
+              AppIcons.curriculum,
+              'Piano di studi',
+              'Tutti gli insegnamenti e i CFU',
+              colors.peach,
+              '/curriculum',
+            ),
+            (
+              AppIcons.school,
+              'Esami del corso di laurea',
+              'Tutti gli esami e i loro appelli',
+              colors.sky,
+              '/degree-exams',
+            ),
+            (
+              AppIcons.average,
+              'Statistiche',
+              'Grafici di media, voti e crediti',
+              colors.violet,
+              '/statistics',
+            ),
+          ])
+            AppTile(
+              leading: AppIcon.tinted(icon, tint: tint),
+              title: title,
+              subtitle: subtitle,
+              onPress: () => Navigator.of(context).pushNamed(route),
+            ),
+        ],
       ),
     ];
 

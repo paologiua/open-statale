@@ -1,49 +1,55 @@
 import 'package:flutter/widgets.dart';
 
 import '../primitives/app_button.dart';
-import '../primitives/app_icon.dart';
+import '../primitives/app_illustration.dart';
 import '../primitives/app_text.dart';
 import '../theme/app_theme.dart';
-import '../tokens/app_colors.dart';
+import '../tokens/app_radii.dart';
 import '../tokens/app_spacing.dart';
 
-/// A centred icon, title, message and optional action: the base of empty
+/// A centred drawing, title, message and optional action: the base of empty
 /// and error states.
 class StateMessage extends StatelessWidget {
   const StateMessage({
     super.key,
-    required this.icon,
     required this.title,
     this.message,
     this.actionLabel,
     this.actionIcon,
     this.onAction,
-    this.tint,
+    this.drawing = AppDrawing.chilling,
+    this.surface,
   });
 
-  final IconData icon;
   final String title;
   final String? message;
   final String? actionLabel;
   final IconData? actionIcon;
   final VoidCallback? onAction;
-  final AppTint? tint;
+  final AppDrawing drawing;
+
+  /// Behind the drawing. Defaults to the lilac art surface.
+  final Color? surface;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xxl),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppIcon.tinted(
-              icon,
-              tint: tint ?? context.colors.blue,
-              size: 32,
-              boxSize: 72,
+            Container(
+              width: 220,
+              height: 160,
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: surface ?? context.colors.artLilac,
+                borderRadius: AppRadii.lgAll,
+              ),
+              child: AppIllustration(drawing),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.xl),
             AppText.title(title, textAlign: TextAlign.center),
             if (message != null) ...[
               const SizedBox(height: AppSpacing.sm),

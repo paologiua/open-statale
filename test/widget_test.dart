@@ -11,6 +11,7 @@ import 'package:open_statale/features/course_info/course_info_screen.dart';
 import 'package:open_statale/features/home/home_screen.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/timetable/timetable_screen.dart';
+import 'package:open_statale/models/career_data.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/fees.dart';
@@ -140,7 +141,7 @@ void main() {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ciao, Mario'), findsOneWidget);
+    expect(find.text('Ciao,\nMario!'), findsOneWidget);
     expect(find.text('28,20'), findsWidgets);
     await tester.scrollUntilVisible(
       find.text('Algoritmi Avanzati'),
@@ -275,11 +276,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await scrollHomeTo(tester, find.text('Prossimi esami'));
-    expect(find.text('Prossimi esami'), findsOneWidget);
+    await scrollHomeTo(tester, find.text('I tuoi prossimi esami'));
+    expect(find.text('I tuoi prossimi esami'), findsOneWidget);
     expect(find.text('Reti di Calcolatori'), findsOneWidget);
-    expect(find.text('20/01/2027 · ore 09:30 · Aula 201'), findsOneWidget);
-    expect(find.text('Hai esiti da accettare'), findsNothing);
+    expect(
+      find.text('${formatLongDay(DateTime(2027, 1, 20))}, ore 09:30'),
+      findsOneWidget,
+    );
+    expect(find.text('Aula 201'), findsOneWidget);
+    expect(find.textContaining('da accettare'), findsNothing);
 
     // The fees are above, near the top.
     await tester.scrollUntilVisible(
@@ -353,16 +358,68 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Hai esiti da accettare'), findsOneWidget);
-    expect(find.text('ALGORITMI AVANZATI · 28'), findsOneWidget);
-    expect(find.text('Prossimi esami'), findsNothing);
+    expect(find.text('Hai un esito da accettare'), findsOneWidget);
+    // The course is also the last recorded exam, below.
+    expect(find.text('Algoritmi Avanzati'), findsWidgets);
+    expect(find.widgetWithText(ValueTile, '28'), findsOneWidget);
+    expect(find.text('I tuoi prossimi esami'), findsNothing);
+  });
+
+  testWidgets('puts the fees right below the results to accept', (
+    tester,
+  ) async {
+    final student = StudentData(
+      profile: sampleStudent.profile,
+      curriculum: sampleStudent.curriculum,
+      career: sampleStudent.career,
+      bookings: sampleStudent.bookings,
+      fees: sampleStudent.fees,
+      status: const StudentStatus(
+        hasPendingResults: true,
+        pendingResults: ['ALGORITMI AVANZATI · 28', 'CRITTOGRAFIA · 30L'],
+      ),
+    );
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
+    );
+    await tester.pumpAndSettle();
+
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    final results = top('Hai 2 esiti da accettare');
+    final fees = top('Tasse da pagare: 200\u00a0€');
+    expect(results, lessThan(fees));
+    expect(fees, lessThan(top('I tuoi prossimi esami')));
+
+    // Only on Home, not on the other tabs.
+    await tester.tap(find.text('Carriera').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tasse da pagare'), findsNothing);
+  });
+
+  testWidgets('Home has no average nor exams for a new student', (
+    tester,
+  ) async {
+    final student = StudentData(
+      profile: sampleStudent.profile,
+      curriculum: const [],
+      career: CareerData.fromMap(const {}),
+    );
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('I tuoi prossimi esami'), findsNothing);
+    expect(find.textContaining('Tasse da pagare'), findsNothing);
+    await scrollHomeTo(tester, find.textContaining('Ancora nessun voto'));
+    expect(find.text('Media'), findsNothing);
   });
 
   testWidgets('shows the published exam results', (tester) async {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
 
-    await scrollAndTap(tester, find.text('Esiti degli esami'));
+    await scrollAndTap(tester, find.text('Esiti'));
     expect(find.text('Esiti finali'), findsOneWidget);
     expect(find.text('Algoritmi Avanzati'), findsOneWidget);
     expect(find.text('28'), findsOneWidget);
@@ -388,7 +445,7 @@ void main() {
     await tester.tap(find.byIcon(AppIcons.back));
     await tester.pumpAndSettle();
 
-    await scrollAndTap(tester, find.text('Laboratori e seminari'));
+    await scrollAndTap(tester, find.text('Laboratori'));
     expect(find.text('Laboratorio di Robotica'), findsOneWidget);
     expect(find.text('07/01/2027 14:30'), findsOneWidget);
     // Events of other degree courses are apart, without a status.
@@ -672,7 +729,7 @@ void main() {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ciao, Mario'), findsOneWidget);
+    expect(find.text('Ciao,\nMario!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1075,8 +1132,9 @@ void main() {
       await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
       await tester.pumpAndSettle();
 
-      expect(find.text('Lezioni di oggi'), findsOneWidget);
-      await tester.tap(find.text('Orario'));
+      // The title leads to the timetable.
+      await scrollHomeTo(tester, find.text('Oggi a lezione'));
+      await tester.tap(find.text('Oggi a lezione'));
       await tester.pumpAndSettle();
       expect(find.text(formatLongDay(DateTime.now())), findsOneWidget);
     });

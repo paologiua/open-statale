@@ -120,7 +120,7 @@ class _LegendEntry extends StatelessWidget {
           width: line ? 16 : 8,
           height: line ? 2 : 8,
           decoration: BoxDecoration(
-            color: line ? colors.accent : colors.mutedForeground,
+            color: line ? colors.primary : colors.mutedForeground,
             borderRadius: AppRadii.pillAll,
           ),
         ),

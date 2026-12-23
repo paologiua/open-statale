@@ -24,7 +24,9 @@ class AppHeader extends StatelessWidget {
         titleWidget ??
         Text(
           title!,
-          style: AppTypography.headline.copyWith(color: context.colors.heading),
+          style: AppTypography.headline.copyWith(
+            color: context.colors.foreground,
+          ),
         ),
     suffixes: actions,
   );

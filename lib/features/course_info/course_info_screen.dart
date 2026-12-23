@@ -152,7 +152,7 @@ class _CourseInfoBody extends ConsumerWidget {
     ];
     return [
       AppCard(
-        tint: colors.violet,
+        tint: colors.peach,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -161,14 +161,14 @@ class _CourseInfoBody extends ConsumerWidget {
                   ? 'A.A. ${academicYearLabel(year)}'
                   : 'A.A. ${info.academicYear}',
               variant: AppTextVariant.caption,
-              color: colors.violet.foreground,
+              color: colors.peach.foreground,
             ),
             if (facts.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xs),
               AppText(
                 facts.join(' · '),
                 variant: AppTextVariant.bodyStrong,
-                color: colors.violet.foreground,
+                color: colors.peach.foreground,
               ),
             ],
             for (final line in [
@@ -180,7 +180,7 @@ class _CourseInfoBody extends ConsumerWidget {
             ])
               if (line.isNotEmpty) ...[
                 const SizedBox(height: AppSpacing.xs),
-                AppText(line, color: colors.violet.foreground),
+                AppText(line, color: colors.peach.foreground),
               ],
           ],
         ),
@@ -314,7 +314,6 @@ class _NotFound extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         EmptyState(
-          icon: AppIcons.courseInfo,
           title: nowhere
               ? 'Corso non trovato'
               : 'Non presente nel ${academicYearLabel(year)}',

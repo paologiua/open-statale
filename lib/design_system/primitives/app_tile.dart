@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
+import '../components/section_header.dart';
 import '../icons/app_icons.dart';
 
 /// A row of a [AppTileGroup]: optional leading widget, title, subtitle and
@@ -58,20 +59,18 @@ class AppTileGroup extends StatelessWidget {
   final String? description;
 
   @override
-  Widget build(BuildContext context) => FTileGroup(
-    label: label == null
-        ? null
-        : labelTrailing == null
-        ? Text(label!)
-        : Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: Text(label!)),
-              const SizedBox(width: 8),
-              labelTrailing!,
-            ],
-          ),
-    description: description == null ? null : Text(description!),
-    children: children,
-  );
+  Widget build(BuildContext context) {
+    final group = FTileGroup(
+      description: description == null ? null : Text(description!),
+      children: children,
+    );
+    if (label == null) return group;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(label!, trailing: labelTrailing),
+        group,
+      ],
+    );
+  }
 }

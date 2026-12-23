@@ -6,10 +6,9 @@ abstract final class AppSpacing {
   static const double lg = 16;
   static const double xl = 24;
   static const double xxl = 32;
-  static const double xxxl = 48;
 
   /// Horizontal padding of every page.
-  static const double page = 20;
+  static const double page = 24;
 
   /// Minimum size of anything you can tap.
   static const double touchTarget = 44;

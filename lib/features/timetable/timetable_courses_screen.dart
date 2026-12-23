@@ -177,7 +177,6 @@ class _SearchResults extends ConsumerWidget {
           return const EmptyState(
             title: 'Nessun corso trovato',
             message: 'Prova con un\'altra parola del nome o con il docente.',
-            icon: AppIcons.search,
           );
         }
         final shown = results.take(maxResults).toList();

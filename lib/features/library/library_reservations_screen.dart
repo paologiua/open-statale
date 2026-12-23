@@ -28,7 +28,6 @@ class LibraryReservationsScreen extends ConsumerWidget {
   Widget _content(List<LibraryReservation> reservations) {
     if (reservations.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.library,
         title: 'Nessuna prenotazione',
         message: 'Non hai mai prenotato un posto in biblioteca.',
       );

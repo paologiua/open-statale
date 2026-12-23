@@ -1,118 +1,148 @@
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
-import 'package:remixicon/remixicon.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-/// Every icon of the app, by meaning. All of them come from Remix Icons:
-/// use `_line` by default and `_fill` for the selected state.
+/// Every icon of the app, by meaning. All of them come from Phosphor:
+/// regular by default, fill for the selected state, bold for arrows.
 abstract final class AppIcons {
   // Navigation
-  static const IconData home = RemixIcons.home_5_line;
-  static const IconData homeActive = RemixIcons.home_5_fill;
-  static const IconData career = RemixIcons.graduation_cap_line;
-  static const IconData careerActive = RemixIcons.graduation_cap_fill;
-  static const IconData library = RemixIcons.book_shelf_line;
-  static const IconData favorite = RemixIcons.star_line;
-  static const IconData favoriteActive = RemixIcons.star_fill;
-  static const IconData libraryActive = RemixIcons.book_shelf_fill;
-  static const IconData timetable = RemixIcons.calendar_2_line;
-  static const IconData timetableActive = RemixIcons.calendar_2_fill;
-  static const IconData profile = RemixIcons.user_3_line;
-  static const IconData profileActive = RemixIcons.user_3_fill;
-  static const IconData back = RemixIcons.arrow_left_s_line;
-  static const IconData chevronRight = RemixIcons.arrow_right_s_line;
-  static const IconData chevronLeft = RemixIcons.arrow_left_s_line;
+  static const IconData home = PhosphorIconsRegular.house;
+  static const IconData homeActive = PhosphorIconsFill.house;
+  static const IconData career = PhosphorIconsRegular.graduationCap;
+  static const IconData careerActive = PhosphorIconsFill.graduationCap;
+  static const IconData library = PhosphorIconsRegular.books;
+  static const IconData favorite = PhosphorIconsRegular.star;
+  static const IconData favoriteActive = PhosphorIconsFill.star;
+  static const IconData libraryActive = PhosphorIconsFill.books;
+  static const IconData timetable = PhosphorIconsRegular.calendarBlank;
+  static const IconData timetableActive = PhosphorIconsFill.calendarBlank;
+  static const IconData profile = PhosphorIconsRegular.user;
+  static const IconData back = PhosphorIconsBold.caretLeft;
+  static const IconData chevronRight = PhosphorIconsBold.caretRight;
+  static const IconData chevronLeft = PhosphorIconsBold.caretLeft;
 
   // Content
-  static const IconData personalData = RemixIcons.id_card_line;
-  static const IconData curriculum = RemixIcons.book_open_line;
-  static const IconData exam = RemixIcons.file_list_3_line;
-  static const IconData average = RemixIcons.bar_chart_2_line;
-  static const IconData credits = RemixIcons.pie_chart_line;
-  static const IconData award = RemixIcons.award_line;
-  static const IconData trophy = RemixIcons.trophy_line;
-  static const IconData calendar = RemixIcons.calendar_check_line;
-  static const IconData school = RemixIcons.school_line;
-  static const IconData mail = RemixIcons.mail_line;
-  static const IconData phone = RemixIcons.phone_line;
-  static const IconData place = RemixIcons.map_pin_line;
-  static const IconData user = RemixIcons.user_line;
-  static const IconData lock = RemixIcons.lock_2_line;
-  static const IconData sparkle = RemixIcons.sparkling_2_fill;
-  static const IconData flag = RemixIcons.flag_line;
-  static const IconData fees = RemixIcons.wallet_3_line;
-  static const IconData notice = RemixIcons.megaphone_line;
-  static const IconData event = RemixIcons.flask_line;
-  static const IconData booking = RemixIcons.calendar_event_line;
-  static const IconData examSessions = RemixIcons.calendar_todo_line;
-  static const IconData time = RemixIcons.time_line;
-  static const IconData badge = RemixIcons.bank_card_line;
-  static const IconData alert = RemixIcons.alarm_warning_line;
-  static const IconData pdf = RemixIcons.file_pdf_2_line;
-  static const IconData link = RemixIcons.external_link_line;
-  static const IconData share = RemixIcons.share_line;
-  static const IconData qrCode = RemixIcons.qr_code_line;
-  static const IconData seat = RemixIcons.armchair_line;
-  static const IconData freeAccess = RemixIcons.door_open_line;
-  static const IconData closed = RemixIcons.lock_line;
-  static const IconData addToCalendar = RemixIcons.calendar_schedule_line;
-  static const IconData cancel = RemixIcons.close_circle_line;
-  static const IconData search = RemixIcons.search_line;
-  static const IconData catalog = RemixIcons.book_marked_line;
-  static const IconData help = RemixIcons.question_answer_line;
-  static const IconData add = RemixIcons.add_circle_line;
-  static const IconData added = RemixIcons.checkbox_circle_fill;
-  static const IconData remove = RemixIcons.delete_bin_line;
-  static const IconData settings = RemixIcons.settings_3_line;
-  static const IconData teacher = RemixIcons.user_star_line;
-  static const IconData room = RemixIcons.door_line;
-  static const IconData online = RemixIcons.live_line;
-  static const IconData note = RemixIcons.sticky_note_line;
-  static const IconData courseInfo = RemixIcons.information_line;
-  static const IconData teachingSite = RemixIcons.book_read_line;
-  static const IconData telegram = RemixIcons.telegram_line;
-  static const IconData website = RemixIcons.global_line;
-  static const IconData editions = RemixIcons.stack_line;
-  static const IconData services = RemixIcons.apps_2_line;
-  static const IconData assistance = RemixIcons.customer_service_2_line;
-  static const IconData selfCertification = RemixIcons.file_text_line;
-  static const IconData certificate = RemixIcons.verified_badge_line;
-  static const IconData grants = RemixIcons.hand_coin_line;
-  static const IconData healthCare = RemixIcons.heart_pulse_line;
-  static const IconData studentJobs = RemixIcons.team_line;
-  static const IconData abroad = RemixIcons.plane_line;
-  static const IconData jobs = RemixIcons.briefcase_line;
-  static const IconData companies = RemixIcons.briefcase_4_line;
+  static const IconData personalData = PhosphorIconsRegular.identificationCard;
+  static const IconData curriculum = PhosphorIconsRegular.bookOpen;
+  static const IconData exam = PhosphorIconsRegular.listChecks;
+  static const IconData average = PhosphorIconsRegular.chartBar;
+  static const IconData award = PhosphorIconsRegular.medal;
+  static const IconData trophy = PhosphorIconsRegular.trophy;
+  static const IconData calendar = PhosphorIconsRegular.calendarCheck;
+  static const IconData school = PhosphorIconsRegular.buildings;
+  static const IconData mail = PhosphorIconsRegular.envelopeSimple;
+  static const IconData phone = PhosphorIconsRegular.phone;
+  static const IconData place = PhosphorIconsRegular.mapPin;
+  static const IconData user = PhosphorIconsRegular.user;
+  static const IconData lock = PhosphorIconsRegular.lockSimple;
+  static const IconData flag = PhosphorIconsRegular.flag;
+  static const IconData fees = PhosphorIconsRegular.wallet;
+  static const IconData notice = PhosphorIconsRegular.bell;
+  static const IconData event = PhosphorIconsRegular.flask;
+  static const IconData examSessions = PhosphorIconsRegular.notePencil;
+  static const IconData time = PhosphorIconsRegular.clock;
+  static const IconData badge = PhosphorIconsRegular.creditCard;
+  static const IconData pdf = PhosphorIconsRegular.filePdf;
+  static const IconData link = PhosphorIconsRegular.arrowSquareOut;
+  static const IconData share = PhosphorIconsRegular.export;
+  static const IconData qrCode = PhosphorIconsRegular.qrCode;
+  static const IconData seat = PhosphorIconsRegular.armchair;
+  static const IconData freeAccess = PhosphorIconsRegular.doorOpen;
+  static const IconData closed = PhosphorIconsRegular.lock;
+  static const IconData addToCalendar = PhosphorIconsRegular.calendarPlus;
+  static const IconData cancel = PhosphorIconsRegular.xCircle;
+  static const IconData search = PhosphorIconsRegular.magnifyingGlass;
+  static const IconData catalog = PhosphorIconsRegular.bookBookmark;
+  static const IconData help = PhosphorIconsRegular.question;
+  static const IconData add = PhosphorIconsRegular.plusCircle;
+  static const IconData added = PhosphorIconsFill.checkCircle;
+  static const IconData remove = PhosphorIconsRegular.trash;
+  static const IconData settings = PhosphorIconsRegular.gearSix;
+  static const IconData teacher = PhosphorIconsRegular.chalkboardTeacher;
+  static const IconData room = PhosphorIconsRegular.door;
+  static const IconData online = PhosphorIconsRegular.broadcast;
+  static const IconData note = PhosphorIconsRegular.note;
+  static const IconData courseInfo = PhosphorIconsRegular.info;
+  static const IconData teachingSite = PhosphorIconsRegular.bookOpenText;
+  static const IconData telegram = PhosphorIconsRegular.telegramLogo;
+  static const IconData website = PhosphorIconsRegular.globe;
+  static const IconData editions = PhosphorIconsRegular.stack;
+  static const IconData services = PhosphorIconsRegular.squaresFour;
+  static const IconData assistance = PhosphorIconsRegular.headset;
+  static const IconData selfCertification = PhosphorIconsRegular.fileText;
+  static const IconData certificate = PhosphorIconsRegular.sealCheck;
+  static const IconData grants = PhosphorIconsRegular.handCoins;
+  static const IconData healthCare = PhosphorIconsRegular.heartbeat;
+  static const IconData studentJobs = PhosphorIconsRegular.usersThree;
+  static const IconData abroad = PhosphorIconsRegular.airplaneTilt;
+  static const IconData jobs = PhosphorIconsRegular.briefcase;
+  static const IconData companies = PhosphorIconsRegular.buildingOffice;
 
   // Actions and states
-  static const IconData logout = RemixIcons.logout_box_r_line;
-  static const IconData refresh = RemixIcons.refresh_line;
-  static const IconData offline = RemixIcons.wifi_off_line;
-  static const IconData error = RemixIcons.error_warning_line;
-  static const IconData empty = RemixIcons.emotion_happy_line;
+  static const IconData logout = PhosphorIconsRegular.signOut;
+  static const IconData refresh = PhosphorIconsRegular.arrowClockwise;
+  static const IconData error = PhosphorIconsRegular.warningCircle;
 
-  /// The icons forui draws inside its own widgets, also from Remix Icons.
+  /// The icons forui draws inside its own widgets, also from Phosphor.
   static const FIcons forui = FIcons(
-    arrowLeft: FIcon(RemixIcons.arrow_left_line),
-    calendar: FIcon(RemixIcons.calendar_line),
-    check: FIcon(RemixIcons.check_line),
-    chevronDown: FIcon(RemixIcons.arrow_down_s_line),
-    chevronLeft: FIcon(RemixIcons.arrow_left_s_line),
-    chevronRight: FIcon(RemixIcons.arrow_right_s_line),
-    chevronUp: FIcon(RemixIcons.arrow_up_s_line),
-    chevronsUpDown: FIcon(RemixIcons.expand_up_down_line),
-    circleAlert: FIcon(RemixIcons.error_warning_line),
-    clock4: FIcon(RemixIcons.time_line),
-    ellipsis: FIcon(RemixIcons.more_line),
-    error: FIcon(RemixIcons.error_warning_line),
-    eye: FIcon(RemixIcons.eye_line),
-    eyeClosed: FIcon(RemixIcons.eye_off_line),
-    gripHorizontal: FIcon(RemixIcons.draggable),
-    gripVertical: FIcon(RemixIcons.draggable),
-    loader: FIcon(RemixIcons.loader_4_line),
-    loaderCircle: FIcon(RemixIcons.loader_2_line),
-    loaderPinwheel: FIcon(RemixIcons.loader_5_line),
-    search: FIcon(RemixIcons.search_line),
-    userRound: FIcon(RemixIcons.user_line),
-    x: FIcon(RemixIcons.close_line),
+    arrowLeft: FIcon(PhosphorIconsRegular.arrowLeft),
+    calendar: FIcon(PhosphorIconsRegular.calendarBlank),
+    check: FIcon(PhosphorIconsBold.check),
+    chevronDown: FIcon(PhosphorIconsBold.caretDown),
+    chevronLeft: FIcon(PhosphorIconsBold.caretLeft),
+    chevronRight: FIcon(PhosphorIconsBold.caretRight),
+    chevronUp: FIcon(PhosphorIconsBold.caretUp),
+    chevronsUpDown: FIcon(PhosphorIconsBold.caretUpDown),
+    circleAlert: FIcon(PhosphorIconsRegular.warningCircle),
+    clock4: FIcon(PhosphorIconsRegular.clock),
+    ellipsis: FIcon(PhosphorIconsRegular.dotsThree),
+    error: FIcon(PhosphorIconsRegular.warningCircle),
+    eye: FIcon(PhosphorIconsRegular.eye),
+    eyeClosed: FIcon(PhosphorIconsRegular.eyeSlash),
+    gripHorizontal: FIcon(PhosphorIconsRegular.dotsSix),
+    gripVertical: FIcon(PhosphorIconsRegular.dotsSixVertical),
+    loader: FIcon(PhosphorIconsRegular.spinner),
+    loaderCircle: FIcon(PhosphorIconsRegular.circleNotch),
+    loaderPinwheel: FIcon(PhosphorIconsRegular.spinnerGap),
+    search: FIcon(PhosphorIconsRegular.magnifyingGlass),
+    userRound: FIcon(PhosphorIconsRegular.user),
+    x: FIcon(PhosphorIconsRegular.x),
   );
+}
+
+/// A two-tone icon: black lines over a soft fill. Drawn by `AppIcon.duotone`.
+typedef AppDuotoneIcon = PhosphorDuotoneIconData;
+
+/// The icons of the subjects, always two-tone. `courseIcon` picks one.
+abstract final class SubjectIcons {
+  static const AppDuotoneIcon generic = PhosphorIconsDuotone.bookOpenText;
+  static const AppDuotoneIcon algorithms = PhosphorIconsDuotone.treeStructure;
+  static const AppDuotoneIcon databases = PhosphorIconsDuotone.database;
+  static const AppDuotoneIcon networks = PhosphorIconsDuotone.graph;
+  static const AppDuotoneIcon programming = PhosphorIconsDuotone.code;
+  static const AppDuotoneIcon systems = PhosphorIconsDuotone.cpu;
+  static const AppDuotoneIcon computing = PhosphorIconsDuotone.desktop;
+  static const AppDuotoneIcon security = PhosphorIconsDuotone.shieldCheck;
+  static const AppDuotoneIcon intelligence = PhosphorIconsDuotone.robot;
+  static const AppDuotoneIcon games = PhosphorIconsDuotone.gameController;
+  static const AppDuotoneIcon vision = PhosphorIconsDuotone.camera;
+  static const AppDuotoneIcon maths = PhosphorIconsDuotone.mathOperations;
+  static const AppDuotoneIcon statistics = PhosphorIconsDuotone.chartLine;
+  static const AppDuotoneIcon physics = PhosphorIconsDuotone.atom;
+  static const AppDuotoneIcon chemistry = PhosphorIconsDuotone.testTube;
+  static const AppDuotoneIcon biology = PhosphorIconsDuotone.dna;
+  static const AppDuotoneIcon plants = PhosphorIconsDuotone.plant;
+  static const AppDuotoneIcon animals = PhosphorIconsDuotone.pawPrint;
+  static const AppDuotoneIcon earth = PhosphorIconsDuotone.mountains;
+  static const AppDuotoneIcon medicine = PhosphorIconsDuotone.stethoscope;
+  static const AppDuotoneIcon drugs = PhosphorIconsDuotone.pill;
+  static const AppDuotoneIcon law = PhosphorIconsDuotone.scales;
+  static const AppDuotoneIcon economics = PhosphorIconsDuotone.coins;
+  static const AppDuotoneIcon history = PhosphorIconsDuotone.bank;
+  static const AppDuotoneIcon thought = PhosphorIconsDuotone.brain;
+  static const AppDuotoneIcon languages = PhosphorIconsDuotone.translate;
+  static const AppDuotoneIcon geography =
+      PhosphorIconsDuotone.globeHemisphereWest;
+  static const AppDuotoneIcon art = PhosphorIconsDuotone.palette;
+  static const AppDuotoneIcon music = PhosphorIconsDuotone.musicNotes;
 }

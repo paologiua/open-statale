@@ -55,9 +55,7 @@ class _SectorRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          ExcludeSemantics(
-            child: AppProgressBar(value: share, color: context.colors.accent),
-          ),
+          ExcludeSemantics(child: AppProgressBar(value: share)),
           const SizedBox(height: AppSpacing.xs),
           AppText.caption(
             '${sector.exams == 1 ? '1 esame' : '${sector.exams} esami'}'

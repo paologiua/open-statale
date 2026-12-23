@@ -71,7 +71,7 @@ class LessonScreen extends ConsumerWidget {
               if (lesson.type.isNotEmpty)
                 AppBadge(label: lesson.type, tint: tint),
               if (lesson.cancelled)
-                AppBadge(label: 'Annullata', tint: colors.amber),
+                AppBadge(label: 'Annullata', tint: colors.sun),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -80,10 +80,10 @@ class LessonScreen extends ConsumerWidget {
       ),
       if (lesson.cancelled)
         AppCard(
-          tint: colors.amber,
+          tint: colors.sun,
           child: AppText(
             'Questa lezione è stata annullata.',
-            color: colors.amber.foreground,
+            color: colors.sun.foreground,
           ),
         ),
       InfoTileGroup(label: 'Dettagli', entries: facts),

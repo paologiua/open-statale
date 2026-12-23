@@ -255,7 +255,7 @@ class _DayChip extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: busy
-                      ? (isSelected ? colors.onPrimary : colors.accent)
+                      ? (isSelected ? colors.onPrimary : colors.primary)
                       : const Color(0x00000000),
                 ),
               ),
@@ -284,7 +284,6 @@ class _DayLessons extends ConsumerWidget {
       SectionHeader(formatLongDay(day)),
       if (noCourses)
         StateMessage(
-          icon: AppIcons.timetable,
           title: 'Nessun corso nell\'orario',
           message:
               'Non abbiamo trovato lezioni per gli esami del tuo piano. '
@@ -299,7 +298,6 @@ class _DayLessons extends ConsumerWidget {
           child: EmptyState(
             title: 'Nessuna lezione',
             message: 'In questo giorno non hai lezioni.',
-            icon: AppIcons.timetable,
           ),
         )
       else

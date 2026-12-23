@@ -11,11 +11,15 @@ class AppProgressBar extends StatelessWidget {
     required this.value,
     this.semanticLabel,
     this.color,
+    this.trackColor,
   });
 
   final double value;
   final String? semanticLabel;
   final Color? color;
+
+  /// Defaults to pale violet.
+  final Color? trackColor;
 
   @override
   Widget build(BuildContext context) {
@@ -24,9 +28,12 @@ class AppProgressBar extends StatelessWidget {
       value: value.clamp(0, 1).toDouble(),
       semanticsLabel: semanticLabel,
       style: .delta(
-        constraints: const BoxConstraints.tightFor(height: 12),
+        constraints: const BoxConstraints.tightFor(height: 10),
         trackDecoration: .value(
-          BoxDecoration(color: colors.muted, borderRadius: AppRadii.pillAll),
+          BoxDecoration(
+            color: trackColor ?? colors.primarySoft,
+            borderRadius: AppRadii.pillAll,
+          ),
         ),
         fillDecoration: .value(
           BoxDecoration(

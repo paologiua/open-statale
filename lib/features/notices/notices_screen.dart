@@ -20,7 +20,6 @@ class NoticesScreen extends StatelessWidget {
   Widget _content(List<Notice> notices) {
     if (notices.isEmpty) {
       return const EmptyState(
-        icon: AppIcons.notice,
         title: 'Nessun avviso',
         message: 'Non ci sono avvisi per te in questo momento.',
       );

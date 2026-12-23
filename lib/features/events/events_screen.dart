@@ -32,7 +32,6 @@ class EventsScreen extends ConsumerWidget {
         ref.read(unimiWebOpenerProvider).open(context, UnimiWebPage.events);
     if (events.isEmpty) {
       return StateMessage(
-        icon: AppIcons.event,
         title: 'Nessun evento',
         message: 'Non ci sono laboratori o seminari in arrivo.',
         actionLabel: 'Vedi sul sito',
@@ -145,11 +144,11 @@ class _EventCard extends StatelessWidget {
       switch (status) {
         RegistrationStatus.open => AppBadge(
           label: 'Iscrizioni aperte',
-          tint: context.colors.emerald,
+          tint: context.colors.mint,
         ),
         RegistrationStatus.upcoming => AppBadge(
           label: 'Iscrizioni in arrivo',
-          tint: context.colors.blue,
+          tint: context.colors.violet,
         ),
         RegistrationStatus.closed => const AppBadge(label: 'Iscrizioni chiuse'),
       };
