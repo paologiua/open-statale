@@ -9,22 +9,16 @@ import 'package:open_statale/services/unimi_web_opener.dart';
 
 /// The labs, seminars and other events of the registration service. Those
 /// of other degree courses, which the student can't register for, are kept
-/// apart.
-class EventsScreen extends ConsumerWidget {
-  const EventsScreen({super.key});
+/// apart. A section of Home.
+class EventsSection extends ConsumerWidget {
+  const EventsSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AppScaffold(
-    header: const AppDetailHeader(title: 'Laboratori e seminari'),
-    body: AsyncValueView(
-      value: ref.watch(eventsProvider),
-      loading: (_) => const ListSkeleton(),
-      onRetry: () => ref.invalidate(eventsProvider),
-      data: (context, events) => AppRefresh(
-        onRefresh: () => ref.refresh(eventsProvider.future),
-        child: _content(context, ref, events),
-      ),
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => AsyncValueView(
+    value: ref.watch(eventsProvider),
+    loading: (_) => const ListSkeleton(padding: EdgeInsets.zero),
+    onRetry: () => ref.invalidate(eventsProvider),
+    data: (context, events) => _content(context, ref, events),
   );
 
   Widget _content(BuildContext context, WidgetRef ref, List<UniEvent> events) {
@@ -67,9 +61,8 @@ class EventsScreen extends ConsumerWidget {
         for (final event in others) _EventCard(event: event),
       ],
     ];
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: listPagePadding,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, item) in items.indexed)
           Appear(

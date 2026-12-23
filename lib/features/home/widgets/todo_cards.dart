@@ -5,11 +5,17 @@ import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/student_status.dart';
 
-/// Exam results that wait to be accepted or rejected. Opens the results.
+/// Exam results that wait to be accepted or rejected. [onPress] opens the
+/// results.
 class PendingResultsCard extends StatelessWidget {
-  const PendingResultsCard({super.key, required this.status});
+  const PendingResultsCard({
+    super.key,
+    required this.status,
+    required this.onPress,
+  });
 
   final StudentStatus status;
+  final VoidCallback onPress;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +38,7 @@ class PendingResultsCard extends StatelessWidget {
             r.grade.isEmpty ? r.course : '${r.course} · ${r.grade}',
         'Entro 10 giorni dalla pubblicazione, su unimia.',
       ],
-      onPress: () => Navigator.of(context).pushNamed('/exam-results'),
+      onPress: onPress,
     );
   }
 }

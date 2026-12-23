@@ -9,22 +9,16 @@ import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/exam_session.dart';
 
 /// The exams of the study plan still to take and their sessions, from the
-/// exam registration service: open registrations first.
-class PlanExamsScreen extends ConsumerWidget {
-  const PlanExamsScreen({super.key});
+/// exam registration service: open registrations first. A section of Home.
+class PlanExamsSection extends ConsumerWidget {
+  const PlanExamsSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AppScaffold(
-    header: const AppDetailHeader(title: 'Appelli'),
-    body: AsyncValueView(
-      value: ref.watch(planExamsProvider),
-      loading: (_) => const ListSkeleton(),
-      onRetry: () => ref.invalidate(planExamsProvider),
-      data: (context, exams) => AppRefresh(
-        onRefresh: () => ref.refresh(planExamsProvider.future),
-        child: _content(context, exams),
-      ),
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => AsyncValueView(
+    value: ref.watch(planExamsProvider),
+    loading: (_) => const ListSkeleton(padding: EdgeInsets.zero),
+    onRetry: () => ref.invalidate(planExamsProvider),
+    data: (context, exams) => _content(context, exams),
   );
 
   Widget _content(BuildContext context, List<PlanExam> exams) {
@@ -53,9 +47,8 @@ class PlanExamsScreen extends ConsumerWidget {
       ('Prossimi appelli', upcoming),
       ('Senza appelli', none),
     ];
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: listPagePadding,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Appear(
           child: AppText(

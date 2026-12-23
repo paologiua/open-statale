@@ -19,7 +19,8 @@ class IllustratedHero extends StatelessWidget {
     required this.title,
     required this.message,
     required this.drawing,
-    required this.panel,
+    this.panel,
+    this.inset = 0,
     this.action,
     this.drawingWidth = 0.8,
     this.clearWidth = 0.52,
@@ -30,7 +31,11 @@ class IllustratedHero extends StatelessWidget {
   final String title;
   final String message;
   final AppDrawing drawing;
-  final Widget panel;
+  final Widget? panel;
+
+  /// Height of the band already drawn above this one, such as a fixed strip
+  /// under the status bar.
+  final double inset;
 
   /// In the top-right corner.
   final Widget? action;
@@ -63,7 +68,9 @@ class IllustratedHero extends StatelessWidget {
         children: [
           ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: compact ? 0 : (screen.height * 0.5).clamp(320, 460),
+              minHeight: compact
+                  ? 0
+                  : (screen.height * 0.5).clamp(320, 460) - inset,
             ),
             child: Stack(
               children: [
@@ -129,17 +136,31 @@ class IllustratedHero extends StatelessWidget {
               ],
             ),
           ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.background,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppRadii.xl),
-              ),
-            ),
-            child: panel,
-          ),
+          if (panel != null) HeroPanel(child: panel!),
         ],
       ),
     );
   }
+}
+
+/// The page's own colour with round top corners over the yellow of an
+/// [IllustratedHero].
+class HeroPanel extends StatelessWidget {
+  const HeroPanel({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: context.colors.hero,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.colors.background,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadii.xl),
+        ),
+      ),
+      child: child,
+    ),
+  );
 }

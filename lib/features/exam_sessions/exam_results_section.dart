@@ -7,22 +7,16 @@ import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/models/exam_result.dart';
 
 /// The published results of the exams and of the intermediate tests. Read
-/// only: results are accepted or rejected on unimia.
-class ExamResultsScreen extends ConsumerWidget {
-  const ExamResultsScreen({super.key});
+/// only: results are accepted or rejected on unimia. A section of Home.
+class ExamResultsSection extends ConsumerWidget {
+  const ExamResultsSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AppScaffold(
-    header: const AppDetailHeader(title: 'Esiti degli esami'),
-    body: AsyncValueView(
-      value: ref.watch(examResultsProvider),
-      loading: (_) => const ListSkeleton(),
-      onRetry: () => ref.invalidate(examResultsProvider),
-      data: (context, results) => AppRefresh(
-        onRefresh: () => ref.refresh(examResultsProvider.future),
-        child: _content(results),
-      ),
-    ),
+  Widget build(BuildContext context, WidgetRef ref) => AsyncValueView(
+    value: ref.watch(examResultsProvider),
+    loading: (_) => const ListSkeleton(padding: EdgeInsets.zero),
+    onRetry: () => ref.invalidate(examResultsProvider),
+    data: (context, results) => _content(results),
   );
 
   Widget _content(ExamResults results) {
@@ -43,9 +37,8 @@ class ExamResultsScreen extends ConsumerWidget {
         for (final result in intermediate) _ResultCard(result: result),
       ],
     ];
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: listPagePadding,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, item) in items.indexed)
           Appear(

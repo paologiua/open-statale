@@ -82,8 +82,10 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
 
 ## Screens
 
-- **Home**: what changes or has a deadline. Greeting with the next exam, sections bar, results to accept, fees
-  (only when due, only here), upcoming exams, today's lessons, career in short. No links out of the app.
+- **Home**: what changes or has a deadline. Greeting with the next exam, then the sections bar: it stays
+  under the status bar while the page scrolls and switches in place between Oggi, Appelli, Esiti, Avvisi and
+  Laboratori. Oggi has results to accept, fees (only when due, only here), upcoming exams, today's lessons and the
+  career in short. No links out of the app.
 - **Career**: credits card, a 2×2 bento of tinted stats, links to transcript, plan, exams and statistics.
 - **Statistics**: one card per chart. One `primary` series on hairline gridlines, grey for context; text never
   takes the series colour. The selected point's details sit above the chart, not under the finger.

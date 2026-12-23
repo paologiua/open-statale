@@ -26,6 +26,15 @@ class StudentDataView extends ConsumerWidget {
   );
 }
 
+/// Downloads the student's data again.
+Future<void> refreshStudent(WidgetRef ref) async {
+  try {
+    await ref.read(studentControllerProvider.notifier).refresh();
+  } catch (_) {
+    // StudentDataView shows the error.
+  }
+}
+
 /// Pull-to-refresh that downloads the student's data again.
 class StudentRefresh extends ConsumerWidget {
   const StudentRefresh({super.key, required this.child});
@@ -33,14 +42,6 @@ class StudentRefresh extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AppRefresh(
-    onRefresh: () async {
-      try {
-        await ref.read(studentControllerProvider.notifier).refresh();
-      } catch (_) {
-        // StudentDataView shows the error.
-      }
-    },
-    child: child,
-  );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      AppRefresh(onRefresh: () => refreshStudent(ref), child: child);
 }

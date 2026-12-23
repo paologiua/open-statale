@@ -9,6 +9,7 @@ import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/career/career_screen.dart';
 import 'package:open_statale/features/course_info/course_info_screen.dart';
 import 'package:open_statale/features/home/home_screen.dart';
+import 'package:open_statale/features/home/widgets/home_sections_bar.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/timetable/timetable_screen.dart';
 import 'package:open_statale/models/career_data.dart';
@@ -363,6 +364,10 @@ void main() {
     expect(find.text('Algoritmi Avanzati'), findsWidgets);
     expect(find.widgetWithText(ValueTile, '28'), findsOneWidget);
     expect(find.text('I tuoi prossimi esami'), findsNothing);
+
+    await tester.tap(find.text('Hai un esito da accettare'));
+    await tester.pumpAndSettle();
+    expect(find.text('Esiti finali'), findsOneWidget);
   });
 
   testWidgets('puts the fees right below the results to accept', (
@@ -429,6 +434,40 @@ void main() {
     expect(find.text('Respinto'), findsOneWidget);
   });
 
+  testWidgets('keeps the sections bar on screen and switches in place', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
+    await tester.pumpAndSettle();
+    double barTop() => tester.getTopLeft(find.byType(HomeSectionsBar)).dy;
+    expect(barTop(), greaterThan(200));
+
+    await scrollHomeTo(tester, find.textContaining('CFU su'));
+    expect(barTop(), 0);
+
+    // Every section starts below the bar, also the short ones.
+    for (final (tab, content) in [
+      ('Avvisi', 'Chiusura biblioteche'),
+      ('Laboratori', 'Iscriviti sul sito'),
+      ('Appelli', 'Iscrizioni aperte'),
+      ('Esiti', 'Esiti finali'),
+    ]) {
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+      expect(barTop(), 0, reason: tab);
+      expect(find.text('I tuoi prossimi esami'), findsNothing);
+      final top = tester.getTopLeft(find.text(content)).dy;
+      final bar = tester.getBottomLeft(find.byType(HomeSectionsBar)).dy;
+      expect(top, greaterThan(bar), reason: tab);
+      expect(top, lessThan(bar + 120), reason: tab);
+      expect(find.byIcon(AppIcons.back), findsNothing);
+    }
+
+    await tester.tap(find.text('Oggi'));
+    await tester.pumpAndSettle();
+    expect(find.text('I tuoi prossimi esami'), findsOneWidget);
+  });
+
   testWidgets('opens notices and events from the home page', (tester) async {
     final web = FakeUnimiWebOpener();
     await tester.pumpWidget(
@@ -442,8 +481,6 @@ void main() {
     expect(find.text('Leggi tutto'), findsOneWidget);
     expect(find.text('2 link'), findsOneWidget);
     expect(find.text('15/09/2026'), findsOneWidget);
-    await tester.tap(find.byIcon(AppIcons.back));
-    await tester.pumpAndSettle();
 
     await scrollAndTap(tester, find.text('Laboratori'));
     expect(find.text('Laboratorio di Robotica'), findsOneWidget);

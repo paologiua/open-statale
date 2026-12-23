@@ -1,81 +1,77 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 
-/// The pages of Home as a row of icons: today, which is this page, exam
-/// sessions, results, notices and labs.
+/// The sections of Home.
+enum HomeSection {
+  today('Oggi', AppIcons.timetable),
+  sessions('Appelli', AppIcons.examSessions),
+  results('Esiti', AppIcons.exam),
+  notices('Avvisi', AppIcons.notice),
+  events('Laboratori', AppIcons.event);
+
+  const HomeSection(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// The tabs of Home, one for each [HomeSection].
 class HomeSectionsBar extends StatelessWidget {
-  const HomeSectionsBar({super.key, required this.notices});
+  const HomeSectionsBar({
+    super.key,
+    required this.current,
+    required this.onChange,
+    required this.notices,
+  });
+
+  final HomeSection current;
+  final ValueChanged<HomeSection> onChange;
 
   /// How many notices there are.
   final int notices;
 
   @override
-  Widget build(BuildContext context) {
-    void open(String route) => Navigator.of(context).pushNamed(route);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.colors.border)),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: context.colors.border)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final section in HomeSection.values)
+            _Tab(
+              section: section,
+              current: section == current,
+              count: section == HomeSection.notices ? notices : 0,
+              onPress: () => onChange(section),
+            ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.lg,
-          AppSpacing.md,
-          0,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const _Section(icon: AppIcons.timetable, label: 'Oggi'),
-            _Section(
-              icon: AppIcons.examSessions,
-              label: 'Appelli',
-              onPress: () => open('/plan-exams'),
-            ),
-            _Section(
-              icon: AppIcons.exam,
-              label: 'Esiti',
-              onPress: () => open('/exam-results'),
-            ),
-            _Section(
-              icon: AppIcons.notice,
-              label: 'Avvisi',
-              count: notices,
-              onPress: () => open('/notices'),
-            ),
-            _Section(
-              icon: AppIcons.event,
-              label: 'Laboratori',
-              onPress: () => open('/events'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }
 
-/// One entry of the bar. Without [onPress] it is the current page.
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.icon,
-    required this.label,
-    this.count = 0,
-    this.onPress,
+class _Tab extends StatelessWidget {
+  const _Tab({
+    required this.section,
+    required this.current,
+    required this.count,
+    required this.onPress,
   });
 
-  final IconData icon;
-  final String label;
+  final HomeSection section;
+  final bool current;
   final int count;
-  final VoidCallback? onPress;
+  final VoidCallback onPress;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final current = onPress == null;
     final color = current ? colors.foreground : colors.mutedForeground;
     final content = Container(
-      constraints: const BoxConstraints(minHeight: 60),
+      constraints: const BoxConstraints(minHeight: 76),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -84,13 +80,13 @@ class _Section extends StatelessWidget {
           ),
         ),
       ),
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.md),
       child: Column(
         children: [
           Stack(
             clipBehavior: Clip.none,
             children: [
-              AppIcon(icon, size: 26, color: color),
+              AppIcon(section.icon, size: 26, color: color),
               if (count > 0)
                 Positioned(
                   left: 14,
@@ -118,15 +114,20 @@ class _Section extends StatelessWidget {
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: AppText(label, variant: AppTextVariant.label, color: color),
+            child: AppText(
+              section.label,
+              variant: AppTextVariant.label,
+              color: color,
+            ),
           ),
         ],
       ),
     );
     return Expanded(
-      child: current
-          ? Semantics(selected: true, child: content)
-          : AppPressable(onPress: onPress, child: content),
+      child: Semantics(
+        selected: current,
+        child: AppPressable(onPress: onPress, child: content),
+      ),
     );
   }
 }
