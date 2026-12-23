@@ -10,8 +10,8 @@ together in one app for iOS and Android, built with Flutter.
 
 ## Features
 
-- **Home**: today's lessons, upcoming bookings, the last grade and results
-  waiting for you.
+- **Home**: results waiting for you, fees to pay, upcoming exams, today's
+  lessons and your career in short.
 - **Career**: transcript, credits, curriculum and statistics (average, credits
   and grade charts).
 - **Exams**: exam sessions, registrations, receipts and results.
@@ -56,7 +56,11 @@ run it only to propose contributions to this repository. Distributing it, reusin
 it in other projects or using it for commercial purposes requires written
 permission. The full text of the [license](LICENSE) prevails over this summary.
 
-Dependencies and third-party materials remain subject to their own licenses.
+Dependencies and third-party materials remain subject to their own licenses:
+the drawings are from [Open Doodles](https://www.opendoodles.com) by Pablo
+Stanley (CC0), recoloured; the font is
+[Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font License); the
+icons are [Phosphor](https://phosphoricons.com) (MIT).
 
 Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md), which also
 contains the Contributor License Agreement (CLA).

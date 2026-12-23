@@ -1,8 +1,6 @@
-# openStatale — Design System Master (v2, brand blue)
+# openStatale — Design System Master (v3, violet and yellow)
 
-> Generated with the `ui-ux-pro-max` skill (`--design-system "university student app navy brand modern
-> professional friendly"`, variance 6, motion 5, density 5) and adapted to a Flutter mobile app.
-> The first, orange "clay" direction is kept in git history (branch `ui-redesign`).
+> The third direction, chosen from mockups inspired by Airbnb's app. The earlier blue one is in git history.
 >
 > **Page overrides:** before building a page, check `design-system/open-statale/pages/<page>.md`; if it exists,
 > its rules override this file.
@@ -11,88 +9,96 @@
 
 ## Personality
 
-Playful but professional: unimia navy as the brand, "trust blue + orange CTA" from the skill, a bento layout
-with one blue hero surface per page, frosted glass only on that hero. Personality comes from the hero
-gradient, geometric decoration, the progress ring and a touch of orange for grades; the rest stays calm.
+An app made by students for students: white pages, big heavy titles, one violet for what you can tap and a
+yellow greeting with a hand-drawn person. Flat pastel surfaces, hairline borders, almost no shadows.
 
 ## Colour tokens (`AppColors`)
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| background | `#F4F7FB` | `#0B1220` | Page |
-| card | `#FFFFFF` | `#131C2E` | Surfaces, login panel |
-| foreground / heading | `#0F1B2D` | `#EAF0FA` | Text, titles |
-| mutedForeground | `#52607A` | `#9AA8C2` | Secondary text |
-| border | `#E3E9F2` | `#22304A` | Hairlines on cards |
-| primary / onPrimary | `#0B3D7A` / `#FFFFFF` | `#7DA8F5` / `#0B1220` | unimia navy: buttons, selection |
-| primarySoft / onPrimarySoft | `#E6EEFA` / `#0B3D7A` | `#1B2A47` / `#93C5FD` | Secondary buttons |
-| accent | `#2563EB` | `#60A5FA` | Links, progress |
-| highlight / onHighlight | `#EA580C` / `#0F1B2D` | `#FB923C` / `#0B1220` | Grades, milestones — sparingly |
-| heroStart → heroEnd | `#0B3D7A` → `#1D4ED8` | `#12305F` → `#1E3A8A` | Hero gradient |
-| onHero / onHeroMuted | `#FFFFFF` / `#C7D7F2` | same | Text on the hero |
-| tints | blue, sky, amber, emerald, violet | deep variants | Stat tiles, icon tiles, badges |
+| background / card | `#DDEBFF` / `#FFFFFF` | `#1D304D` / `#1F1C23` | Page, surfaces |
+| foreground / mutedForeground | `#1F4B8C` / `#6A6A6A` | `#AFCEFF` / `#A9A3B3` | Text, secondary text |
+| border / muted | `#EBEBEB` / `#F4F2F7` | `#332F3A` / `#2A2630` | Hairlines, skeletons |
+| primary / onPrimary | `#6D3FD1` / `#FFFFFF` | `#B79BFA` / `#1D1033` | Buttons, selection, progress, charts |
+| primaryText | `#6D3FD1` | `#B79BFA` | Violet text and small icons |
+| primarySoft / onPrimarySoft | `#ECE4FF` / `#5529B3` | `#35284F` / `#D9C9FF` | Secondary buttons, progress track |
+| feature / onFeature / onFeatureMuted | `#6D3FD1` / `#FFFFFF` / `#E9E0FF` | `#5B34B5` / `#FFFFFF` / `#E0D4FF` | The solid violet student card |
+| hero | `#FFD95E` | `#E9C351` | Illustrated bands: Home, login, splash |
+| artMint / artPeach / artLilac | `#BFE3DA` / `#FFD2C2` / `#E9E0FF` | `#9CC8BD` / `#E8B5A3` / `#C3B2EA` | Behind the drawings and the credits card |
+| ink | `#222222` | `#222222` | Text on `hero` and on the art surfaces |
+| violet (tint) | `#ECE4FF` / `#5529B3` | `#35284F` / `#D9C9FF` | Default, grades |
+| mint (tint) | `#D6EFE8` / `#1C5A4B` | `#1E3B34` / `#A6DDCE` | Done, open |
+| peach (tint) | `#FFE4DA` / `#8A3A1E` | `#452A21` / `#FFC2AD` | Variety |
+| sun (tint) | `#FFF0C2` / `#6B4E00` | `#40340F` / `#FFDF85` | To do, warnings |
+| sky (tint) | `#DDEBFF` / `#1F4B8C` | `#1D304D` / `#AFCEFF` | Variety |
 
-All pairs verified: text ≥ 4.5:1, icons ≥ 3:1 (lowest: dark text on orange 4.86:1).
+All text pairs are ≥ 4.5:1. `hero` and the art surfaces stay light in the dark theme too, because the drawings
+have black lines and see-through bodies: always put `ink` on them, never `foreground`.
 
 ## Typography (`AppTypography`)
 
-Outfit (500–700) for display, titles and numbers; Work Sans (400–700) for everything you read. Bundled in
-`assets/fonts/` (OFL).
+Figtree (400–800), bundled in `assets/fonts/` (OFL).
 
-| Style | Font | Size / line height |
+| Style | Weight | Size / line height |
 |---|---|---|
-| displayLarge | Outfit 700, −0.5 | 32 / 1.15 |
-| headline | Outfit 600, −0.3 | 24 / 1.2 |
-| title | Outfit 600 | 20 / 1.25 |
-| metric | Outfit 600, −0.5 | 30 / 1.05 |
-| subtitle | Work Sans 600 | 17 / 1.35 |
-| body / bodyStrong | Work Sans 400 / 600 | 16 / 1.5 |
-| bodySmall | Work Sans 400 | 14 / 1.45 |
-| label / caption | Work Sans 600 (+0.2) / 500 | 13 |
+| displayLarge | 800, −2 | 50 / 1.0, greetings on the bands |
+| headline | 800, −0.8 | 28 / 1.15, page titles |
+| title | 700, −0.3 | 21 / 1.25, section titles |
+| metric / metricLarge | 800 | 34 / 1.05, 68 / 1.0, numbers |
+| subtitle | 600 | 17 / 1.35 |
+| bodyLarge / bodyStrong | 400 / 600 | 16 |
+| bodySmall | 400 | 14 / 1.4 |
+| label / caption | 600 / 500 | 13 |
 
 ## Surfaces
 
-- **Card**: white, 1px `border`, cool soft elevation (y 6, blur 20, 6%), radius 20.
-- **Tinted tile**: pastel fill, no border, no shadow.
-- **Hero** (`AppCard.hero`, login header, Home band, splash): gradient + `GeometricBackdrop` (translucent rings,
-  dot grid — turn the dots off when content sits top-right). One per page.
-- **Glass** (`AppGlass`): blur 15, white 14%, white 20% border; only on the hero, with white text.
-- **Bento** (`BentoRow`): tiles of flex 1–3 with equal height, 12px gaps.
+- **`AppCard`**: flat, 1px `border`, radius 20; or a pastel `tint` without border.
+- **`AppCard.raised`**: soft shadow, only for what waits for the student (results, fees). In dark it has a border.
+- **`AppCard.solid`**: one per page, for its most important thing.
+- **`IllustratedHero`**: the yellow band, about half of the screen, with a panel (28px top corners) below it. It
+  grows with the text, and shrinks to the title when the keyboard is open.
+- **`ValueTile`** (56px) opens a row with a grade or an icon; **`AppDuotoneTile`** with the icon of a subject.
+- Radii: 14 tiles and buttons, 20 cards, 28 panels. Page padding 24.
+
+## Drawings (`AppIllustration`)
+
+Eight drawings from Open Doodles (CC0), recoloured in violet `#A987F7`, in `assets/illustrations/`. Only on Home,
+login, splash and in empty and error states. They follow the situation, never the course: an exam is `meditating`
+when far, `reading` within two weeks, `running` in the last two days (`examDrawing`).
+
+## Icons (`AppIcons`, `SubjectIcons`)
+
+Phosphor, only through these two classes, forui's icons too: regular by default, fill for the selected tab, bold
+for arrows, two-tone for subjects. `courseIcon` picks a subject from the words of the name, then from the
+scientific sector, else a book; `courseTint` gives each course its own stable colour.
 
 ## Motion (`AppMotion`)
 
 Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade + small lift, 320ms
-`easeOutCubic`, 60ms stagger. Progress ring fills in 900ms. Reduced motion: no scale, no entrance, ring and
-skeletons static.
+`easeOutCubic`, 60ms stagger. Reduced motion: no scale, no entrance, static skeletons.
 
 ## Screens
 
-- **Login**: blue hero (~42% of the height, shrinks to the logo with the keyboard open) with white logo and
-  greeting; a card-coloured panel with 28px top corners overlaps it by 24px and holds title, labelled fields,
-  full-width primary button and a privacy hint. White status bar icons.
-- **Home**: blue band under the status bar with greeting and two glass tiles (average, CFU ring); below, a bento
-  row (exams, last grade with orange badge) and shortcuts.
-- **Career**: hero card with the big CFU ring, then a 2×2 bento of tinted stats and the transcript, study plan and
-  statistics shortcuts.
-- **Statistics**: one white card per chart. One `accent` series on hairline `border` gridlines, grey
-  (`mutedForeground`) for context; text never takes the series colour. The selected point's details sit above the
-  chart, not in a tooltip under the finger.
-- **Profile**: digital student card (hero) with avatar, degree and glass fields for student number, year and
-  academic year; then grouped tiles and logout.
+- **Home**: what changes or has a deadline. Greeting with the next exam, sections bar, results to accept, fees
+  (only when due, only here), upcoming exams, today's lessons, career in short. No links out of the app.
+- **Career**: credits card, a 2×2 bento of tinted stats, links to transcript, plan, exams and statistics.
+- **Statistics**: one card per chart. One `primary` series on hairline gridlines, grey for context; text never
+  takes the series colour. The selected point's details sit above the chart, not under the finger.
+- **Profile**: solid violet student card, then grouped tiles and logout.
+- **Login**: the band with greeting and unimia wordmark, the form on the panel. Dark status bar icons.
 
-## Icons, architecture, anti-patterns
+## Architecture and anti-patterns
 
-- Remix Icons only via `AppIcons` (`_line` default, `_fill` for the selected tab), forui icons mapped too.
 - `design_system/primitives` wrap forui; `components` are cross-flow compositions; `features/<flow>/widgets`
-  hold flow-only widgets. Features never import forui or Material directly.
-- Avoid: more than one hero per page, glass on light surfaces, orange as a second primary, emoji as icons,
-  invented data, placeholder-only labels, motion that ignores reduced motion.
+  hold flow-only widgets. Features never import forui directly.
+- Avoid: gradients and glass, drawings on dark surfaces or tied to a course, more than one solid card per page,
+  emoji as icons, invented data, placeholder-only labels, motion that ignores reduced motion.
 
 ## Pre-delivery checklist
 
 - [ ] Light and dark: text 4.5:1, icons 3:1
 - [ ] Touch targets ≥ 44
-- [ ] Safe areas and status bar icon colour right on blue and light screens
+- [ ] Safe areas and status bar icon colour right on yellow and plain screens
 - [ ] Loading = skeleton, error = retry, empty = friendly message
 - [ ] Reduced motion respected
-- [ ] Text scale 1.3 without overflow
+- [ ] 320 points wide and text scale 1.6 without overflow
