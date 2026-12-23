@@ -1,34 +1,36 @@
 import 'package:flutter/widgets.dart';
-import 'package:open_statale/design_system/design_system.dart';
 
-/// The sections of Home.
-enum HomeSection {
-  today('Oggi', AppIcons.timetable),
-  sessions('Appelli', AppIcons.examSessions),
-  results('Esiti', AppIcons.exam),
-  notices('Avvisi', AppIcons.notice),
-  events('Laboratori', AppIcons.event);
+import '../primitives/app_icon.dart';
+import '../primitives/app_pressable.dart';
+import '../primitives/app_text.dart';
+import '../theme/app_theme.dart';
+import '../tokens/app_radii.dart';
+import '../tokens/app_spacing.dart';
 
-  const HomeSection(this.label, this.icon);
+/// One tab of [SectionTabs].
+class SectionTab {
+  const SectionTab({required this.label, required this.icon, this.count = 0});
 
   final String label;
   final IconData icon;
+
+  /// Shown on the icon when it isn't 0.
+  final int count;
 }
 
-/// The tabs of Home, one for each [HomeSection].
-class HomeSectionsBar extends StatelessWidget {
-  const HomeSectionsBar({
+/// A row of icons that switches between the sections of a page. See
+/// [SectionedPage].
+class SectionTabs extends StatelessWidget {
+  const SectionTabs({
     super.key,
-    required this.current,
+    required this.tabs,
+    required this.index,
     required this.onChange,
-    required this.notices,
   });
 
-  final HomeSection current;
-  final ValueChanged<HomeSection> onChange;
-
-  /// How many notices there are.
-  final int notices;
+  final List<SectionTab> tabs;
+  final int index;
+  final ValueChanged<int> onChange;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -40,12 +42,15 @@ class HomeSectionsBar extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final section in HomeSection.values)
-            _Tab(
-              section: section,
-              current: section == current,
-              count: section == HomeSection.notices ? notices : 0,
-              onPress: () => onChange(section),
+          for (final (i, tab) in tabs.indexed)
+            Expanded(
+              child: Semantics(
+                selected: i == index,
+                child: AppPressable(
+                  onPress: () => onChange(i),
+                  child: _Tab(tab: tab, current: i == index),
+                ),
+              ),
             ),
         ],
       ),
@@ -54,23 +59,16 @@ class HomeSectionsBar extends StatelessWidget {
 }
 
 class _Tab extends StatelessWidget {
-  const _Tab({
-    required this.section,
-    required this.current,
-    required this.count,
-    required this.onPress,
-  });
+  const _Tab({required this.tab, required this.current});
 
-  final HomeSection section;
+  final SectionTab tab;
   final bool current;
-  final int count;
-  final VoidCallback onPress;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final color = current ? colors.foreground : colors.mutedForeground;
-    final content = Container(
+    return Container(
       constraints: const BoxConstraints(minHeight: 76),
       decoration: BoxDecoration(
         border: Border(
@@ -86,8 +84,8 @@ class _Tab extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              AppIcon(section.icon, size: 26, color: color),
-              if (count > 0)
+              AppIcon(tab.icon, size: 26, color: color),
+              if (tab.count > 0)
                 Positioned(
                   left: 14,
                   top: -8,
@@ -102,7 +100,7 @@ class _Tab extends StatelessWidget {
                       borderRadius: AppRadii.pillAll,
                     ),
                     child: AppText(
-                      '$count',
+                      '${tab.count}',
                       variant: AppTextVariant.label,
                       color: colors.onPrimary,
                       textAlign: TextAlign.center,
@@ -115,18 +113,12 @@ class _Tab extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: AppText(
-              section.label,
+              tab.label,
               variant: AppTextVariant.label,
               color: color,
             ),
           ),
         ],
-      ),
-    );
-    return Expanded(
-      child: Semantics(
-        selected: current,
-        child: AppPressable(onPress: onPress, child: content),
       ),
     );
   }

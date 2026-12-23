@@ -1,35 +1,30 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/statistics/statistics_screen.dart';
+import 'package:open_statale/features/statistics/statistics_section.dart';
 import 'package:open_statale/models/student_data.dart';
 import 'package:open_statale/models/transcript.dart';
 
 import '../fakes/fake_unimi_data_source.dart';
 
-Widget app({Transcript? transcript, double textScale = 1}) => ProviderScope(
-  overrides: [
-    unimiDataSourceProvider.overrideWithValue(
-      FakeUnimiDataSource(
-        hasSavedSession: true,
-        student: StudentData(
-          profile: sampleStudent.profile,
-          curriculum: sampleStudent.curriculum,
-          career: sampleStudent.career,
-          transcript: transcript ?? sampleStudent.transcript,
+Widget app({Transcript? transcript, double textScale = 1}) => MaterialApp(
+  theme: AppTheme.materialLight,
+  home: MediaQuery.withClampedTextScaling(
+    minScaleFactor: textScale,
+    maxScaleFactor: textScale,
+    child: FTheme(
+      data: AppTheme.forLight,
+      child: SingleChildScrollView(
+        child: StatisticsSection(
+          student: StudentData(
+            profile: sampleStudent.profile,
+            curriculum: sampleStudent.curriculum,
+            career: sampleStudent.career,
+            transcript: transcript ?? sampleStudent.transcript,
+          ),
         ),
       ),
-    ),
-  ],
-  child: MaterialApp(
-    theme: AppTheme.materialLight,
-    home: MediaQuery.withClampedTextScaling(
-      minScaleFactor: textScale,
-      maxScaleFactor: textScale,
-      child: FTheme(data: AppTheme.forLight, child: const StatisticsScreen()),
     ),
   ),
 );

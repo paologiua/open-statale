@@ -24,7 +24,7 @@ yellow greeting with a hand-drawn person. Flat pastel surfaces, hairline borders
 | primarySoft / onPrimarySoft | `#ECE4FF` / `#5529B3` | `#35284F` / `#D9C9FF` | Secondary buttons, progress track |
 | feature / onFeature / onFeatureMuted | `#6D3FD1` / `#FFFFFF` / `#E9E0FF` | `#5B34B5` / `#FFFFFF` / `#E0D4FF` | The solid violet student card |
 | hero | `#FFD95E` | `#E9C351` | Illustrated bands: Home, login, splash |
-| artMint / artPeach / artLilac | `#BFE3DA` / `#FFD2C2` / `#E9E0FF` | `#9CC8BD` / `#E8B5A3` / `#C3B2EA` | Behind the drawings and the credits card |
+| artMint / artPeach / artLilac | `#BFE3DA` / `#FFD2C2` / `#E9E0FF` | `#9CC8BD` / `#E8B5A3` / `#C3B2EA` | Behind the drawings; lilac also the Career band |
 | ink | `#222222` | `#222222` | Text on `hero` and on the art surfaces |
 | violet (tint) | `#ECE4FF` / `#5529B3` | `#35284F` / `#D9C9FF` | Default, grades |
 | mint (tint) | `#D6EFE8` / `#1C5A4B` | `#1E3B34` / `#A6DDCE` | Done, open |
@@ -63,7 +63,7 @@ Figtree (400–800), bundled in `assets/fonts/` (OFL).
 ## Drawings (`AppIllustration`)
 
 Eight drawings from Open Doodles (CC0), recoloured in violet `#A987F7`, in `assets/illustrations/`. Only on Home,
-login, splash and in empty and error states. They follow the situation, never the course: an exam is `meditating`
+the Career band, login, splash and in empty and error states. They follow the situation, never the course: an exam is `meditating`
 when far, `reading` within two weeks, `running` in the last two days (`examDrawing`).
 
 The app icon is the face and book of `reading` on the light `hero` yellow, drawn by `tool/generate_icons.sh` from the
@@ -86,8 +86,11 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
   under the status bar while the page scrolls and switches in place between Oggi, Appelli, Esiti, Avvisi and
   Laboratori. Oggi has results to accept, fees (only when due, only here), upcoming exams, today's lessons and the
   career in short. No links out of the app.
-- **Career**: credits card, a 2×2 bento of tinted stats, links to transcript, plan, exams and statistics.
-- **Statistics**: one card per chart. One `primary` series on hairline gridlines, grey for context; text never
+- **Career**: a lilac band with the credits and `strolling` walking over a bar with a block per exam, as wide as
+  its CFU, to the cap. Below, the same sticky tabs as Home (`SectionedPage`): Panoramica, Libretto, Piano and
+  Grafici. Panoramica has the average with a simulation of the next exams, always called an estimate, the grades
+  as blocks (yellow with honours) and the exams still to take. The exams of the degree course are a page.
+- **Grafici**: one card per chart. One `primary` series on hairline gridlines, grey for context; text never
   takes the series colour. The selected point's details sit above the chart, not under the finger.
 - **Profile**: solid violet student card, then grouped tiles and logout.
 - **Login**: the band with greeting and unimia wordmark, the form on the panel. Dark status bar icons.

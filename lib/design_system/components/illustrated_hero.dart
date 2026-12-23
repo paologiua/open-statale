@@ -148,15 +148,18 @@ class IllustratedHero extends StatelessWidget {
 }
 
 /// The page's own colour with round top corners over the yellow of an
-/// [IllustratedHero].
+/// [IllustratedHero], or over the colour of another band.
 class HeroPanel extends StatelessWidget {
-  const HeroPanel({super.key, required this.child});
+  const HeroPanel({super.key, required this.child, this.behind});
 
   final Widget child;
 
+  /// Seen at the round corners. Defaults to the yellow.
+  final Color? behind;
+
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: context.colors.hero,
+    color: behind ?? context.colors.hero,
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: context.colors.background,

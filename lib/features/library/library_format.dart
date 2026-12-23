@@ -33,6 +33,12 @@ String formatLongDay(DateTime day, {DateTime? now}) {
       '${day.day} ${_months[day.month - 1]}$year';
 }
 
+/// "22 dicembre", with the year when it isn't the one of [now] (today).
+String formatMonthDay(DateTime day, {DateTime? now}) {
+  final year = day.year == (now ?? DateTime.now()).year ? '' : ' ${day.year}';
+  return '${day.day} ${_months[day.month - 1]}$year';
+}
+
 /// "mar 22", for the day chips.
 String formatShortDay(DateTime day) =>
     '${_weekdays[day.weekday - 1].substring(0, 3)} ${day.day}';

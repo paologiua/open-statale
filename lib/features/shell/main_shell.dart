@@ -20,8 +20,8 @@ class MainShell extends ConsumerStatefulWidget {
 class _MainShellState extends ConsumerState<MainShell> {
   int _index = 0;
 
-  /// Tabs opened at least once. The timetable and library tabs talk to
-  /// other portals, so they are built only when the user opens them.
+  /// Tabs opened at least once. The other tabs talk to other portals too, so
+  /// they are built only when the user opens them.
   final _visited = <int>{0};
 
   static const _items = [
@@ -69,9 +69,9 @@ class _MainShellState extends ConsumerState<MainShell> {
 
     if (auth.value == AuthStatus.loggedIn) {
       return AppScaffold(
-        // Home draws its own yellow band under the status bar.
+        // Home and Career draw their own band under the status bar.
         header: switch (_index) {
-          0 => null,
+          0 || 2 => null,
           1 => AppHeader(
             title: 'Lezioni',
             actions: [
@@ -83,7 +83,6 @@ class _MainShellState extends ConsumerState<MainShell> {
               ),
             ],
           ),
-          2 => const AppHeader(title: 'Carriera'),
           _ => const AppHeader(title: 'Biblioteche'),
         },
         body: IndexedStack(
@@ -97,7 +96,10 @@ class _MainShellState extends ConsumerState<MainShell> {
               const TimetableScreen()
             else
               const SizedBox.shrink(),
-            const CareerScreen(),
+            if (_visited.contains(2))
+              const CareerScreen()
+            else
+              const SizedBox.shrink(),
             if (_visited.contains(3))
               const LibraryScreen()
             else

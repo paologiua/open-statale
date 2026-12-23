@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/features/course_info/course_info_screen.dart';
-import 'package:open_statale/features/curriculum/curriculum_screen.dart';
 import 'package:open_statale/features/exam_sessions/degree_exams_screen.dart';
 import 'package:open_statale/features/exam_sessions/exam_sessions_screen.dart';
 import 'package:open_statale/features/exam_sessions/receipt_screen.dart';
@@ -16,10 +15,8 @@ import 'package:open_statale/features/profile/profile_screen.dart';
 import 'package:open_statale/features/services/services_screen.dart';
 import 'package:open_statale/features/shell/main_shell.dart';
 import 'package:open_statale/features/splash/splash_screen.dart';
-import 'package:open_statale/features/statistics/statistics_screen.dart';
 import 'package:open_statale/features/timetable/lesson_screen.dart';
 import 'package:open_statale/features/timetable/timetable_courses_screen.dart';
-import 'package:open_statale/features/transcript/transcript_screen.dart';
 
 final Map<String, WidgetBuilder> routes = {
   '/splash': (context) => const SplashScreen(),
@@ -27,9 +24,6 @@ final Map<String, WidgetBuilder> routes = {
   '/profile': (context) => const ProfileScreen(),
   '/personal-data': (context) => const PersonalDataScreen(),
   '/services': (context) => const ServicesScreen(),
-  '/curriculum': (context) => const CurriculumScreen(),
-  '/transcript': (context) => const TranscriptScreen(),
-  '/statistics': (context) => const StatisticsScreen(),
   '/fees': (context) => const FeesScreen(),
   '/notice': (context) => const NoticeDetailScreen(),
   '/degree-exams': (context) => const DegreeExamsScreen(),
