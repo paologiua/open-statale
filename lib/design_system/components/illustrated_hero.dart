@@ -58,6 +58,8 @@ class IllustratedHero extends StatelessWidget {
     final width = math.min(screen.width * drawingWidth, 380.0);
     final height = width / drawing.aspectRatio;
     const edge = AppSpacing.md;
+    // Air between the drawing and the panel below.
+    const lift = AppSpacing.xl;
     final messageWidth =
         screen.width - edge - width * (1 - clearWidth) - AppSpacing.page - 8;
 
@@ -77,7 +79,7 @@ class IllustratedHero extends StatelessWidget {
                 if (!compact)
                   Positioned(
                     right: edge,
-                    bottom: AppSpacing.xs,
+                    bottom: lift,
                     child: AppIllustration(
                       drawing,
                       width: width,
@@ -91,7 +93,9 @@ class IllustratedHero extends StatelessWidget {
                       AppSpacing.page,
                       AppSpacing.md,
                       AppSpacing.page,
-                      compact ? AppSpacing.md : height * (1 - clearHeight),
+                      compact
+                          ? AppSpacing.md
+                          : height * (1 - clearHeight) + lift,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
