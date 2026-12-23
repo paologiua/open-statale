@@ -14,8 +14,7 @@ class LibraryReservationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = reservation;
-    final over = r.isOver();
-    final countdown = over ? '' : daysUntil(r.start);
+    final countdown = r.isOver() ? '' : daysUntil(r.start);
     final place = [
       if (r.libraryName.isNotEmpty) r.libraryName,
       if (r.seat.isNotEmpty) r.seat,
@@ -44,8 +43,7 @@ class LibraryReservationCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           AppText(
             r.roomName.isEmpty ? 'Prenotazione' : r.roomName,
-            variant: AppTextVariant.title,
-            tone: over ? AppTextTone.muted : null,
+            variant: AppTextVariant.bodyStrong,
           ),
           if (place.isNotEmpty)
             AppText(

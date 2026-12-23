@@ -1,3 +1,8 @@
+import 'package:open_statale/models/timetable.dart';
+import 'package:open_statale/features/timetable/timetable_format.dart';
+import 'package:open_statale/features/library/library_screen.dart';
+import 'package:open_statale/controllers/library_controller.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,6 +98,19 @@ void main() {
     expect(find.text('Password'), findsOneWidget);
   });
 
+  testWidgets('shows the splash even when the check is instant', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(FakeUnimiDataSource()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(find.byType(AppLogo), findsOneWidget);
+    expect(find.text('Email di Ateneo'), findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Email di Ateneo'), findsOneWidget);
+  });
+
   testWidgets('shows an error dialog for wrong credentials', (tester) async {
     await tester.pumpWidget(app(FakeUnimiDataSource()));
     await tester.pumpAndSettle();
@@ -176,12 +194,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Profilo'));
     await tester.pumpAndSettle();
-    expect(find.text('Dati personali'), findsWidgets);
-    await tester.scrollUntilVisible(
-      find.text('Esci'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
+    expect(find.text('Matricola'), findsOneWidget);
+    await tester.ensureVisible(find.text('Esci'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Esci'));
     await tester.pumpAndSettle();
@@ -261,12 +275,19 @@ void main() {
     );
     await scrollAndTap(tester, find.text('Tasse da pagare: 200\u00a0€'));
     expect(find.text('Tasse'), findsOneWidget);
-    expect(find.text('Scadenza 02/02/2027'), findsOneWidget);
+    expect(find.text('Scadenza'), findsOneWidget);
+    expect(find.text('02/02/2027'), findsOneWidget);
     expect(find.text('Anno accademico 2026 - 2027'), findsOneWidget);
     expect(find.text('Rata 1 · Pagata il 01-10-2026'), findsOneWidget);
     expect(find.text('Rata 2 · Da pagare'), findsOneWidget);
 
-    await tester.tap(find.text('Paga 200\u00a0€'));
+    // The total of the receipt.
+    expect(find.text('Prossima rata'), findsOneWidget);
+    expect(find.text('Totale'), findsOneWidget);
+    expect(find.text('200\u00a0€'), findsWidgets);
+    await tester.ensureVisible(find.text('Paga'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paga'));
     await tester.pumpAndSettle();
     expect(web.opened, [UnimiWebPage.payments]);
   });
@@ -302,9 +323,12 @@ void main() {
     expect(find.textContaining('Tasse da pagare'), findsNothing);
     await tester.tap(find.bySemanticsLabel('Profilo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tutto pagato'));
+    await tester.tap(find.text('Tasse in regola'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Paga '), findsNothing);
+    expect(find.text('Tutto pagato'), findsOneWidget);
+    expect(find.text('Paga'), findsNothing);
+    await tester.ensureVisible(find.text('Vedi i pagamenti'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vedi i pagamenti'));
     await tester.pumpAndSettle();
     expect(web.opened, [UnimiWebPage.payments]);
@@ -714,13 +738,8 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Profilo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Dati personali'));
+    await tester.tap(find.text('Dati'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Carta La Statale'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
     final regime = find.ancestor(
       of: find.text('Regime'),
       matching: find.byType(AppTile),
@@ -730,6 +749,68 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Attiva'), findsOneWidget);
+  });
+
+  testWidgets('copies the student number', (tester) async {
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Profilo'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Copia'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copia'));
+    await tester.pump();
+    expect(copied, [sampleStudent.profile.serialNumber]);
+    expect(find.text('Copiata'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Copia'), findsOneWidget);
+  });
+
+  testWidgets('lists every payment due with one total', (tester) async {
+    Fee fee(String reason, String installment, double toPay) => Fee(
+      reason: reason,
+      installment: installment,
+      due: toPay,
+      paid: 0,
+      toPay: toPay,
+    );
+    final student = StudentData(
+      profile: sampleStudent.profile,
+      curriculum: sampleStudent.curriculum,
+      career: sampleStudent.career,
+      fees: Fees(
+        items: [fee('CONTRIBUTO', '2', 200), fee('MORA', '', 30)],
+        messages: const ['Seconda rata: scadenza 02/02/2027.'],
+      ),
+    );
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
+    );
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(HomeScreen))).pushNamed('/fees');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Da pagare'), findsWidgets);
+    expect(find.text('Contributo, rata 2'), findsOneWidget);
+    expect(find.text('230\u00a0€'), findsOneWidget);
+    expect(find.text('Seconda rata: scadenza 02/02/2027.'), findsOneWidget);
   });
 
   testWidgets('opens the mailbox from the profile', (tester) async {
@@ -761,16 +842,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // Services to log in to open in the web view, the others outside.
+    await tester.ensureVisible(find.text('Autocertificazioni'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Autocertificazioni'));
     await tester.pumpAndSettle();
     expect(web.opened, [UnimiWebPage.selfCertifications]);
     expect(links.opened, isEmpty);
 
-    await tester.scrollUntilVisible(
-      find.text('Sportello lavoro'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.ensureVisible(find.text('Sportello lavoro'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sportello lavoro'));
@@ -787,13 +865,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Profilo'));
-    await tester.pumpAndSettle();
-
-    await tester.scrollUntilVisible(
-      find.text('Blocca la carta'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.pumpAndSettle();
 
     Future<void> answer(String label) async {
@@ -880,11 +951,9 @@ void main() {
 
       expect(find.text('Nessuna prenotazione in programma.'), findsOneWidget);
       expect(find.text('Accesso con QR code'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text(sampleFreeRoom.name),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
+      await tester.tap(find.text('Sale'));
+      await tester.pumpAndSettle();
+      expect(find.text(sampleFreeRoom.name), findsOneWidget);
       expect(find.text('Biblioteca di Egittologia'), findsOneWidget);
       expect(find.text('Su prenotazione'), findsOneWidget);
       expect(find.text('Accesso libero'), findsOneWidget);
@@ -894,6 +963,7 @@ void main() {
       final recaptcha = FakeRecaptchaSolver();
       final source = await openLibraries(tester, recaptcha: recaptcha);
 
+      await tapVisible(tester, find.text('Sale'));
       await tapVisible(tester, find.text(sampleBookableRoom.name));
       expect(find.text('Durata'), findsOneWidget);
       expect(find.text(formatLongDay(DateTime(2027, 1, 11))), findsOneWidget);
@@ -914,7 +984,8 @@ void main() {
       final booking = source.libraryReservations.last;
       expect(booking.start, DateTime(2027, 1, 12, 9));
       expect(booking.end, DateTime(2027, 1, 12, 11));
-      expect(find.text('Prenotazione'), findsOneWidget);
+      expect(find.text('PDF della prenotazione'), findsOneWidget);
+      expect(find.text(booking.seat), findsWidgets);
       expect(find.text(booking.code), findsWidgets);
       expect(
         find.bySemanticsLabel('QR code della prenotazione'),
@@ -929,6 +1000,7 @@ void main() {
         tester,
         recaptcha: FakeRecaptchaSolver(token: null),
       );
+      await tapVisible(tester, find.text('Sale'));
       await tapVisible(tester, find.text(sampleBookableRoom.name));
       await tapVisible(tester, find.text('09:00 – 10:00'));
       await tester.tap(find.text('Prenota'));
@@ -942,6 +1014,7 @@ void main() {
       tester,
     ) async {
       final source = await openLibraries(tester);
+      await tapVisible(tester, find.text('Sale'));
       await tapVisible(tester, find.text(sampleFreeRoom.name));
 
       expect(find.textContaining("l'accesso alla Sala Centrale"), findsOne);
@@ -966,6 +1039,57 @@ void main() {
       expect(source.recaptchaTokens, hasLength(1));
     });
 
+    testWidgets('says why a room is closed, without times', (tester) async {
+      const closed = LibraryRoom(
+        id: 77,
+        name: 'Matematica',
+        libraryId: 9,
+        libraryName: 'Biblioteca di Matematica',
+        description: 'Chiusa per lavori.',
+        access: RoomAccess.closed,
+      );
+      await openLibraries(
+        tester,
+        catalog: const LibraryCatalog(
+          libraries: [
+            Library(id: 9, name: 'Biblioteca di Matematica', rooms: [closed]),
+          ],
+        ),
+      );
+      await tapVisible(tester, find.text('Sale'));
+      expect(find.text('Chiusa'), findsOneWidget);
+      await tapVisible(tester, find.text('Matematica'));
+
+      expect(find.text('Chiusa per lavori.'), findsOneWidget);
+      expect(find.text('Durata'), findsNothing);
+    });
+
+    testWidgets('shows the next seat as a ticket on the band', (tester) async {
+      final source = await openLibraries(tester);
+      expect(find.text('Trova un posto'), findsOneWidget);
+      final now = DateTime.now();
+      final start = DateTime(now.year, now.month, now.day + 1, 10);
+      source.libraryReservations.add(
+        LibraryReservation(
+          code: 'NEXT01',
+          start: start,
+          end: start.add(const Duration(hours: 1)),
+          roomId: sampleBookableRoom.id,
+          roomName: sampleBookableRoom.name,
+          seat: 'Posto 5',
+        ),
+      );
+      ProviderScope.containerOf(tester.element(find.byType(LibraryScreen)))
+          .invalidate(libraryReservationsProvider);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hai un posto'), findsOneWidget);
+      expect(find.text('Domani, dalle 10:00 alle 11:00.'), findsOneWidget);
+      expect(find.text('NEXT01'), findsOneWidget);
+      await tapVisible(tester, find.text('Mostra il QR code'));
+      expect(find.text('Annulla prenotazione'), findsOneWidget);
+    });
+
     testWidgets('shows the starred libraries first', (tester) async {
       // Tall enough for every library to be built at once.
       tester.view.physicalSize = const Size(1200, 4000);
@@ -973,6 +1097,7 @@ void main() {
       addTearDown(tester.view.reset);
       final favorites = FakeFavoriteLibrariesStore();
       await openLibraries(tester, favorites: favorites);
+      await tapVisible(tester, find.text('Sale'));
       final [first, second] = [
         for (final l in sampleLibraryCatalog.libraries) l.name,
       ];
@@ -1012,8 +1137,9 @@ void main() {
         ),
       );
 
-      expect(find.text(sampleBookableRoom.name), findsOneWidget);
       expect(find.text('Accesso con QR code'), findsNothing);
+      await tapVisible(tester, find.text('Sale'));
+      expect(find.text(sampleBookableRoom.name), findsOneWidget);
     });
 
     testWidgets('adds a booking to the calendar and cancels it', (
@@ -1021,17 +1147,14 @@ void main() {
     ) async {
       final calendar = FakeCalendarAdder();
       final source = await openLibraries(tester, calendar: calendar);
+      await tapVisible(tester, find.text('Sale'));
       await tapVisible(tester, find.text(sampleBookableRoom.name));
       await tapVisible(tester, find.text('09:00 – 10:00'));
       await tester.tap(find.text('Prenota'));
       await tester.pumpAndSettle();
       final code = source.libraryReservations.last.code;
 
-      await tapVisible(
-        tester,
-        find.text('Aggiungi al calendario'),
-        page: 'Dettagli',
-      );
+      await tapVisible(tester, find.text('Aggiungi al calendario'));
       final event = calendar.events.single;
       final booking = source.libraryReservations.last;
       expect(event.title, sampleBookableRoom.name);
@@ -1056,10 +1179,8 @@ void main() {
     ) async {
       final source = await openLibraries(tester);
       source.qrKnown = false;
-      await tester.tap(find.text('Tutte'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('BICF - 1° Piano'));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Le tue prenotazioni'));
+      await tapVisible(tester, find.text('BICF - 1° Piano'));
 
       expect(find.textContaining('è nel PDF'), findsOneWidget);
       expect(find.text('Apri il PDF con il QR code'), findsOneWidget);
@@ -1067,12 +1188,11 @@ void main() {
 
     testWidgets('lists past bookings', (tester) async {
       await openLibraries(tester);
-      await tester.tap(find.text('Tutte'));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Le tue prenotazioni'));
 
       expect(find.text('Passate'), findsOneWidget);
       expect(find.text('BICF - 1° Piano'), findsOneWidget);
-      expect(find.text('In programma'), findsNothing);
+      expect(find.text('Nessuna prenotazione in programma.'), findsOneWidget);
     });
   });
 
@@ -1103,7 +1223,8 @@ void main() {
       expect(find.text('Algoritmi avanzati'), findsNWidgets(2));
       expect(find.text('Algoritmi avanzati ediz: cognomi m-z'), findsNothing);
       expect(find.text('Annullata'), findsOneWidget);
-      expect(find.text('Aula Magna · Settore didattico'), findsOneWidget);
+      expect(find.text('Aula Magna'), findsOneWidget);
+      expect(find.text('Settore didattico'), findsWidgets);
       // Not in the plan.
       expect(find.text('Computer vision'), findsNothing);
     });
@@ -1115,8 +1236,10 @@ void main() {
 
       final now = DateTime.now();
       final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      await tester.ensureVisible(find.text(formatLongDay(now)));
+      await tester.pumpAndSettle();
       await tester.fling(
-        find.text('Aula Magna · Settore didattico'),
+        find.text(formatLongDay(now)),
         const Offset(-300, 0),
         1000,
       );
@@ -1161,7 +1284,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Algoritmi avanzati'), findsOneWidget);
-      expect(find.text('Aula · 300 posti'), findsOneWidget);
+      expect(find.text('Aula'), findsOneWidget);
+      expect(find.text('Magna'), findsOneWidget);
+      expect(find.text('300 posti'), findsOneWidget);
       expect(find.text('Via Celoria, 20, Milano'), findsOneWidget);
       expect(find.text('anna.bianchi@unimi.it'), findsOneWidget);
       await tester.scrollUntilVisible(
@@ -1171,16 +1296,87 @@ void main() {
       );
       expect(find.text('Portare il portatile'), findsOneWidget);
 
-      await scrollAndTapIn(tester, find.text('Aggiungi al calendario'));
+      await scrollAndTapIn(tester, find.text('Calendario'));
       expect(calendar.events.single.title, 'Algoritmi avanzati');
       expect(calendar.events.single.start, lesson.start);
       expect(calendar.events.single.location, contains('Aula Magna'));
 
-      await scrollAndTapIn(tester, find.text('Apri la mappa'));
+      await scrollAndTapIn(tester, find.text('Mappa'));
       expect(links.maps.single, 'Settore didattico, Via Celoria, 20, Milano');
 
       await scrollAndTapIn(tester, find.text('Scrivi al docente'));
       expect(links.opened.last, startsWith('mailto:anna.bianchi@unimi.it'));
+    });
+
+    testWidgets('shows the week day by day', (tester) async {
+      await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
+      await tester.pumpAndSettle();
+      await openTimetable(tester);
+      await tester.tap(find.text('Settimana'));
+      await tester.pumpAndSettle();
+
+      final now = DateTime.now();
+      expect(find.text(formatWeekDay(now, today: now)), findsOneWidget);
+      expect(find.text('Annullata'), findsOneWidget);
+      expect(find.textContaining('Aula Magna'), findsWidgets);
+    });
+
+    testWidgets('without courses, leads to their choice', (tester) async {
+      final source = FakeUnimiDataSource(hasSavedSession: true)
+        ..timetableCourses = const [];
+      await tester.pumpWidget(app(source));
+      await tester.pumpAndSettle();
+      await openTimetable(tester);
+
+      expect(find.text('Il tuo orario'), findsOneWidget);
+      expect(find.text('Nessun corso nell\'orario'), findsOneWidget);
+      await tester.ensureVisible(find.text('Scegli i corsi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scegli i corsi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aggiungi un corso'), findsOneWidget);
+    });
+
+    testWidgets('a cancelled lesson with two teachers and a long room', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final links = FakeLinkOpener();
+      await tester.pumpWidget(
+        app(FakeUnimiDataSource(hasSavedSession: true), links: links),
+      );
+      await tester.pumpAndSettle();
+      final day = DateTime.now().add(const Duration(days: 2));
+      Navigator.of(tester.element(find.byType(HomeScreen))).pushNamed(
+        '/lesson',
+        arguments: Lesson(
+          courseId: 'X',
+          courseCode: 'F1X-01',
+          courseName: 'ALGORITMI AVANZATI',
+          start: DateTime(day.year, day.month, day.day, 10),
+          end: DateTime(day.year, day.month, day.day, 12),
+          type: 'Lezione',
+          teacher: 'Bianchi Anna, Verdi Ugo',
+          teacherEmails: const ['a@example.org', 'b@example.org'],
+          room: 'Laboratorio Sigma',
+          onlineLinks: const ['https://example.org/live'],
+          cancelled: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Questa lezione è stata annullata.'), findsOneWidget);
+      expect(find.text('Calendario'), findsNothing);
+      expect(find.text('Laboratorio Sigma'), findsOneWidget);
+      expect(find.text('Scrivi ai docenti'), findsOneWidget);
+      await tester.tap(find.text('b@example.org'));
+      await tester.pumpAndSettle();
+      expect(links.opened.last, startsWith('mailto:b@example.org'));
+      await tester.tap(find.text('Segui online'));
+      await tester.pumpAndSettle();
+      expect(links.opened.last, 'https://example.org/live');
     });
 
     testWidgets('hides a plan course and adds another one', (tester) async {
@@ -1191,12 +1387,14 @@ void main() {
       await tester.pumpAndSettle();
       await openTimetable(tester);
 
-      await tester.tap(find.bySemanticsLabel('Scegli i corsi'));
+      await tester.tap(find.text('Corsi'));
       await tester.pumpAndSettle();
       expect(find.text('Dal piano di studi'), findsOneWidget);
       expect(find.text('Senza orario'), findsOneWidget);
       expect(find.text('Crittografia'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Algoritmi avanzati').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Algoritmi avanzati').first);
       await tester.pumpAndSettle();
       expect(store.selection.hidden, {sampleAlgorithms.id});
@@ -1211,7 +1409,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Altri corsi'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('Indietro'));
+      await tester.tap(find.text('Giorno'));
       await tester.pumpAndSettle();
       expect(find.text('Computer vision'), findsOneWidget);
       expect(find.text('Algoritmi avanzati'), findsNothing);
@@ -1267,6 +1465,13 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// The numbers of the sample course.
+    void expectFacts() {
+      for (final text in ['Crediti', '6', 'INF/01', 'Ore', '48', 'Italiano']) {
+        expect(find.text(text), findsOneWidget);
+      }
+    }
+
     testWidgets('opens a course page from the study plan', (tester) async {
       final links = FakeLinkOpener();
       final source = courseSource();
@@ -1277,14 +1482,10 @@ void main() {
       expect(find.byType(CourseInfoScreen), findsOneWidget);
       expect(source.teachingSearches.single.$2, 'ALGORITMI AVANZATI');
       expect(find.text('Algoritmi avanzati'), findsOneWidget);
-      expect(find.text('6 CFU · 48 ore · INF/01 · Italiano'), findsOneWidget);
-      expect(
-        find.text('Saper progettare algoritmi efficienti.'),
-        findsOneWidget,
-      );
+      expectFacts();
       // The program of a single edition starts open, the rest closed.
       await tester.scrollUntilVisible(
-        find.text('* Algoritmi di approssimazione'),
+        find.text('Algoritmi di approssimazione'),
         200,
         scrollable: pageScrollable,
       );
@@ -1294,13 +1495,18 @@ void main() {
         find.text('Modalità di verifica dell’apprendimento'),
       );
       expect(find.text('Esame orale.'), findsOneWidget);
+      await scrollAndTapIn(tester, find.text('Obiettivi del corso'));
+      expect(
+        find.text('Saper progettare algoritmi efficienti.'),
+        findsOneWidget,
+      );
 
       await scrollAndTapIn(tester, find.text('MyAriel'));
       expect(
         links.opened.last,
         'https://myariel.unimi.it/course/view.php?id=1',
       );
-      await scrollAndTapIn(tester, find.text('Gruppo Telegram'));
+      await scrollAndTapIn(tester, find.text('Telegram'));
       expect(links.opened.last, 'https://t.me/+algoritmi');
       // The university lists a MyAriel site: no older Ariel site.
       expect(find.text('Ariel'), findsNothing);
@@ -1316,7 +1522,7 @@ void main() {
       await tester.tap(find.text(academicYearLabel(current - 1)));
       await tester.pumpAndSettle();
       expect(
-        find.text('Non presente nel ${academicYearLabel(current - 1)}'),
+        find.text('Non c’è nel ${academicYearLabel(current - 1)}'),
         findsOneWidget,
       );
 
@@ -1347,9 +1553,13 @@ void main() {
       await openStudyPlanCourse(tester);
 
       expect(
-        find.text('Non presente nel ${academicYearLabel(current)}'),
+        find.text('Non c’è nel ${academicYearLabel(current)}'),
         findsOneWidget,
       );
+      await tester.ensureVisible(
+        find.text('Apri il ${academicYearLabel(current - 2)}'),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Apri il ${academicYearLabel(current - 2)}'));
       await tester.pumpAndSettle();
       expect(find.text('Responsabile: Neri Carlo'), findsOneWidget);
@@ -1585,7 +1795,7 @@ void main() {
       await tester.pumpWidget(app(second, matches: matches));
       await tester.pumpAndSettle();
       await openStudyPlanCourse(tester);
-      expect(find.text('6 CFU · 48 ore · INF/01 · Italiano'), findsOneWidget);
+      expectFacts();
       expect(second.teachingSearches, isEmpty);
 
       // A page that is gone is looked for again.
@@ -1595,7 +1805,7 @@ void main() {
       await tester.pumpWidget(app(third, matches: matches));
       await tester.pumpAndSettle();
       await openStudyPlanCourse(tester);
-      expect(find.text('6 CFU · 48 ore · INF/01 · Italiano'), findsOneWidget);
+      expectFacts();
       expect(third.teachingSearches, hasLength(1));
       expect(matches.matches[key], isNot('https://www.unimi.it/gone'));
     });
@@ -1612,7 +1822,7 @@ void main() {
       await tester.pumpAndSettle();
       await openStudyPlanCourse(tester);
 
-      expect(find.text('6 CFU · 48 ore · INF/01 · Italiano'), findsOneWidget);
+      expectFacts();
     });
 
     testWidgets('works without the StudentiUniMi network', (tester) async {
@@ -1621,13 +1831,13 @@ void main() {
       await tester.pumpAndSettle();
       await openStudyPlanCourse(tester);
 
-      expect(find.text('6 CFU · 48 ore · INF/01 · Italiano'), findsOneWidget);
+      expectFacts();
       await tester.scrollUntilVisible(
-        find.text('Pagina su unimi.it'),
+        find.text('unimi.it'),
         200,
         scrollable: pageScrollable,
       );
-      expect(find.text('Gruppo Telegram'), findsNothing);
+      expect(find.text('Telegram'), findsNothing);
     });
 
     testWidgets('opens the course of a lesson by its timetable code', (
@@ -1650,7 +1860,7 @@ void main() {
       await scrollAndTapIn(tester, find.text('Informazioni sul corso'));
 
       expect(find.byType(CourseInfoScreen), findsOneWidget);
-      expect(find.text('6 CFU · 48 ore · INF/01 · Italiano'), findsOneWidget);
+      expectFacts();
       expect(source.teachingSearches, isEmpty);
     });
   });

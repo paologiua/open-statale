@@ -4,29 +4,48 @@ import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/controllers/timetable_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_format.dart';
-import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
-import 'package:open_statale/features/timetable/widgets/lesson_card.dart';
+import 'package:open_statale/features/timetable/widgets/lesson_block.dart';
+import 'package:open_statale/features/timetable/widgets/timetable_courses.dart';
+import 'package:open_statale/features/timetable/widgets/week_agenda.dart';
 import 'package:open_statale/models/timetable.dart';
 
-/// The "Lezioni" tab: a week at a time, the days on a strip and the lessons
-/// of the chosen day below, for the courses of the study plan and those the
-/// student added. Swiping sideways changes day.
-class TimetableScreen extends ConsumerStatefulWidget {
-  const TimetableScreen({super.key, this.today});
+/// The sections of the timetable.
+enum TimetableSection {
+  day('Giorno', AppIcons.timetable),
+  week('Settimana', AppIcons.week),
+  courses('Corsi', AppIcons.curriculum);
 
-  /// Overrides the current day, for tests.
-  final DateTime? today;
+  const TimetableSection(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// The "Lezioni" tab: how the day stands on a peach band, then the lessons
+/// of a day or of a week, for the courses of the study plan and those the
+/// student added, and the choice of the courses. Swiping sideways changes
+/// day or week.
+class TimetableScreen extends ConsumerStatefulWidget {
+  const TimetableScreen({super.key, this.now});
+
+  /// Overrides the current time, for tests.
+  final DateTime? now;
 
   @override
   ConsumerState<TimetableScreen> createState() => _TimetableScreenState();
 }
 
 class _TimetableScreenState extends ConsumerState<TimetableScreen> {
-  late DateTime _today = _dayOf(widget.today ?? DateTime.now());
+  TimetableSection _section = TimetableSection.day;
+  late DateTime _today = _dayOf(_now);
   late DateTime _day = _today;
 
+  DateTime get _now => widget.now ?? DateTime.now();
+
   static DateTime _dayOf(DateTime t) => DateTime(t.year, t.month, t.day);
+
+  void _open(TimetableSection section) => setState(() => _section = section);
 
   void _select(DateTime day) => setState(() => _day = _dayOf(day));
 
@@ -35,7 +54,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
 
   Future<void> _refresh() async {
     // A new day may have started since the tab was opened.
-    setState(() => _today = _dayOf(widget.today ?? DateTime.now()));
+    setState(() => _today = _dayOf(_now));
     ref
       ..invalidate(degreeExamsProvider)
       ..invalidate(lessonsProvider);
@@ -45,45 +64,123 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
   @override
   Widget build(BuildContext context) {
     final lessons = ref.watch(lessonsProvider);
+    final plan = ref.watch(planTimetableProvider).value;
+    final selection = ref.watch(timetableCoursesProvider).value;
+    final hasCourses = plan == null || selection == null
+        ? null
+        : selection.visibleIds(plan).isNotEmpty;
+    final words = timetableWords(
+      lessons.value,
+      hasCourses: hasCourses,
+      now: _now,
+    );
+
+    return SectionedPage(
+      band: IllustratedHero(
+        color: context.colors.artPeach,
+        overline: 'Lezioni',
+        title: words.title,
+        message: words.message,
+        drawing: AppDrawing.strolling,
+        low: true,
+        drawingWidth: 0.44,
+        clearWidth: 0,
+        clearHeight: 0.6,
+      ),
+      tabs: [
+        for (final s in TimetableSection.values)
+          SectionTab(label: s.label, icon: s.icon),
+      ],
+      index: _section.index,
+      onChange: (i) => _open(TimetableSection.values[i]),
+      onRefresh: _refresh,
+      child: _section == TimetableSection.courses
+          ? const Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.page,
+                AppSpacing.xl,
+                AppSpacing.page,
+                AppSpacing.xxl,
+              ),
+              child: TimetableCoursesSection(),
+            )
+          : _calendar(lessons, hasCourses: hasCourses ?? true),
+    );
+  }
+
+  Widget _calendar(
+    AsyncValue<List<Lesson>> lessons, {
+    required bool hasCourses,
+  }) {
     final all = lessons.value ?? const <Lesson>[];
     final monday = weekStart(_day);
-
-    return Column(
-      children: [
-        _WeekBar(
-          monday: monday,
-          todayOffset: _today.compareTo(_day),
-          onPrevious: () => _move(-7),
-          onNext: () => _move(7),
-          onToday: () => _select(_today),
-        ),
-        _DayStrip(
-          monday: monday,
-          selected: _day,
-          today: _today,
-          hasLessons: (day) => all.any((l) => l.isOn(day) && !l.cancelled),
-          onSelect: _select,
-        ),
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragEnd: (details) {
-              final v = details.primaryVelocity ?? 0;
-              if (v.abs() < 300) return;
-              _move(v < 0 ? 1 : -1);
-            },
-            child: AsyncValueView(
-              value: lessons,
-              loading: (_) => const ListSkeleton(),
-              onRetry: () => ref.invalidate(lessonsProvider),
-              data: (context, all) => AppRefresh(
-                onRefresh: _refresh,
-                child: _DayLessons(day: _day, lessons: lessonsOn(all, _day)),
-              ),
-            ),
+    final byWeek = _section == TimetableSection.week;
+    final step = byWeek ? 7 : 1;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragEnd: (details) {
+        final v = details.primaryVelocity ?? 0;
+        if (v.abs() < 300) return;
+        _move(v < 0 ? step : -step);
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppSpacing.lg),
+          _WeekBar(
+            monday: monday,
+            todayOffset: byWeek
+                ? weekStart(_today).compareTo(monday)
+                : _today.compareTo(_day),
+            onPrevious: () => _move(-7),
+            onNext: () => _move(7),
+            onToday: () => _select(_today),
           ),
-        ),
-      ],
+          if (!byWeek)
+            _DayStrip(
+              monday: monday,
+              selected: _day,
+              today: _today,
+              hasLessons: (day) => all.any((l) => l.isOn(day) && !l.cancelled),
+              onSelect: _select,
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.lg,
+              AppSpacing.page,
+              AppSpacing.xxl,
+            ),
+            child: hasCourses
+                ? AsyncValueView(
+                    value: lessons,
+                    loading: (_) => const _AgendaSkeleton(),
+                    onRetry: () => ref.invalidate(lessonsProvider),
+                    data: (context, all) => byWeek
+                        ? WeekAgenda(
+                            key: ValueKey(monday),
+                            monday: monday,
+                            today: _today,
+                            lessons: all,
+                          )
+                        : _DayLessons(
+                            key: ValueKey(_day),
+                            day: _day,
+                            lessons: lessonsOn(all, _day),
+                          ),
+                  )
+                : StateMessage(
+                    title: 'Nessun corso nell\'orario',
+                    message:
+                        'Non abbiamo trovato lezioni per gli esami del tuo '
+                        'piano. Aggiungi i corsi che segui.',
+                    actionLabel: 'Scegli i corsi',
+                    actionIcon: AppIcons.add,
+                    onAction: () => _open(TimetableSection.courses),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -108,7 +205,7 @@ class _WeekBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
     child: Row(
       children: [
         AppInlineIconButton(
@@ -167,7 +264,7 @@ class _DayStrip extends StatelessWidget {
       AppSpacing.page - AppSpacing.xs,
       AppSpacing.xs,
       AppSpacing.page - AppSpacing.xs,
-      AppSpacing.sm,
+      0,
     ),
     child: Row(
       children: [
@@ -237,10 +334,13 @@ class _DayChip extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AppText(
-                shortWeekday(day),
-                variant: AppTextVariant.caption,
-                color: isSelected ? colors.onPrimary : colors.mutedForeground,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: AppText(
+                  shortWeekday(day),
+                  variant: AppTextVariant.caption,
+                  color: isSelected ? colors.onPrimary : colors.mutedForeground,
+                ),
               ),
               const SizedBox(height: 2),
               AppText(
@@ -267,54 +367,43 @@ class _DayChip extends StatelessWidget {
   }
 }
 
-class _DayLessons extends ConsumerWidget {
-  const _DayLessons({required this.day, required this.lessons});
+class _DayLessons extends StatelessWidget {
+  const _DayLessons({super.key, required this.day, required this.lessons});
 
   final DateTime day;
   final List<Lesson> lessons;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(planTimetableProvider).value;
-    final selection = ref.watch(timetableCoursesProvider).value;
-    final noCourses =
-        plan != null && selection != null && selection.visibleIds(plan).isEmpty;
-
-    final children = <Widget>[
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
       SectionHeader(formatLongDay(day)),
-      if (noCourses)
-        StateMessage(
-          title: 'Nessun corso nell\'orario',
-          message:
-              'Non abbiamo trovato lezioni per gli esami del tuo piano. '
-              'Aggiungi i corsi che segui.',
-          actionLabel: 'Scegli i corsi',
-          actionIcon: AppIcons.add,
-          onAction: () => Navigator.of(context).pushNamed('/timetable-courses'),
-        )
-      else if (lessons.isEmpty)
-        const Padding(
-          padding: EdgeInsets.only(top: AppSpacing.xl),
-          child: EmptyState(
-            title: 'Nessuna lezione',
-            message: 'In questo giorno non hai lezioni.',
-          ),
+      if (lessons.isEmpty)
+        const EmptyState(
+          title: 'Nessuna lezione',
+          message: 'In questo giorno non hai lezioni.',
         )
       else
-        for (final (i, lesson) in lessons.indexed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: Appear(
-              index: i,
-              child: LessonCard(lesson: lesson),
-            ),
-          ),
-    ];
+        DayAgenda(lessons: lessons),
+    ],
+  );
+}
 
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: listPagePadding.copyWith(top: AppSpacing.sm),
-      children: children,
-    );
-  }
+class _AgendaSkeleton extends StatelessWidget {
+  const _AgendaSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: AppSkeleton(width: 180, height: 26),
+      ),
+      SizedBox(height: AppSpacing.md),
+      AppSkeleton(height: 196, radius: AppRadii.lg),
+      SizedBox(height: AppSpacing.md),
+      AppSkeleton(height: 196, radius: AppRadii.lg),
+    ],
+  );
 }

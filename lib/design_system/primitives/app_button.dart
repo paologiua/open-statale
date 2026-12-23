@@ -35,8 +35,10 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FButton(
-      onPress: loading ? null : onPress,
+    final button = FButton(
+      // Full colour while loading: at half strength the label is hard to
+      // read just when one waits for it.
+      onPress: loading ? () {} : onPress,
       variant: switch (variant) {
         AppButtonVariant.primary => FButtonVariant.primary,
         AppButtonVariant.secondary => FButtonVariant.secondary,
@@ -54,34 +56,15 @@ class AppButton extends StatelessWidget {
       prefix: loading
           ? const AppSpinner(size: AppSpinnerSize.sm)
           : (icon != null ? Icon(icon) : null),
-      child: Text(label),
+      // Wraps rather than overflowing when the text is large.
+      child: Flexible(child: Text(label, textAlign: TextAlign.center)),
     );
+    return loading ? IgnorePointer(child: button) : button;
   }
 }
 
-/// A square icon-only button with an accessible label.
-class AppIconButton extends StatelessWidget {
-  const AppIconButton({
-    super.key,
-    required this.icon,
-    required this.semanticLabel,
-    required this.onPress,
-  });
-
-  final IconData icon;
-  final String semanticLabel;
-  final VoidCallback? onPress;
-
-  @override
-  Widget build(BuildContext context) => FHeaderAction(
-    icon: Icon(icon),
-    onPress: onPress,
-    semanticsLabel: semanticLabel,
-  );
-}
-
-/// An icon-only button for use inside a page (not a header), with a
-/// 44-point touch target and an accessible label.
+/// An icon-only button for use inside a page, with a 44-point
+/// touch target and an accessible label.
 class AppInlineIconButton extends StatelessWidget {
   const AppInlineIconButton({
     super.key,

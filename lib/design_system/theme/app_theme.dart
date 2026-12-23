@@ -75,13 +75,69 @@ abstract final class AppTheme {
           ),
         );
 
-    return FThemeData(
+    // The rows of the lists, on the type scale and on the spacing grid.
+    const rowPadding = EdgeInsets.symmetric(
+      horizontal: AppSpacing.lg,
+      vertical: AppSpacing.md,
+    );
+    final row = FTileStyleDelta.delta(
+      contentStyle: .delta(
+        titleTextStyle: .delta([
+          .all(
+            .delta(
+              fontSize: AppTypography.bodyLarge.fontSize,
+              height: AppTypography.bodyLarge.height,
+            ),
+          ),
+        ]),
+        subtitleTextStyle: .delta([
+          .all(
+            .delta(
+              fontSize: AppTypography.bodySmall.fontSize,
+              height: AppTypography.bodySmall.height,
+            ),
+          ),
+        ]),
+        titleMaxLines: () => 4,
+        subtitleMaxLines: () => 4,
+        suffixedPadding: const .value(rowPadding),
+        unsuffixedPadding: const .value(rowPadding),
+        prefixIconSpacing: AppSpacing.md,
+        titleSpacing: 2,
+        suffixIconSpacing: AppSpacing.sm,
+      ),
+    );
+
+    final theme = FThemeData(
       touch: true,
       debugLabel: c.isDark ? 'openStatale Dark' : 'openStatale Light',
       colors: colors,
       typography: typography,
       icons: AppIcons.forui,
       style: style,
+    );
+    return theme.copyWith(
+      tileStyles: .delta([.all(row)]),
+      tileGroupStyle: .delta(
+        decoration: .value(
+          ShapeDecoration(
+            shape: RoundedRectangleBorder(
+              side: BorderSide(color: c.border),
+              borderRadius: AppRadii.lgAll,
+            ),
+          ),
+        ),
+        tileStyles: .delta([.all(row)]),
+        descriptionTextStyle: .delta([
+          .all(
+            .delta(
+              fontSize: AppTypography.bodySmall.fontSize,
+              height: AppTypography.bodySmall.height,
+            ),
+          ),
+        ]),
+        descriptionPadding: const .value(EdgeInsets.only(top: AppSpacing.sm)),
+      ),
     );
   }
 
@@ -112,6 +168,9 @@ abstract final class AppTheme {
 
 /// Shortcuts to the tokens from any widget.
 extension AppThemeContext on BuildContext {
+  /// The system's text is so large that what sits side by side should stack.
+  bool get largeText => MediaQuery.textScalerOf(this).scale(10) > 13;
+
   AppColors get colors =>
       Theme.of(this).extension<AppColors>() ??
       (Theme.of(this).brightness == Brightness.dark

@@ -1,3 +1,6 @@
+import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/models/library.dart';
+
 const _weekdays = [
   'lunedì',
   'martedì',
@@ -57,4 +60,39 @@ String formatDuration(Duration duration) {
   final h = hours == 1 ? '1 ora' : '$hours ore';
   if (hours == 0) return '$minutes minuti';
   return minutes == 0 ? h : '$h e $minutes';
+}
+
+/// "Su prenotazione", "Accesso libero" or "Chiusa".
+String accessLabel(LibraryRoom room) => switch (room.access) {
+  RoomAccess.booking => 'Su prenotazione',
+  RoomAccess.free => 'Accesso libero',
+  RoomAccess.closed => 'Chiusa',
+};
+
+/// What the band of the libraries says: the next seat among the [upcoming]
+/// bookings, first the soonest, or how to get one.
+({String title, String message}) libraryWords(
+  List<LibraryReservation> upcoming, {
+  DateTime? now,
+}) {
+  final next = upcoming.firstOrNull;
+  if (next == null) {
+    return (
+      title: 'Trova un posto',
+      message: 'Prenota una sala o entra con il QR code.',
+    );
+  }
+  final time = now ?? DateTime.now();
+  if (!next.start.isAfter(time)) {
+    return (
+      title: 'Hai un posto',
+      message: 'Fino alle ${formatTime(next.end)}.',
+    );
+  }
+  return (
+    title: 'Hai un posto',
+    message:
+        '${daysUntil(next.start, today: time)}, dalle '
+        '${formatTime(next.start)} alle ${formatTime(next.end)}.',
+  );
 }

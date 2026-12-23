@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- `hero` of AppColors: the launch screen and the splash of the app. -->
+    <color name="launch_background">#FFD95E</color>
+</resources>

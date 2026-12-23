@@ -20,7 +20,10 @@ class LibraryPdfScreen extends ConsumerWidget {
     final provider = libraryReservationPdfProvider(reservation);
     final name = 'Prenotazione biblioteca ${reservation.code}.pdf';
     return AppScaffold(
-      header: const AppDetailHeader(title: 'PDF della prenotazione'),
+      header: BandHeader(
+        color: context.colors.artSky,
+        title: 'PDF della prenotazione',
+      ),
       body: AsyncValueView(
         value: ref.watch(provider),
         loading: (_) =>

@@ -69,22 +69,6 @@ class _MainShellState extends ConsumerState<MainShell> {
 
     if (auth.value == AuthStatus.loggedIn) {
       return AppScaffold(
-        // Home and Career draw their own band under the status bar.
-        header: switch (_index) {
-          0 || 2 => null,
-          1 => AppHeader(
-            title: 'Lezioni',
-            actions: [
-              AppIconButton(
-                icon: AppIcons.settings,
-                semanticLabel: 'Scegli i corsi',
-                onPress: () =>
-                    Navigator.of(context).pushNamed('/timetable-courses'),
-              ),
-            ],
-          ),
-          _ => const AppHeader(title: 'Biblioteche'),
-        },
         body: IndexedStack(
           index: _index,
           children: [

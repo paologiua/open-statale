@@ -5,7 +5,6 @@ import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/course_info/course_info_format.dart';
 import 'package:open_statale/features/exam_sessions/exam_sessions_screen.dart';
 import 'package:open_statale/features/shared/formatters.dart';
-import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/features/shared/open_link.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/exam_session.dart';
@@ -28,24 +27,57 @@ class _CourseInfoScreenState extends ConsumerState<CourseInfoScreen> {
   @override
   Widget build(BuildContext context) {
     final course = ModalRoute.of(context)!.settings.arguments! as CourseRef;
-    return AppScaffold(
-      header: const AppDetailHeader(title: 'Corso'),
-      body: AsyncValueView(
-        value: ref.watch(teachingYearsProvider),
-        loading: (_) => const ListSkeleton(),
-        onRetry: () => ref.invalidate(teachingYearsProvider),
-        data: (context, years) {
-          final year = _year ?? initialTeachingYear(years, course);
-          return _CourseInfoBody(
+    return ref
+        .watch(teachingYearsProvider)
+        .when(
+          skipLoadingOnRefresh: true,
+          loading: () => _CoursePage(
             course: course,
-            years: years.contains(year) ? years : [year, ...years],
-            year: year,
-            onYear: (y) => setState(() => _year = y),
-          );
-        },
-      ),
-    );
+            children: const [
+              AppSkeleton(height: 44, radius: AppRadii.lg),
+              AppSkeleton(height: 114, radius: AppRadii.lg),
+              AppSkeleton(height: 220, radius: AppRadii.lg),
+            ],
+          ),
+          error: (_, __) => _CoursePage(
+            course: course,
+            children: [
+              ErrorState(onRetry: () => ref.invalidate(teachingYearsProvider)),
+            ],
+          ),
+          data: (years) {
+            final year = _year ?? initialTeachingYear(years, course);
+            return _CourseInfoBody(
+              course: course,
+              years: years.contains(year) ? years : [year, ...years],
+              year: year,
+              onYear: (y) => setState(() => _year = y),
+            );
+          },
+        );
   }
+}
+
+/// The page with the name of [course], or the [title] unimi.it gives it.
+class _CoursePage extends StatelessWidget {
+  const _CoursePage({required this.course, this.title, required this.children});
+
+  final CourseRef course;
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => AppScaffold(
+    body: BandDetailPage(
+      color: context.colors.artPeach,
+      context: [
+        'Informazioni sul corso',
+        if (course.code.isNotEmpty) course.code,
+      ].join(' · '),
+      title: prettyCourseName(title ?? course.name),
+      children: children,
+    ),
+  );
 }
 
 class _CourseInfoBody extends ConsumerWidget {
@@ -69,30 +101,20 @@ class _CourseInfoBody extends ConsumerWidget {
     final group = _studentsCourse(ref, info);
     final otherDegree = ref.watch(otherDegreeProvider(course, year)).value;
 
+    final actions = _actions(context, ref, info, group);
+
     final children = <Widget>[
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (course.code.isNotEmpty) ...[
-            AppText.caption(course.code),
-            const SizedBox(height: AppSpacing.xs),
-          ],
-          AppText.headline(prettyCourseName(info?.title ?? course.name)),
-          if (otherDegree != null) ...[
-            const SizedBox(height: AppSpacing.xs),
-            AppText(
-              'Da un altro corso di laurea: $otherDegree',
-              variant: AppTextVariant.bodySmall,
-              tone: AppTextTone.muted,
-            ),
-          ],
-        ],
-      ),
+      if (otherDegree != null)
+        AppText(
+          'Da un altro corso di laurea: $otherDegree',
+          variant: AppTextVariant.bodySmall,
+          tone: AppTextTone.muted,
+        ),
       _YearPicker(years: years, selected: year, onSelect: onYear),
       ...value.when(
         skipLoadingOnRefresh: false,
         loading: () => const [
-          AppSkeleton(height: 96, radius: AppRadii.lg),
+          AppSkeleton(height: 114, radius: AppRadii.lg),
           AppSkeleton(height: 220, radius: AppRadii.lg),
         ],
         error: (_, __) => [
@@ -104,30 +126,33 @@ class _CourseInfoBody extends ConsumerWidget {
           ),
         ],
         data: (info) => info == null
-            ? [_NotFound(course: course, year: year, onYear: onYear)]
-            : _sections(context, info),
+            ? [
+                _NotFound(
+                  course: course,
+                  year: year,
+                  onYear: onYear,
+                  group: group,
+                ),
+              ]
+            : [
+                if (_facts(context, info) case final facts?) facts,
+                if (actions.isNotEmpty) QuickActions(actions: actions),
+                ..._sections(context, ref, info, group),
+              ],
       ),
-      if (_links(info, group) case final links when links.isNotEmpty)
-        AppTileGroup(
-          label: 'Link',
-          children: [
-            for (final link in links)
-              AppTile(
-                leading: AppIcon(link.icon, color: context.colors.primaryText),
-                title: link.title,
-                subtitle: link.subtitle,
-                trailing: const AppIcon(AppIcons.link, size: 18),
-                onPress: () => openLink(context, ref, link.url),
-              ),
-          ],
-        ),
+      // The group doesn't depend on unimi.it: it is there also when the
+      // page of the course can't be loaded.
+      if (value.hasError && !value.isLoading && actions.isNotEmpty)
+        QuickActions(actions: actions),
     ];
 
-    return ListView.separated(
-      padding: listPagePadding,
-      itemCount: children.length,
-      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.lg),
-      itemBuilder: (_, i) => Appear(index: i, child: children[i]),
+    return _CoursePage(
+      course: course,
+      title: info?.title,
+      children: [
+        for (final (i, child) in children.indexed)
+          Appear(index: i, child: child),
+      ],
     );
   }
 
@@ -142,63 +167,123 @@ class _CourseInfoBody extends ConsumerWidget {
     return ref.watch(studentsCourseProvider(info.title)).value;
   }
 
-  List<Widget> _sections(BuildContext context, CourseInfo info) {
+  /// The credits and the hours, or the one the page has with the sector.
+  Widget? _facts(BuildContext context, CourseInfo info) {
     final colors = context.colors;
+    if (info.cfu.isEmpty || info.hours.isEmpty) return null;
+    return FactPair(
+      Fact(
+        label: 'Crediti',
+        value: info.cfu,
+        note: info.ssd,
+        tint: colors.violet,
+      ),
+      Fact(
+        label: 'Ore',
+        value: info.hours,
+        note: _capitalize(info.period),
+        tint: colors.sun,
+      ),
+    );
+  }
+
+  /// The first places to go from here: the site of the course, its Telegram
+  /// group, its page on the university site.
+  List<QuickAction> _actions(
+    BuildContext context,
+    WidgetRef ref,
+    CourseInfo? info,
+    StudentsCourse? group,
+  ) {
+    final colors = context.colors;
+    return [
+      if (info?.teachingSites.firstOrNull case final site?)
+        QuickAction(
+          label: _isMyAriel(site.url) ? 'MyAriel' : 'Sito del corso',
+          icon: AppIcons.teachingSite,
+          tint: colors.mint,
+          onPress: () => openLink(context, ref, site.url),
+        ),
+      if (group != null && group.telegramUrl.isNotEmpty)
+        QuickAction(
+          label: 'Telegram',
+          icon: AppIcons.telegram,
+          tint: colors.sky,
+          onPress: () => openLink(context, ref, group.telegramUrl),
+        ),
+      if (info != null)
+        QuickAction(
+          label: 'unimi.it',
+          icon: AppIcons.website,
+          tint: colors.peach,
+          onPress: () => openLink(context, ref, info.url),
+        ),
+    ];
+  }
+
+  List<Widget> _sections(
+    BuildContext context,
+    WidgetRef ref,
+    CourseInfo info,
+    StudentsCourse? group,
+  ) {
+    final colors = context.colors;
+    final pair = info.cfu.isNotEmpty && info.hours.isNotEmpty;
+    final sites = _otherSites(info, group);
     final facts = [
-      if (info.cfu.isNotEmpty) '${info.cfu} CFU',
-      if (info.hours.isNotEmpty) '${info.hours} ore',
-      if (info.ssd.isNotEmpty) info.ssd,
-      if (info.language.isNotEmpty) info.language,
+      if (!pair) ...[
+        if (info.cfu.isNotEmpty)
+          InfoEntry('Crediti', info.cfu, icon: AppIcons.award),
+        if (info.hours.isNotEmpty)
+          InfoEntry('Ore', info.hours, icon: AppIcons.time),
+        if (info.ssd.isNotEmpty)
+          InfoEntry('Settore', info.ssd, icon: AppIcons.badge),
+        if (info.period.isNotEmpty)
+          InfoEntry('Periodo', info.period, icon: AppIcons.calendar),
+      ],
+      if (info.assessment.isNotEmpty)
+        InfoEntry(
+          info.grading.isEmpty ? 'Verifica' : _capitalize(info.grading),
+          info.assessment,
+          icon: AppIcons.exam,
+        ),
+      if (info.language.isNotEmpty)
+        InfoEntry('Lingua', info.language, icon: AppIcons.language),
+      for (final degree in info.degreeCourses) _degree(degree),
+      InfoEntry(
+        'Anno accademico',
+        info.academicYear.isEmpty ? academicYearLabel(year) : info.academicYear,
+        icon: AppIcons.calendar,
+      ),
     ];
     return [
-      AppCard(
-        tint: colors.peach,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      for (final edition in info.editions)
+        _Edition(edition: edition, single: info.editions.length == 1),
+      if (info.objectives.isNotEmpty || info.outcomes.isNotEmpty)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppText(
-              info.academicYear.isEmpty
-                  ? 'A.A. ${academicYearLabel(year)}'
-                  : 'A.A. ${info.academicYear}',
-              variant: AppTextVariant.caption,
-              color: colors.peach.foreground,
-            ),
-            if (facts.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              AppText(
-                facts.join(' · '),
-                variant: AppTextVariant.bodyStrong,
-                color: colors.peach.foreground,
-              ),
-            ],
-            for (final line in [
-              if (info.period.isNotEmpty) info.period,
-              [
-                info.assessment,
-                info.grading,
-              ].where((s) => s.isNotEmpty).join(' · '),
-            ])
-              if (line.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.xs),
-                AppText(line, color: colors.peach.foreground),
+            const SectionHeader('Obiettivi'),
+            ExpandableGroup(
+              children: [
+                for (final (title, paragraphs) in [
+                  ('Obiettivi del corso', info.objectives),
+                  ('Risultati di apprendimento attesi', info.outcomes),
+                ])
+                  if (paragraphs.isNotEmpty)
+                    ExpandableSection(
+                      title: title,
+                      child: _Paragraphs(paragraphs),
+                    ),
               ],
+            ),
           ],
         ),
-      ),
-      if (info.objectives.isNotEmpty)
-        _TextCard(title: 'Obiettivi del corso', paragraphs: info.objectives),
-      if (info.outcomes.isNotEmpty)
-        _TextCard(
-          title: 'Risultati di apprendimento attesi',
-          paragraphs: info.outcomes,
-        ),
-      for (final edition in info.editions)
-        _EditionCard(edition: edition, single: info.editions.length == 1),
       if (info.teachers.isNotEmpty)
         AppTileGroup(
           label: info.teachers.length == 1 ? 'Docente' : 'Docenti',
           children: [
-            for (final t in info.teachers)
+            for (final t in info.teachers) ...[
               AppTile(
                 leading: AppIcon(AppIcons.teacher, color: colors.primaryText),
                 title: t.name,
@@ -207,84 +292,74 @@ class _CourseInfoBody extends ConsumerWidget {
                     : 'Ricevimento: ${t.officeHours.join(' · ')}',
                 showChevron: false,
               ),
+              if (t.website.isNotEmpty)
+                AppTile(
+                  leading: AppIcon(AppIcons.website, color: colors.primaryText),
+                  title: info.teachers.length == 1
+                      ? 'Sito del docente'
+                      : 'Sito di ${t.name}',
+                  subtitle: Uri.tryParse(t.website)?.host ?? t.website,
+                  trailing: const AppIcon(AppIcons.link, size: 18),
+                  onPress: () => openLink(context, ref, t.website),
+                ),
+            ],
           ],
         ),
-      if (info.degreeCourses.isNotEmpty)
-        _TextCard(
-          title: 'Corsi di laurea che lo usano',
-          paragraphs: info.degreeCourses,
-          muted: true,
+      if (sites.isNotEmpty)
+        AppTileGroup(
+          label: 'Altri siti del corso',
+          children: [
+            for (final site in sites)
+              AppTile(
+                leading: AppIcon(
+                  AppIcons.teachingSite,
+                  color: colors.primaryText,
+                ),
+                title: site.label,
+                subtitle: site.note,
+                trailing: const AppIcon(AppIcons.link, size: 18),
+                onPress: () => openLink(context, ref, site.url),
+              ),
+          ],
         ),
+      InfoTileGroup(label: 'Dettagli', entries: facts),
     ];
   }
 
-  /// Where to go from here: the course's sites, its Telegram group, its
-  /// page on the university site.
-  List<_Link> _links(CourseInfo? info, StudentsCourse? group) {
-    final sites = info?.teachingSites ?? const <CourseLink>[];
-    final ariel = group?.arielLinks ?? const <CourseLink>[];
-    final teachers = info?.teachers ?? const <CourseTeacher>[];
-    return [
-      for (final site in sites)
-        _Link(
-          icon: AppIcons.teachingSite,
-          title: _isMyAriel(site.url) ? 'MyAriel' : 'Sito del corso',
-          subtitle: withAccents(site.label),
+  /// "Informatica (Classe LM-18)-immatricolati nell'a.a. 2025/26": the
+  /// degree course, and who it is for below.
+  static InfoEntry _degree(String text) {
+    final cut = text.indexOf('-immatricolati');
+    return InfoEntry(
+      cut < 0 ? 'Corso di laurea' : 'I${text.substring(cut + 2)}',
+      cut < 0 ? text : text.substring(0, cut),
+      icon: AppIcons.career,
+    );
+  }
+
+  /// The sites after the first, which is an action. Without any, the older
+  /// ones the students know.
+  static List<({String label, String note, String url})> _otherSites(
+    CourseInfo info,
+    StudentsCourse? group,
+  ) => [
+    for (final site in info.teachingSites.skip(1))
+      (
+        label: _isMyAriel(site.url) ? 'MyAriel' : 'Sito del corso',
+        note: withAccents(site.label),
+        url: site.url,
+      ),
+    if (info.teachingSites.isEmpty)
+      for (final site in group?.arielLinks ?? const <CourseLink>[])
+        (
+          label: 'Ariel',
+          note: '${Uri.parse(site.url).host} · da StudentiUniMi',
           url: site.url,
         ),
-      // Older sites, from the students: only when the university lists none.
-      if (sites.isEmpty)
-        for (final site in ariel)
-          _Link(
-            icon: AppIcons.teachingSite,
-            title: 'Ariel',
-            subtitle: '${Uri.parse(site.url).host} · da StudentiUniMi',
-            url: site.url,
-          ),
-      if (group != null && group.telegramUrl.isNotEmpty)
-        _Link(
-          icon: AppIcons.telegram,
-          title: 'Gruppo Telegram',
-          subtitle: group.groupTitle.isEmpty
-              ? 'Network StudentiUniMi'
-              : group.groupTitle,
-          url: group.telegramUrl,
-        ),
-      for (final t in teachers)
-        if (t.website.isNotEmpty)
-          _Link(
-            icon: AppIcons.website,
-            title: 'Sito di ${t.name}',
-            subtitle: Uri.tryParse(t.website)?.host ?? t.website,
-            url: t.website,
-          ),
-      if (info != null)
-        _Link(
-          icon: AppIcons.website,
-          title: 'Pagina su unimi.it',
-          subtitle:
-              'A.A. ${info.academicYear.isEmpty ? academicYearLabel(year) : info.academicYear}',
-          url: info.url,
-        ),
-    ];
-  }
+  ];
 
   static bool _isMyAriel(String url) =>
       Uri.tryParse(url)?.host == 'myariel.unimi.it';
-}
-
-class _Link {
-  const _Link({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.url,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String url;
 }
 
 /// Says that the catalog of [year] doesn't have the course, and offers the
@@ -294,11 +369,13 @@ class _NotFound extends ConsumerWidget {
     required this.course,
     required this.year,
     required this.onYear,
+    this.group,
   });
 
   final CourseRef course;
   final int year;
   final ValueChanged<int> onYear;
+  final StudentsCourse? group;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -310,18 +387,23 @@ class _NotFound extends ConsumerWidget {
     final sessions = exam?.upcoming() ?? const <ExamSession>[];
     final teacher = ref.watch(courseTeacherPageProvider(course, year)).value;
     final renamed = ref.watch(renamedCourseProvider(course, year)).value;
+    final telegram = group?.telegramUrl ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        EmptyState(
+        StateMessage(
           title: nowhere
               ? 'Corso non trovato'
-              : 'Non presente nel ${academicYearLabel(year)}',
+              : 'Non c’è nel ${academicYearLabel(year)}',
           message: nowhere
               ? 'In nessun anno del catalogo di unimi.it c’è un '
                     'insegnamento che corrisponda con certezza a questo corso.'
               : 'Nel catalogo di questo anno non c’è un insegnamento che '
                     'corrisponda con certezza a questo corso.',
+          actionLabel: found == null
+              ? null
+              : 'Apri il ${academicYearLabel(found)}',
+          onAction: found == null ? null : () => onYear(found),
         ),
         if (latest.isLoading) ...[
           const SizedBox(height: AppSpacing.md),
@@ -338,24 +420,8 @@ class _NotFound extends ConsumerWidget {
             ],
           ),
         ],
-        if (found != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          AppTileGroup(
-            children: [
-              AppTile(
-                leading: AppIcon(
-                  AppIcons.courseInfo,
-                  color: context.colors.primaryText,
-                ),
-                title: 'Apri il ${academicYearLabel(found)}',
-                subtitle: 'L’anno più recente in cui c’è questo corso',
-                onPress: () => onYear(found),
-              ),
-            ],
-          ),
-        ],
         if (renamed != null) ...[
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           AppTileGroup(
             label: 'Potrebbe essere',
             children: [
@@ -380,7 +446,7 @@ class _NotFound extends ConsumerWidget {
           ),
         ],
         if (sessions.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           AppTileGroup(
             label: 'Prossimi appelli',
             children: [
@@ -397,21 +463,55 @@ class _NotFound extends ConsumerWidget {
             ],
           ),
         ],
-        if (teacher != null) ...[
-          const SizedBox(height: AppSpacing.lg),
+        if (teacher != null || telegram.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xl),
           AppTileGroup(
-            label: 'Docente',
+            label: 'Contatti',
             children: [
-              AppTile(
-                leading: AppIcon(
-                  AppIcons.teacher,
-                  color: context.colors.primaryText,
+              if (teacher != null)
+                AppTile(
+                  leading: AppIcon(
+                    AppIcons.teacher,
+                    color: context.colors.primaryText,
+                  ),
+                  title: teacher.name,
+                  subtitle: 'Contatti e corsi su unimi.it',
+                  trailing: const AppIcon(AppIcons.link, size: 18),
+                  onPress: () => openLink(context, ref, teacher.url),
                 ),
-                title: teacher.name,
-                subtitle: 'Contatti e corsi su unimi.it',
-                trailing: const AppIcon(AppIcons.link, size: 18),
-                onPress: () => openLink(context, ref, teacher.url),
-              ),
+              if (telegram.isNotEmpty)
+                AppTile(
+                  leading: AppIcon(
+                    AppIcons.telegram,
+                    color: context.colors.primaryText,
+                  ),
+                  title: 'Gruppo Telegram',
+                  subtitle: group!.groupTitle.isEmpty
+                      ? 'Network StudentiUniMi'
+                      : group!.groupTitle,
+                  trailing: const AppIcon(AppIcons.link, size: 18),
+                  onPress: () => openLink(context, ref, telegram),
+                ),
+            ],
+          ),
+        ],
+        // Sites the students know: the university has no page here.
+        if (group?.arielLinks case final sites? when sites.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xl),
+          AppTileGroup(
+            label: 'Siti del corso',
+            children: [
+              for (final site in sites)
+                AppTile(
+                  leading: AppIcon(
+                    AppIcons.teachingSite,
+                    color: context.colors.primaryText,
+                  ),
+                  title: 'Ariel',
+                  subtitle: '${Uri.parse(site.url).host} · da StudentiUniMi',
+                  trailing: const AppIcon(AppIcons.link, size: 18),
+                  onPress: () => openLink(context, ref, site.url),
+                ),
             ],
           ),
         ],
@@ -453,6 +553,8 @@ class _YearPicker extends StatelessWidget {
       height: AppSpacing.touchTarget,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        // To the edges of the page while scrolling.
+        clipBehavior: Clip.none,
         itemCount: years.length,
         separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
         itemBuilder: (context, i) {
@@ -490,42 +592,45 @@ class _YearPicker extends StatelessWidget {
   }
 }
 
-/// A card with a title and paragraphs.
-class _TextCard extends StatelessWidget {
-  const _TextCard({
-    required this.title,
-    required this.paragraphs,
-    this.muted = false,
-  });
+String _capitalize(String s) =>
+    s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 
-  final String title;
+/// Paragraphs as unimi.it writes them, where lists are lines starting with
+/// a star or a dash.
+class _Paragraphs extends StatelessWidget {
+  const _Paragraphs(this.paragraphs);
+
   final List<String> paragraphs;
-  final bool muted;
+
+  static final _bullet = RegExp(r'^[*•-]\s+');
 
   @override
-  Widget build(BuildContext context) => AppCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppText(title, variant: AppTextVariant.title),
-        for (final p in paragraphs) ...[
-          const SizedBox(height: AppSpacing.sm),
-          AppText(
-            p,
-            variant: muted ? AppTextVariant.bodySmall : AppTextVariant.body,
-            tone: muted ? AppTextTone.muted : null,
-          ),
-        ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final (i, p) in paragraphs.indexed) ...[
+        if (i > 0) const SizedBox(height: AppSpacing.sm),
+        if (_bullet.firstMatch(p) case final match?)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ExcludeSemantics(child: AppText('•')),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: AppText(p.substring(match.end))),
+            ],
+          )
+        else
+          AppText(p),
       ],
-    ),
+    ],
   );
 }
 
 /// An edition with its responsible teacher, period and the sections of its
 /// program, each closed at first. The program of a single edition starts
 /// open.
-class _EditionCard extends StatelessWidget {
-  const _EditionCard({required this.edition, required this.single});
+class _Edition extends StatelessWidget {
+  const _Edition({required this.edition, required this.single});
 
   final CourseEdition edition;
   final bool single;
@@ -537,54 +642,35 @@ class _EditionCard extends StatelessWidget {
         'Responsabile: ${edition.coordinator}',
       if (edition.period.isNotEmpty) edition.period,
     ];
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(single ? 'Programma e organizzazione' : edition.name),
+        if (details.isNotEmpty) ...[
+          AppText(
+            details.join(' · '),
+            variant: AppTextVariant.bodySmall,
+            tone: AppTextTone.muted,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (edition.sections.isEmpty)
+          const AppText(
+            'Il programma di questa edizione non è ancora pubblicato.',
+            tone: AppTextTone.muted,
+          )
+        else
+          ExpandableGroup(
             children: [
-              AppIcon(AppIcons.editions, color: context.colors.primaryText),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: AppText(
-                  single ? 'Programma e organizzazione' : edition.name,
-                  variant: AppTextVariant.title,
+              for (final (i, section) in edition.sections.indexed)
+                ExpandableSection(
+                  title: section.title,
+                  initiallyOpen: single && i == 0,
+                  child: _Paragraphs(section.paragraphs),
                 ),
-              ),
             ],
           ),
-          if (details.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xs),
-            AppText(
-              details.join(' · '),
-              variant: AppTextVariant.bodySmall,
-              tone: AppTextTone.muted,
-            ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          if (edition.sections.isEmpty)
-            const AppText(
-              'Il programma di questa edizione non è ancora pubblicato.',
-              variant: AppTextVariant.bodySmall,
-              tone: AppTextTone.muted,
-            ),
-          for (final (i, section) in edition.sections.indexed)
-            ExpandableSection(
-              title: section.title,
-              initiallyOpen: single && i == 0,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final p in section.paragraphs)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                      child: AppText(p),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

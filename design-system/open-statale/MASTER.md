@@ -16,16 +16,15 @@ yellow greeting with a hand-drawn person. Flat pastel surfaces, hairline borders
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| background / card | `#DDEBFF` / `#FFFFFF` | `#1D304D` / `#1F1C23` | Page, surfaces |
-| foreground / mutedForeground | `#1F4B8C` / `#6A6A6A` | `#AFCEFF` / `#A9A3B3` | Text, secondary text |
+| background / card | `#FFFFFF` / `#FFFFFF` | `#151317` / `#1F1C23` | Page, surfaces |
+| foreground / mutedForeground | `#222222` / `#6A6A6A` | `#F3F0F7` / `#A9A3B3` | Text, secondary text |
 | border / muted | `#EBEBEB` / `#F4F2F7` | `#332F3A` / `#2A2630` | Hairlines, skeletons |
 | primary / onPrimary | `#6D3FD1` / `#FFFFFF` | `#B79BFA` / `#1D1033` | Buttons, selection, progress, charts |
 | primaryText | `#6D3FD1` | `#B79BFA` | Violet text and small icons |
 | primarySoft / onPrimarySoft | `#ECE4FF` / `#5529B3` | `#35284F` / `#D9C9FF` | Secondary buttons, progress track |
-| feature / onFeature / onFeatureMuted | `#6D3FD1` / `#FFFFFF` / `#E9E0FF` | `#5B34B5` / `#FFFFFF` / `#E0D4FF` | The solid violet student card |
 | hero | `#FFD95E` | `#E9C351` | Illustrated bands: Home, login, splash |
 | mintStrong | `#4DBD9C` | `#62C9A9` | The full mint, for marks in charts |
-| artMint / artPeach / artLilac | `#BFE3DA` / `#FFD2C2` / `#E9E0FF` | `#9CC8BD` / `#E8B5A3` / `#C3B2EA` | Behind the drawings; mint also the Career band |
+| artMint / artPeach / artLilac / artSky | `#BFE3DA` / `#FFD2C2` / `#E9E0FF` / `#CFE3FF` | `#9CC8BD` / `#E8B5A3` / `#C3B2EA` / `#A9C6EC` | Behind the drawings; the bands of Career, Lessons, Profile and Libraries |
 | ink | `#222222` | `#222222` | Text on `hero` and on the art surfaces |
 | violet (tint) | `#ECE4FF` / `#5529B3` | `#35284F` / `#D9C9FF` | Default, grades |
 | mint (tint) | `#D6EFE8` / `#1C5A4B` | `#1E3B34` / `#A6DDCE` | Done, open |
@@ -48,7 +47,7 @@ Figtree (400–800), bundled in `assets/fonts/` (OFL).
 | metric / metricLarge | 800 | 34 / 1.05, 68 / 1.0, numbers |
 | subtitle | 600 | 17 / 1.35 |
 | bodyLarge / bodyStrong | 400 / 600 | 16 |
-| bodySmall | 400 | 14 / 1.4 |
+| bodySmall | 400 | 14 / 1.4, second line of every row |
 | label / caption | 600 / 500 | 13 |
 
 ## Surfaces
@@ -58,17 +57,35 @@ Figtree (400–800), bundled in `assets/fonts/` (OFL).
 - **`AppCard.solid`**: one per page, for its most important thing.
 - **`IllustratedHero`**: the yellow band, about half of the screen, with a panel (28px top corners) below it. It
   grows with the text, and shrinks to the title when the keyboard is open.
+- **`BandPage`**: the frame of every page with a band. It scrolls as one until the tabs stop under the
+  status bar. Where there is the way back (Profile and inner pages) only its bar stays: when the
+  panel gets there it takes the bar in, and the page's title replaces the name in it. However short, the content always lets the
+  panel reach the top. Through `SectionedPage` (tabs;
+  `low` bands on Lessons, Libraries and Profile) and `BandDetailPage` (a page about one thing: way back, line
+  of context, title). `BandHeader` is only the bar, for documents.
+- **`FactPair`**: the two facts a page is opened for, in 34, or 21 on two lines when long.
+- **`QuickActions`**: up to three actions with an icon, instead of a pile of buttons.
+- **`TicketCard`**: ticket or receipt with a line to tear, `TicketRow` and `TicketTotal`; padding 24, rows 8 apart.
+- **`ExpandableGroup`**: `ExpandableSection`s in one card with hairlines.
+- Two boxes next to each other never have the same colour.
 - **`ValueTile`** (56px) opens a row with a grade or an icon; **`AppDuotoneTile`** with the icon of a subject.
-- Radii: 14 tiles and buttons, 20 cards, 28 panels. Page padding 24.
+- Radii: 14 tiles and buttons, 20 cards, 28 panels. Page padding 24,
+  24 between sections, 12 below a section title, 32 at the bottom. Rows: 12 above and below, 16 at the sides, 12
+  after the icon.
 
 ## Drawings (`AppIllustration`)
 
-Eight drawings from Open Doodles (CC0), recoloured in violet `#A987F7`, in `assets/illustrations/`. Only on Home,
-the Career band, login, splash and in empty and error states. They follow the situation, never the course: an exam is `meditating`
+Eight drawings from Open Doodles (CC0), recoloured in violet `#A987F7`, in `assets/illustrations/`. Only on the
+bands, login, splash, the paid fees and in empty and error states. They follow the situation, never the course: an exam is `meditating`
 when far, `reading` within two weeks, `running` in the last two days (`examDrawing`).
 
 The app icon is the face and book of `reading` on the light `hero` yellow, drawn by `tool/generate_icons.sh` from the
 same file.
+
+## Logo (`AppLogo`)
+
+The name in Figtree 800: "open" violet, "Statale" in the text colour. `AppLogo.single` is all in one colour, where
+violet can't be used. The app isn't official: never the university's logo or crest.
 
 ## Icons (`AppIcons`, `SubjectIcons`)
 
@@ -94,8 +111,16 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
   numbers on a violet tint); the grades as blocks (yellow with honours, the latest in `mintStrong` or full yellow, like its box, bars over 10
   for a grade) with the last exam below, on mint or on sun with honours; the exams still to take as cards with drawings.
 - **Charts**: one `primary` series on hairline gridlines, grey for context; text never takes the series colour.
-- **Profile**: solid violet student card, then grouped tiles and logout.
-- **Login**: the band with greeting and unimia wordmark, the form on the panel. Dark status bar icons.
+- **Lessons**: a peach band with how the day stands, then Giorno (hours at the side, the room in large, the free
+  time between two lessons), Settimana and Corsi. A lesson and a course open as `BandDetailPage`.
+- **Libraries**: a sky band with the next seat, then Panoramica (the next booking as a violet ticket, the QR
+  access pass, Minerva and BiblioHELP), Sale and Prenotazioni. The QR code is black on white in dark too.
+- **Profile**: a lilac band with the name, then Panoramica (student number to copy, fees, mailbox, card, logout),
+  Dati, Tasse (the receipt of what is due) and Servizi. `/personal-data`, `/fees` and `/services` open it there.
+- **Splash**: the native screen is the yellow with the drawing of the icon; in the app the drawing grows and the
+  logo comes in, then the page slides up. It stays a second even when the
+  check is instant, or nobody would see it; the spinner shows only after that.
+- **Login**: the band with greeting and logo, the form on the panel. Dark status bar icons.
 
 ## Architecture and anti-patterns
 
@@ -111,4 +136,4 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
 - [ ] Safe areas and status bar icon colour right on yellow and plain screens
 - [ ] Loading = skeleton, error = retry, empty = friendly message
 - [ ] Reduced motion respected
-- [ ] 320 points wide and text scale 1.6 without overflow
+- [ ] 320 points wide and text scale 1.6 without overflow (`context.largeText` stacks what is side by side)

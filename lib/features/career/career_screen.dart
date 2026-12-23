@@ -52,8 +52,7 @@ class _CareerScreenState extends ConsumerState<CareerScreen> {
   Widget build(BuildContext context) => StudentDataView(
     loading: (_) => const _CareerSkeleton(),
     builder: (context, data) => SectionedPage(
-      band: CareerBand(data: data, inset: MediaQuery.paddingOf(context).top),
-      bandColor: context.colors.artMint,
+      band: careerBand(context, data),
       tabs: [
         for (final s in CareerSection.values)
           SectionTab(label: s.label, icon: s.icon),

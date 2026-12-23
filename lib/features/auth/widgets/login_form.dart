@@ -44,7 +44,7 @@ class _LoginFormState extends State<LoginForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const AppText.title('Accedi a unimia'),
+            const AppText.title('Accedi a openStatale'),
             const SizedBox(height: AppSpacing.xl),
             AppTextField(
               controller: _email,

@@ -4,8 +4,7 @@ import 'package:open_statale/controllers/library_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_flows.dart';
 import 'package:open_statale/features/library/library_format.dart';
-import 'package:open_statale/features/library/library_screen.dart';
-import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/library/widgets/access_pass_card.dart';
 import 'package:open_statale/models/library.dart';
 import 'package:open_statale/services/link_opener.dart';
 
@@ -27,36 +26,23 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
     final room = ModalRoute.of(context)!.settings.arguments! as LibraryRoom;
     final pass = ref.watch(libraryCatalogProvider).value?.accessPass;
 
+    final sections = [
+      _Notice(room: room),
+      if (room.access == RoomAccess.free && pass != null)
+        AccessPassCard(pass: pass),
+      if (room.canBook) _booking(room),
+    ];
     return AppScaffold(
-      header: const AppDetailHeader(title: 'Sala'),
-      body: ListView(
-        padding: listPagePadding,
+      body: BandDetailPage(
+        color: context.colors.artSky,
+        context: [
+          if (room.libraryName.isNotEmpty) room.libraryName,
+          if (room.seats > 0) '${room.seats} posti',
+        ].join(' · '),
+        title: room.name,
         children: [
-          Appear(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText.caption(
-                  [
-                    if (room.libraryName.isNotEmpty) room.libraryName,
-                    if (room.seats > 0) '${room.seats} posti',
-                  ].join(' · '),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                AppText.headline(room.name),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Appear(index: 1, child: _Notice(room: room)),
-          if (room.access == RoomAccess.free && pass != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Appear(index: 2, child: AccessPassCard(pass: pass)),
-          ],
-          if (room.canBook) ...[
-            const SizedBox(height: AppSpacing.xl),
-            Appear(index: 2, child: _booking(room)),
-          ],
+          for (final (i, section) in sections.indexed)
+            Appear(index: i, child: section),
         ],
       ),
     );
@@ -76,7 +62,6 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionHeader('Durata'),
-        const SizedBox(height: AppSpacing.sm),
         _Choices(
           options: room.durations,
           selected: duration,
@@ -85,7 +70,6 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
         ),
         const SizedBox(height: AppSpacing.xl),
         const SectionHeader('Giorno'),
-        const SizedBox(height: AppSpacing.sm),
         AsyncValueView(
           value: days,
           loading: (_) => const AppSkeleton(height: 40, radius: AppRadii.md),
@@ -110,7 +94,6 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
                 ),
                 const SizedBox(height: AppSpacing.xl),
                 SectionHeader(formatLongDay(day)),
-                const SizedBox(height: AppSpacing.sm),
                 _Slots(room: room, day: day, duration: duration),
               ],
             );
@@ -129,70 +112,39 @@ class _Notice extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colors;
-    final (tint, icon) = switch (room.access) {
-      RoomAccess.free => (colors.mint, AppIcons.freeAccess),
-      RoomAccess.closed => (colors.sun, AppIcons.closed),
-      RoomAccess.booking => (null, AppIcons.seat),
-    };
-    return AppCard(
+    final (icon, tint) = accessLook(context, room.access);
+    return LibraryCard(
       tint: tint,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              AppIcon.tinted(icon, tint: tint ?? colors.violet),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: AppText(
-                  accessLabel(room),
-                  variant: AppTextVariant.title,
-                  color: tint?.foreground,
-                ),
+      icon: icon,
+      title: accessLabel(room),
+      children: [
+        if (room.description.isNotEmpty) AppText(room.description),
+        for (final link in room.links)
+          // A row rather than a button: library names are long and must
+          // wrap instead of overflowing.
+          AppPressable(
+            semanticLabel: link.label,
+            onPress: () => ref.read(linkOpenerProvider).open(link.url),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppSpacing.touchTarget,
               ),
-            ],
-          ),
-          if (room.description.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            AppText(room.description),
-          ],
-          for (final link in room.links)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              // A row rather than a button: library names are long and
-              // must wrap instead of overflowing.
-              child: AppPressable(
-                semanticLabel: link.label,
-                onPress: () => ref.read(linkOpenerProvider).open(link.url),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: AppIcon(
-                          AppIcons.link,
-                          size: 18,
-                          color: context.colors.primaryText,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: AppText(
-                          link.label,
-                          variant: AppTextVariant.label,
-                          tone: AppTextTone.primary,
-                        ),
-                      ),
-                    ],
+              child: Row(
+                children: [
+                  AppIcon(AppIcons.link, size: 18, color: tint.foreground),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: AppText(
+                      link.label,
+                      variant: AppTextVariant.label,
+                      color: tint.foreground,
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -222,34 +174,26 @@ class _Slots extends ConsumerWidget {
             tone: AppTextTone.muted,
           );
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        return AppTileGroup(
           children: [
             for (final slot in free)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: AppCard(
-                  onPress: () => bookSlot(context, ref, slot),
-                  semanticLabel:
-                      'Prenota ${formatTimeRange(slot.start, slot.end)}',
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: AppText(
-                          formatTimeRange(slot.start, slot.end),
-                          variant: AppTextVariant.bodyStrong,
-                        ),
-                      ),
-                      AppText(
-                        slot.available == 1
-                            ? '1 posto libero'
-                            : '${slot.available} posti liberi',
-                        variant: AppTextVariant.bodySmall,
-                        tone: AppTextTone.muted,
-                      ),
-                    ],
-                  ),
+              AppTile(
+                title: formatTimeRange(slot.start, slot.end),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppText(
+                      slot.available == 1
+                          ? '1 posto libero'
+                          : '${slot.available} posti liberi',
+                      variant: AppTextVariant.bodySmall,
+                      tone: AppTextTone.muted,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    const AppIcon(AppIcons.chevronRight, size: 18),
+                  ],
                 ),
+                onPress: () => bookSlot(context, ref, slot),
               ),
           ],
         );

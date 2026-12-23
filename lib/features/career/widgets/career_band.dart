@@ -6,29 +6,18 @@ import 'package:open_statale/models/student_data.dart';
 
 /// The mint band of the Career tab, as tall as the one of Home: how far the
 /// degree is, in a few words and in credits.
-class CareerBand extends StatelessWidget {
-  const CareerBand({super.key, required this.data, this.inset = 0});
-
-  final StudentData data;
-
-  /// See [IllustratedHero.inset].
-  final double inset;
-
-  @override
-  Widget build(BuildContext context) {
-    final earned = data.career.totalCfu;
-    final planned = plannedCfu(data.curriculum);
-    return IllustratedHero(
-      color: context.colors.artMint,
-      overline: 'Carriera',
-      title: careerTitle(earned: earned, planned: planned),
-      message: careerMessage(earned: earned, planned: planned),
-      drawing: AppDrawing.meditating,
-      inset: inset,
-      drawingWidth: 0.66,
-      // The arms are open: the text stays above the drawing.
-      clearWidth: 1,
-      clearHeight: 0,
-    );
-  }
+IllustratedHero careerBand(BuildContext context, StudentData data) {
+  final earned = data.career.totalCfu;
+  final planned = plannedCfu(data.curriculum);
+  return IllustratedHero(
+    color: context.colors.artMint,
+    overline: 'Carriera',
+    title: careerTitle(earned: earned, planned: planned),
+    message: careerMessage(earned: earned, planned: planned),
+    drawing: AppDrawing.meditating,
+    drawingWidth: 0.66,
+    // The arms are open: the text stays above the drawing.
+    clearWidth: 1,
+    clearHeight: 0,
+  );
 }

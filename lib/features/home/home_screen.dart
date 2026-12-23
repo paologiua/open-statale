@@ -76,7 +76,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final now = widget.now ?? DateTime.now();
     final name = firstName(data.profile.name);
     return SectionedPage(
-      bandColor: context.colors.hero,
       band: IllustratedHero(
         title: name.isEmpty ? 'Ciao!' : 'Ciao,\n$name!',
         message: homeMessage(
@@ -85,8 +84,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           now: now,
         ),
         drawing: AppDrawing.sittingReading,
-        action: const _ProfileButton(),
-        inset: MediaQuery.paddingOf(context).top,
+        action: HeroButton(
+          icon: AppIcons.profile,
+          semanticLabel: 'Profilo',
+          onPress: () => Navigator.of(context).pushNamed('/profile'),
+        ),
       ),
       tabs: [
         for (final s in HomeSection.values)
@@ -158,26 +160,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ],
     );
   }
-}
-
-class _ProfileButton extends StatelessWidget {
-  const _ProfileButton();
-
-  @override
-  Widget build(BuildContext context) => AppPressable(
-    semanticLabel: 'Profilo',
-    onPress: () => Navigator.of(context).pushNamed('/profile'),
-    child: Container(
-      width: 46,
-      height: 46,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFFFFF),
-        shape: BoxShape.circle,
-      ),
-      child: AppIcon(AppIcons.profile, color: context.colors.ink),
-    ),
-  );
 }
 
 class _HomeSkeleton extends StatelessWidget {

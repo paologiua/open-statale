@@ -1,16 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/features/shared/open_link.dart';
 import 'package:open_statale/models/unimi_web_page.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
 /// The university's services the app has no screen for, the same unimia
 /// links to: the ones to log in to open in the web view, the information
-/// pages outside the app. Opened from the profile.
-class ServicesScreen extends ConsumerWidget {
-  const ServicesScreen({super.key});
+/// pages outside the app. A section of the profile.
+class ServicesSection extends ConsumerWidget {
+  const ServicesSection({super.key});
 
   static const erasmusUrl = 'https://www.unimi.it/it/node/274';
   static const alliance4euUrl = 'https://www.unimi.it/it/node/44868';
@@ -30,7 +29,7 @@ class ServicesScreen extends ConsumerWidget {
       UnimiWebPage? page,
       String? url,
     }) => AppTile(
-      leading: AppIcon.tinted(icon, tint: tint, size: 18, boxSize: 34),
+      leading: AppIcon.tinted(icon, tint: tint),
       title: title,
       subtitle: subtitle,
       trailing: url == null
@@ -58,7 +57,7 @@ class ServicesScreen extends ConsumerWidget {
           ),
           tile(
             AppIcons.certificate,
-            colors.violet,
+            colors.sun,
             'Certificati',
             'Con marca da bollo',
             page: UnimiWebPage.certificates,
@@ -70,28 +69,28 @@ class ServicesScreen extends ConsumerWidget {
         children: [
           tile(
             AppIcons.grants,
-            colors.sun,
+            colors.mint,
             'Borse, alloggi e mense',
             'Sportello del diritto allo studio',
             page: UnimiWebPage.grants,
           ),
           tile(
             AppIcons.time,
-            colors.sun,
+            colors.peach,
             'Iscrizione part-time',
             'Domanda online',
             page: UnimiWebPage.partTime,
           ),
           tile(
             AppIcons.healthCare,
-            colors.sun,
+            colors.sky,
             'Assistenza sanitaria',
             'Per chi risiede fuori dalla Lombardia',
             page: UnimiWebPage.healthCare,
           ),
           tile(
             AppIcons.studentJobs,
-            colors.sun,
+            colors.violet,
             'Collaborazioni studentesche',
             'Iscrizione ai bandi',
             page: UnimiWebPage.studentJobs,
@@ -103,14 +102,14 @@ class ServicesScreen extends ConsumerWidget {
         children: [
           tile(
             AppIcons.abroad,
-            colors.peach,
+            colors.sun,
             'Domanda Erasmus+',
             'Candidatura al bando',
             page: UnimiWebPage.erasmus,
           ),
           tile(
             AppIcons.courseInfo,
-            colors.peach,
+            colors.mint,
             'Informazioni su Erasmus+',
             'Bando e requisiti',
             url: erasmusUrl,
@@ -129,21 +128,21 @@ class ServicesScreen extends ConsumerWidget {
         children: [
           tile(
             AppIcons.jobs,
-            colors.mint,
+            colors.sky,
             'Sportello lavoro',
             'Orientamento e consulenza',
             url: jobDeskUrl,
           ),
           tile(
             AppIcons.companies,
-            colors.mint,
+            colors.violet,
             'Incontri con le aziende',
             'Eventi e presentazioni',
             url: companiesUrl,
           ),
           tile(
             AppIcons.abroad,
-            colors.mint,
+            colors.sun,
             'Stage e lavoro all\'estero',
             'Opportunità fuori dall\'Italia',
             url: workAbroadUrl,
@@ -152,14 +151,14 @@ class ServicesScreen extends ConsumerWidget {
       ),
     ];
 
-    return AppScaffold(
-      header: const AppDetailHeader(title: 'Servizi'),
-      body: ListView.separated(
-        padding: listPagePadding,
-        itemCount: groups.length,
-        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.xl),
-        itemBuilder: (_, i) => Appear(index: i, child: groups[i]),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, group) in groups.indexed) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.xl),
+          Appear(index: i, child: group),
+        ],
+      ],
     );
   }
 }

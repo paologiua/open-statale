@@ -3,36 +3,31 @@ import 'package:open_statale/features/course_info/course_info_screen.dart';
 import 'package:open_statale/features/exam_sessions/exam_sessions_screen.dart';
 import 'package:open_statale/features/exam_sessions/receipt_screen.dart';
 import 'package:open_statale/features/exam_sessions/registrations_screen.dart';
-import 'package:open_statale/features/fees/fees_screen.dart';
 import 'package:open_statale/features/library/library_pdf_screen.dart';
 import 'package:open_statale/features/library/library_reservation_screen.dart';
-import 'package:open_statale/features/library/library_reservations_screen.dart';
 import 'package:open_statale/features/library/library_room_screen.dart';
 import 'package:open_statale/features/notices/notice_detail_screen.dart';
-import 'package:open_statale/features/profile/personal_data_screen.dart';
 import 'package:open_statale/features/profile/profile_screen.dart';
-import 'package:open_statale/features/services/services_screen.dart';
 import 'package:open_statale/features/shell/main_shell.dart';
 import 'package:open_statale/features/splash/splash_screen.dart';
 import 'package:open_statale/features/timetable/lesson_screen.dart';
-import 'package:open_statale/features/timetable/timetable_courses_screen.dart';
 
 final Map<String, WidgetBuilder> routes = {
   '/splash': (context) => const SplashScreen(),
   '/main': (context) => const MainShell(),
   '/profile': (context) => const ProfileScreen(),
-  '/personal-data': (context) => const PersonalDataScreen(),
-  '/services': (context) => const ServicesScreen(),
-  '/fees': (context) => const FeesScreen(),
+  '/personal-data': (context) =>
+      const ProfileScreen(initial: ProfileSection.data),
+  '/services': (context) =>
+      const ProfileScreen(initial: ProfileSection.services),
+  '/fees': (context) => const ProfileScreen(initial: ProfileSection.fees),
   '/notice': (context) => const NoticeDetailScreen(),
   '/exam-sessions': (context) => const ExamSessionsScreen(),
   '/registrations': (context) => const RegistrationsScreen(),
   '/receipt': (context) => const ReceiptScreen(),
   '/library-room': (context) => const LibraryRoomScreen(),
-  '/library-reservations': (context) => const LibraryReservationsScreen(),
   '/library-reservation': (context) => const LibraryReservationScreen(),
   '/library-reservation-pdf': (context) => const LibraryPdfScreen(),
   '/lesson': (context) => const LessonScreen(),
-  '/timetable-courses': (context) => const TimetableCoursesScreen(),
   '/course-info': (context) => const CourseInfoScreen(),
 };

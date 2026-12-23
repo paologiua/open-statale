@@ -45,16 +45,34 @@ class PendingResultsCard extends StatelessWidget {
 
 /// Fees to pay, and by when if the office says it. Opens the fees.
 class FeesDueCard extends StatelessWidget {
-  const FeesDueCard({super.key, required this.fees});
+  const FeesDueCard({super.key, required this.fees, this.onPress});
 
   final Fees fees;
+
+  /// Defaults to opening the fees in the profile.
+  final VoidCallback? onPress;
 
   @override
   Widget build(BuildContext context) => _TodoCard(
     leading: ValueTile.icon(AppIcons.fees, tint: context.colors.sun),
     title: 'Tasse da pagare: ${formatEuro(fees.toPay)}',
     lines: [if (fees.nextDeadline.isNotEmpty) 'Scadenza ${fees.nextDeadline}'],
-    onPress: () => Navigator.of(context).pushNamed('/fees'),
+    onPress: onPress ?? () => Navigator.of(context).pushNamed('/fees'),
+  );
+}
+
+/// All the fees are paid. [onPress] opens the payments.
+class FeesPaidCard extends StatelessWidget {
+  const FeesPaidCard({super.key, required this.onPress});
+
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) => _TodoCard(
+    leading: ValueTile.icon(AppIcons.fees, tint: context.colors.mint),
+    title: 'Tasse in regola',
+    lines: const ['Vedi i pagamenti'],
+    onPress: onPress,
   );
 }
 

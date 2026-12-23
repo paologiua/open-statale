@@ -59,9 +59,9 @@ class LoginScreen extends ConsumerWidget {
             clearWidth: 0.1,
             clearHeight: 0.62,
             compact: keyboardOpen,
-            action: Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.md),
-              child: AppLogo(height: 24, color: colors.ink),
+            action: const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: AppLogo(height: 34),
             ),
             panel: Padding(
               padding: EdgeInsets.fromLTRB(

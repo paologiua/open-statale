@@ -30,13 +30,11 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.primaryText,
     required this.primarySoft,
     required this.onPrimarySoft,
-    required this.feature,
-    required this.onFeature,
-    required this.onFeatureMuted,
     required this.hero,
     required this.artMint,
     required this.artPeach,
     required this.artLilac,
+    required this.artSky,
     required this.ink,
     required this.muted,
     required this.mutedForeground,
@@ -75,11 +73,6 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color primarySoft;
   final Color onPrimarySoft;
 
-  /// Solid violet of the one feature card of a page, in both themes.
-  final Color feature;
-  final Color onFeature;
-  final Color onFeatureMuted;
-
   /// Yellow of the illustrated bands: Home, login, splash.
   final Color hero;
 
@@ -88,6 +81,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color artMint;
   final Color artPeach;
   final Color artLilac;
+  final Color artSky;
 
   /// Text and lines on [hero] and on the art surfaces.
   final Color ink;
@@ -122,13 +116,11 @@ class AppColors extends ThemeExtension<AppColors> {
     primaryText: Color(0xFF6D3FD1),
     primarySoft: Color(0xFFECE4FF),
     onPrimarySoft: Color(0xFF5529B3),
-    feature: Color(0xFF6D3FD1),
-    onFeature: Color(0xFFFFFFFF),
-    onFeatureMuted: Color(0xFFE9E0FF),
     hero: Color(0xFFFFD95E),
     artMint: Color(0xFFBFE3DA),
     artPeach: Color(0xFFFFD2C2),
     artLilac: Color(0xFFE9E0FF),
+    artSky: Color(0xFFCFE3FF),
     ink: Color(0xFF222222),
     muted: Color(0xFFF4F2F7),
     mutedForeground: Color(0xFF6A6A6A),
@@ -161,13 +153,11 @@ class AppColors extends ThemeExtension<AppColors> {
     primaryText: Color(0xFFB79BFA),
     primarySoft: Color(0xFF35284F),
     onPrimarySoft: Color(0xFFD9C9FF),
-    feature: Color(0xFF5B34B5),
-    onFeature: Color(0xFFFFFFFF),
-    onFeatureMuted: Color(0xFFE0D4FF),
     hero: Color(0xFFE9C351),
     artMint: Color(0xFF9CC8BD),
     artPeach: Color(0xFFE8B5A3),
     artLilac: Color(0xFFC3B2EA),
+    artSky: Color(0xFFA9C6EC),
     ink: Color(0xFF222222),
     muted: Color(0xFF2A2630),
     mutedForeground: Color(0xFFA9A3B3),
@@ -212,13 +202,11 @@ class AppColors extends ThemeExtension<AppColors> {
       primaryText: c(primaryText, other.primaryText),
       primarySoft: c(primarySoft, other.primarySoft),
       onPrimarySoft: c(onPrimarySoft, other.onPrimarySoft),
-      feature: c(feature, other.feature),
-      onFeature: c(onFeature, other.onFeature),
-      onFeatureMuted: c(onFeatureMuted, other.onFeatureMuted),
       hero: c(hero, other.hero),
       artMint: c(artMint, other.artMint),
       artPeach: c(artPeach, other.artPeach),
       artLilac: c(artLilac, other.artLilac),
+      artSky: c(artSky, other.artSky),
       ink: c(ink, other.ink),
       muted: c(muted, other.muted),
       mutedForeground: c(mutedForeground, other.mutedForeground),

@@ -5,7 +5,7 @@ import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_flows.dart';
 import 'package:open_statale/features/library/library_format.dart';
-import 'package:open_statale/features/shared/list_skeleton.dart';
+import 'package:open_statale/features/library/widgets/library_ticket.dart';
 import 'package:open_statale/models/library.dart';
 import 'package:open_statale/services/calendar_adder.dart';
 
@@ -26,82 +26,68 @@ class LibraryReservationScreen extends ConsumerWidget {
     // and the portal doesn't offer to cancel it.
     final passId = ref.watch(libraryCatalogProvider).value?.accessPass?.id;
     final isPass = passId != null && r.roomId == passId;
-    final facts = [
-      InfoEntry('Quando', formatLongDay(r.start), icon: AppIcons.calendar),
-      InfoEntry(
-        isPass ? 'Valido' : 'Orario',
-        formatTimeRange(r.start, r.end),
-        icon: AppIcons.time,
+    final colors = context.colors;
+    final sections = [
+      TicketCard(
+        tint: colors.violet,
+        top: _QrCode(
+          reservation: r,
+          loading: detail.isLoading,
+          failed: detail.hasError,
+          onRetry: () =>
+              ref.invalidate(libraryReservationDetailProvider(reservation)),
+        ),
+        bottom: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TicketTotal('Codice', r.code),
+            ReservationRows(r, isPass: isPass),
+          ],
+        ),
       ),
-      if (r.libraryName.isNotEmpty)
-        InfoEntry('Biblioteca', r.libraryName, icon: AppIcons.library),
-      if (r.seat.isNotEmpty) InfoEntry('Posto', r.seat, icon: AppIcons.seat),
-      InfoEntry('Codice', r.code, icon: AppIcons.badge),
+      AppTileGroup(
+        children: [
+          if (!over && !isPass)
+            AppTile(
+              leading: AppIcon.tinted(
+                AppIcons.addToCalendar,
+                tint: colors.mint,
+              ),
+              title: 'Aggiungi al calendario',
+              subtitle: 'Con orario e biblioteca',
+              onPress: () => _addToCalendar(ref, r),
+            ),
+          AppTile(
+            leading: AppIcon.tinted(AppIcons.pdf, tint: colors.peach),
+            title: 'PDF della prenotazione',
+            subtitle: 'Da salvare o stampare',
+            onPress: () =>
+                Navigator.of(context)
+                    .pushNamed('/library-reservation-pdf', arguments: r),
+          ),
+        ],
+      ),
+      if (!over && !isPass)
+        BusyButton(
+          label: 'Annulla prenotazione',
+          icon: AppIcons.cancel,
+          variant: AppButtonVariant.destructive,
+          onPress: () => _cancel(context, ref, r),
+        ),
     ];
 
     return AppScaffold(
-      header: AppDetailHeader(
-        title: isPass ? 'Pass di accesso' : 'Prenotazione',
-      ),
-      body: ListView(
-        padding: listPagePadding,
+      body: BandDetailPage(
+        color: colors.artSky,
+        context: isPass
+            ? 'Pass di accesso'
+            : r.libraryName.isEmpty
+            ? 'Prenotazione'
+            : r.libraryName,
+        title: r.roomName.isEmpty ? 'Prenotazione' : r.roomName,
         children: [
-          Appear(
-            child: AppText.headline(
-              r.roomName.isEmpty ? 'Prenotazione' : r.roomName,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Appear(
-            index: 1,
-            child: _QrCode(
-              reservation: r,
-              loading: detail.isLoading,
-              failed: detail.hasError,
-              onRetry: () =>
-                  ref.invalidate(libraryReservationDetailProvider(reservation)),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Appear(
-            index: 2,
-            child: InfoTileGroup(label: 'Dettagli', entries: facts),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Appear(
-            index: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppButton(
-                  label: 'PDF della prenotazione',
-                  icon: AppIcons.pdf,
-                  variant: AppButtonVariant.outline,
-                  onPress: () =>
-                      Navigator.of(context)
-                          .pushNamed('/library-reservation-pdf', arguments: r),
-                ),
-                if (!over && !isPass) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  AppButton(
-                    label: 'Aggiungi al calendario',
-                    icon: AppIcons.addToCalendar,
-                    variant: AppButtonVariant.outline,
-                    onPress: () => _addToCalendar(ref, r),
-                  ),
-                ],
-                if (!over && !isPass) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  BusyButton(
-                    label: 'Annulla prenotazione',
-                    icon: AppIcons.cancel,
-                    variant: AppButtonVariant.ghost,
-                    onPress: () => _cancel(context, ref, r),
-                  ),
-                ],
-              ],
-            ),
-          ),
+          for (final (i, section) in sections.indexed)
+            Appear(index: i, child: section),
         ],
       ),
     );
@@ -164,69 +150,69 @@ class _QrCode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final qr = reservation.qrCode;
-    return AppCard(
-      child: Column(
+    final inPdf = qr == null && !loading && !failed;
+    if (inPdf) {
+      // The portal sends the QR of a seat only when it is booked: for
+      // bookings made elsewhere it is in the PDF.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (qr != null)
-            // White behind the code, so scanners read it in dark mode too.
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFFFF),
-                borderRadius: BorderRadius.circular(AppRadii.md),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Image.memory(
-                  qr,
-                  width: 200,
-                  height: 200,
-                  filterQuality: FilterQuality.none,
-                  semanticLabel: 'QR code della prenotazione',
-                ),
-              ),
-            )
-          else if (loading)
-            const SizedBox(
-              width: 200,
-              height: 200,
-              child: Center(child: AppSpinner(semanticLabel: 'Carico il QR')),
-            )
-          else if (failed)
-            AppButton(
-              label: 'QR code non disponibile, riprova',
-              icon: AppIcons.refresh,
-              variant: AppButtonVariant.ghost,
-              size: AppButtonSize.sm,
-              onPress: onRetry,
-            ),
-          const SizedBox(height: AppSpacing.md),
-          AppText(reservation.code, variant: AppTextVariant.metric),
-          const SizedBox(height: AppSpacing.xs),
-          AppText(
-            qr != null || loading || failed
-                ? 'Mostra il QR code all\'ingresso della biblioteca.'
-                // The portal sends the QR of a seat only when it is booked:
-                // for bookings made elsewhere it is in the PDF.
-                : 'Il QR code di questa prenotazione è nel PDF: aprilo e '
-                      'mostralo all\'ingresso della biblioteca.',
-            variant: AppTextVariant.bodySmall,
-            tone: AppTextTone.muted,
-            textAlign: TextAlign.center,
+          const AppText(
+            'Il QR code di questa prenotazione è nel PDF: aprilo e '
+            'mostralo all\'ingresso della biblioteca.',
           ),
-          if (qr == null && !loading && !failed) ...[
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: 'Apri il PDF con il QR code',
-              icon: AppIcons.qrCode,
-              size: AppButtonSize.sm,
-              expand: false,
-              onPress: () => Navigator.of(
-                context,
-              ).pushNamed('/library-reservation-pdf', arguments: reservation),
-            ),
-          ],
+          const SizedBox(height: AppSpacing.lg),
+          AppButton(
+            label: 'Apri il PDF con il QR code',
+            icon: AppIcons.pdf,
+            onPress: () => Navigator.of(context)
+                .pushNamed('/library-reservation-pdf', arguments: reservation),
+          ),
         ],
-      ),
+      );
+    }
+    return Column(
+      children: [
+        // White behind the code, so scanners read it in dark mode too.
+        if (qr != null)
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFFFFF),
+              borderRadius: AppRadii.mdAll,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Image.memory(
+                qr,
+                width: 208,
+                height: 208,
+                filterQuality: FilterQuality.none,
+                semanticLabel: 'QR code della prenotazione',
+              ),
+            ),
+          )
+        else if (loading)
+          const SizedBox(
+            width: 232,
+            height: 232,
+            child: Center(child: AppSpinner(semanticLabel: 'Carico il QR')),
+          )
+        else
+          AppButton(
+            label: 'QR code non disponibile, riprova',
+            icon: AppIcons.refresh,
+            variant: AppButtonVariant.outline,
+            size: AppButtonSize.sm,
+            onPress: onRetry,
+          ),
+        const SizedBox(height: AppSpacing.md),
+        AppText(
+          'Mostra il QR code all\'ingresso della biblioteca.',
+          variant: AppTextVariant.bodySmall,
+          color: context.colors.violet.foreground,
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }

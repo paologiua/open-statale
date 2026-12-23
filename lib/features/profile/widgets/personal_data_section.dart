@@ -1,24 +1,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
-import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/models/profile_data.dart';
 import 'package:open_statale/models/student_data.dart';
 import 'package:open_statale/models/student_status.dart';
 
-class PersonalDataScreen extends StatelessWidget {
-  const PersonalDataScreen({super.key});
+/// The personal, contact and enrolment data of the student: a section of
+/// the profile.
+class PersonalDataSection extends StatelessWidget {
+  const PersonalDataSection({super.key, required this.student});
+
+  final StudentData student;
 
   @override
-  Widget build(BuildContext context) => AppScaffold(
-    header: const AppDetailHeader(title: 'Dati personali'),
-    body: StudentDataView(
-      loading: (_) => const _ListSkeleton(),
-      builder: (context, student) => _content(student),
-    ),
-  );
-
-  Widget _content(StudentData student) {
+  Widget build(BuildContext context) {
     final ProfileData data = student.profile;
     final StudentStatus status = student.status;
     final degree = degreeParts(data.degree);
@@ -38,6 +33,23 @@ class PersonalDataScreen extends StatelessWidget {
           ),
           InfoEntry('Residenza', data.residence, icon: AppIcons.place),
           InfoEntry('Domicilio', data.domicile, icon: AppIcons.place),
+        ],
+      ),
+      InfoTileGroup(
+        label: 'Contatti',
+        entries: [
+          InfoEntry('Email', data.email, icon: AppIcons.mail),
+          InfoEntry('Cellulare', data.mobilePhoneNumber, icon: AppIcons.phone),
+          InfoEntry(
+            'Telefono (residenza)',
+            data.residencePhoneNumber,
+            icon: AppIcons.phone,
+          ),
+          InfoEntry(
+            'Telefono (domicilio)',
+            data.domicilePhoneNumber,
+            icon: AppIcons.phone,
+          ),
         ],
       ),
       InfoTileGroup(
@@ -80,59 +92,16 @@ class PersonalDataScreen extends StatelessWidget {
           }, icon: AppIcons.badge),
         ],
       ),
-      InfoTileGroup(
-        label: 'Contatti',
-        entries: [
-          InfoEntry('Email', data.email, icon: AppIcons.mail),
-          InfoEntry('Cellulare', data.mobilePhoneNumber, icon: AppIcons.phone),
-          InfoEntry(
-            'Telefono (residenza)',
-            data.residencePhoneNumber,
-            icon: AppIcons.phone,
-          ),
-          InfoEntry(
-            'Telefono (domicilio)',
-            data.domicilePhoneNumber,
-            icon: AppIcons.phone,
-          ),
-        ],
-      ),
     ];
 
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page,
-        AppSpacing.md,
-        AppSpacing.page,
-        AppSpacing.xxl,
-      ),
-      itemCount: groups.length,
-      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.xl),
-      itemBuilder: (_, i) => Appear(index: i, child: groups[i]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, group) in groups.indexed) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.xl),
+          Appear(index: i, child: group),
+        ],
+      ],
     );
   }
-}
-
-class _ListSkeleton extends StatelessWidget {
-  const _ListSkeleton();
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    physics: const NeverScrollableScrollPhysics(),
-    padding: const EdgeInsets.fromLTRB(
-      AppSpacing.page,
-      AppSpacing.md,
-      AppSpacing.page,
-      0,
-    ),
-    children: const [
-      AppSkeleton(width: 100, height: 14),
-      SizedBox(height: AppSpacing.sm),
-      AppSkeleton(height: 260, radius: AppRadii.lg),
-      SizedBox(height: AppSpacing.xl),
-      AppSkeleton(width: 100, height: 14),
-      SizedBox(height: AppSpacing.sm),
-      AppSkeleton(height: 200, radius: AppRadii.lg),
-    ],
-  );
 }

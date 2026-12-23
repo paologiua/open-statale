@@ -38,6 +38,7 @@ abstract final class AppIcons {
   static const IconData notice = PhosphorIconsRegular.bell;
   static const IconData event = PhosphorIconsRegular.flask;
   static const IconData examSessions = PhosphorIconsRegular.notePencil;
+  static const IconData week = PhosphorIconsRegular.calendarDots;
   static const IconData time = PhosphorIconsRegular.clock;
   static const IconData badge = PhosphorIconsRegular.creditCard;
   static const IconData pdf = PhosphorIconsRegular.filePdf;
@@ -55,16 +56,14 @@ abstract final class AppIcons {
   static const IconData add = PhosphorIconsRegular.plusCircle;
   static const IconData added = PhosphorIconsFill.checkCircle;
   static const IconData remove = PhosphorIconsRegular.trash;
-  static const IconData settings = PhosphorIconsRegular.gearSix;
   static const IconData teacher = PhosphorIconsRegular.chalkboardTeacher;
-  static const IconData room = PhosphorIconsRegular.door;
   static const IconData online = PhosphorIconsRegular.broadcast;
   static const IconData note = PhosphorIconsRegular.note;
   static const IconData courseInfo = PhosphorIconsRegular.info;
   static const IconData teachingSite = PhosphorIconsRegular.bookOpenText;
   static const IconData telegram = PhosphorIconsRegular.telegramLogo;
   static const IconData website = PhosphorIconsRegular.globe;
-  static const IconData editions = PhosphorIconsRegular.stack;
+  static const IconData language = PhosphorIconsRegular.translate;
   static const IconData services = PhosphorIconsRegular.squaresFour;
   static const IconData assistance = PhosphorIconsRegular.headset;
   static const IconData selfCertification = PhosphorIconsRegular.fileText;
@@ -78,6 +77,7 @@ abstract final class AppIcons {
 
   // Actions and states
   static const IconData logout = PhosphorIconsRegular.signOut;
+  static const IconData copy = PhosphorIconsRegular.copy;
   static const IconData refresh = PhosphorIconsRegular.arrowClockwise;
   static const IconData error = PhosphorIconsRegular.warningCircle;
 

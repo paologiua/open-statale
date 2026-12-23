@@ -1,19 +1,28 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-/// The unimia wordmark in one [color], readable on the surface below it.
+/// The openStatale wordmark: "open" in violet and "Statale" in ink, for the
+/// light bands. [AppLogo.single] has one colour, for where the violet can't
+/// be used.
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, required this.color, this.height = 28});
+  const AppLogo({super.key, this.height = 28}) : color = null;
 
-  final Color color;
+  const AppLogo.single({
+    super.key,
+    required Color this.color,
+    this.height = 28,
+  });
+
+  final Color? color;
   final double height;
 
   @override
-  Widget build(BuildContext context) => ColorFiltered(
-    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-    child: Image.asset(
-      'assets/images/logo.png',
-      height: height,
-      semanticLabel: 'unimia',
-    ),
+  Widget build(BuildContext context) => SvgPicture.asset(
+    'assets/images/wordmark.svg',
+    height: height,
+    semanticsLabel: 'openStatale',
+    colorFilter: color == null
+        ? null
+        : ColorFilter.mode(color!, BlendMode.srcIn),
   );
 }

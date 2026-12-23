@@ -2,9 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../primitives/app_icon.dart';
 import '../primitives/app_illustration.dart';
+import '../primitives/app_pressable.dart';
 import '../primitives/app_text.dart';
 import '../theme/app_theme.dart';
+import '../tokens/app_motion.dart';
 import '../tokens/app_radii.dart';
 import '../tokens/app_spacing.dart';
 
@@ -12,7 +15,8 @@ import '../tokens/app_spacing.dart';
 /// drawing, under the status bar. [panel] follows on the page's own colour,
 /// with round corners over the band.
 ///
-/// The band takes about half of the screen and grows with the text.
+/// The band takes about half of the screen, less when [low], and grows with
+/// the text. A `SectionedPage` takes its parts to move them while scrolling.
 class IllustratedHero extends StatelessWidget {
   const IllustratedHero({
     super.key,
@@ -22,12 +26,12 @@ class IllustratedHero extends StatelessWidget {
     this.color,
     this.overline,
     this.panel,
-    this.inset = 0,
     this.action,
     this.drawingWidth = 0.72,
     this.clearWidth = 0.52,
     this.clearHeight = 0.32,
     this.compact = false,
+    this.low = false,
   });
 
   final String title;
@@ -40,10 +44,6 @@ class IllustratedHero extends StatelessWidget {
   /// The name of the page, small above a [title] that doesn't say it.
   final String? overline;
   final Widget? panel;
-
-  /// Height of the band already drawn above this one, such as a fixed strip
-  /// under the status bar.
-  final double inset;
 
   /// In the top-right corner.
   final Widget? action;
@@ -59,107 +59,146 @@ class IllustratedHero extends StatelessWidget {
   /// Only the title: for when the keyboard takes the screen.
   final bool compact;
 
+  /// Shorter, for the pages opened many times a day.
+  final bool low;
+
+  /// Air between the drawing and the panel below.
+  static const lift = AppSpacing.xl;
+
+  Size drawingSize(BuildContext context) {
+    final width = math.min(
+      MediaQuery.sizeOf(context).width * drawingWidth,
+      380.0,
+    );
+    return Size(width, width / drawing.aspectRatio);
+  }
+
+  /// Of the whole band, from the top of the screen.
+  double minHeight(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context).height;
+    return low
+        ? (screen * 0.4125).clamp(320, 380)
+        : (screen * 0.5).clamp(320, 460);
+  }
+
+  /// What the text leaves free below it for the drawing. Large text takes
+  /// the whole width, above the drawing.
+  double reserve(BuildContext context) =>
+      drawingSize(context).height * (context.largeText ? 1 : 1 - clearHeight) +
+      lift;
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final screen = MediaQuery.sizeOf(context);
-    final width = math.min(screen.width * drawingWidth, 380.0);
-    final height = width / drawing.aspectRatio;
-    const edge = AppSpacing.page;
-    // Air between the drawing and the panel below.
-    const lift = AppSpacing.xl;
-    final messageWidth =
-        screen.width - edge - width * (1 - clearWidth) - AppSpacing.page - 8;
-
+    final size = drawingSize(context);
     return ColoredBox(
-      color: color ?? colors.hero,
+      color: color ?? context.colors.hero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: compact
-                  ? 0
-                  : (screen.height * 0.5).clamp(320, 460) - inset,
+              minHeight: compact ? 0 : minHeight(context),
             ),
             child: Stack(
               children: [
                 if (!compact)
                   Positioned(
-                    right: edge,
+                    right: AppSpacing.page,
                     bottom: lift,
                     child: AppIllustration(
                       drawing,
-                      width: width,
-                      height: height,
+                      width: size.width,
+                      height: size.height,
                     ),
                   ),
                 SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.page,
-                      compact ? AppSpacing.md : AppSpacing.xl,
-                      AppSpacing.page,
-                      compact
-                          ? AppSpacing.md
-                          : height * (1 - clearHeight) + lift,
+                    padding: EdgeInsets.only(
+                      top: compact ? AppSpacing.md : AppSpacing.xl,
+                      bottom: compact ? AppSpacing.md : reserve(context),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (overline != null) ...[
-                          Semantics(
-                            header: true,
-                            child: AppText(
-                              overline!,
-                              variant: AppTextVariant.subtitle,
-                              color: colors.ink,
-                            ),
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                        ],
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Semantics(
-                                header: true,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: AppText.display(
-                                    title,
-                                    color: colors.ink,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (action != null) ...[
-                              const SizedBox(width: AppSpacing.md),
-                              action!,
-                            ],
-                          ],
-                        ),
-                        if (!compact) ...[
-                          const SizedBox(height: AppSpacing.md),
-                          ConstrainedBox(
-                            constraints: BoxConstraints(maxWidth: messageWidth),
-                            child: AppText(
-                              message,
-                              variant: AppTextVariant.subtitle,
-                              color: colors.ink,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                    child: HeroText(hero: this),
                   ),
                 ),
               ],
             ),
           ),
           if (panel != null) HeroPanel(behind: color, child: panel!),
+        ],
+      ),
+    );
+  }
+}
+
+/// The words of an [IllustratedHero], and its action.
+class HeroText extends StatelessWidget {
+  const HeroText({super.key, required this.hero});
+
+  final IllustratedHero hero;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.colors.ink;
+    final size = hero.drawingSize(context);
+    final messageWidth = context.largeText
+        ? double.infinity
+        : MediaQuery.sizeOf(context).width -
+              AppSpacing.page * 2 -
+              size.width * (1 - hero.clearWidth) -
+              AppSpacing.sm;
+    // The title leaves room for the action, the message doesn't need to.
+    final room = hero.action == null ? 0.0 : HeroButton.size + AppSpacing.md;
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (hero.overline != null) ...[
+              Semantics(
+                header: true,
+                child: AppText(
+                  hero.overline!,
+                  variant: AppTextVariant.subtitle,
+                  color: ink,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+            ],
+            Padding(
+              padding: EdgeInsets.only(right: room),
+              child: Semantics(
+                header: true,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: AppText.display(hero.title, color: ink),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (!hero.compact && hero.message.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: messageWidth),
+            child: AppText(
+              hero.message,
+              variant: AppTextVariant.subtitle,
+              color: ink,
+            ),
+          ),
+        ],
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      child: Stack(
+        children: [
+          SizedBox(width: double.infinity, child: words),
+          if (hero.action != null)
+            Positioned(top: 0, right: 0, child: hero.action!),
         ],
       ),
     );
@@ -189,4 +228,58 @@ class HeroPanel extends StatelessWidget {
       child: child,
     ),
   );
+}
+
+/// Tells the [HeroButton]s below it whether the panel reached them.
+class HeroScope extends InheritedWidget {
+  const HeroScope({super.key, required this.covered, required super.child});
+
+  final bool covered;
+
+  static bool coveredOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<HeroScope>()?.covered ?? false;
+
+  @override
+  bool updateShouldNotify(HeroScope old) => covered != old.covered;
+}
+
+/// A round button on a band: white, then grey once the panel is behind it.
+class HeroButton extends StatelessWidget {
+  const HeroButton({
+    super.key,
+    required this.icon,
+    required this.semanticLabel,
+    required this.onPress,
+  });
+
+  static const size = 46.0;
+
+  final IconData icon;
+  final String semanticLabel;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final covered = HeroScope.coveredOf(context);
+    return AppPressable(
+      semanticLabel: semanticLabel,
+      onPress: onPress,
+      child: AnimatedContainer(
+        duration: AppMotion.reduced(context) ? Duration.zero : AppMotion.fast,
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: covered ? colors.muted : const Color(0xFFFFFFFF),
+          shape: BoxShape.circle,
+        ),
+        child: AppIcon(
+          icon,
+          size: 22,
+          color: covered ? colors.foreground : colors.ink,
+        ),
+      ),
+    );
+  }
 }

@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_format.dart';
-import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/timetable.dart';
@@ -18,34 +17,21 @@ class LessonScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lesson = ModalRoute.of(context)!.settings.arguments! as Lesson;
     final colors = context.colors;
-    final tint = courseTint(context, lesson.courseCode);
     final links = ref.read(linkOpenerProvider);
+    final over = lesson.end.isBefore(DateTime.now());
+    final emails = lesson.teacherEmails;
     final facts = [
-      InfoEntry('Giorno', formatLongDay(lesson.start), icon: AppIcons.calendar),
-      InfoEntry(
-        'Orario',
-        formatTimeRange(lesson.start, lesson.end),
-        icon: AppIcons.time,
-      ),
-      if (lesson.room.isNotEmpty)
-        InfoEntry(
-          lesson.roomCapacity > 0
-              ? 'Aula · ${lesson.roomCapacity} posti'
-              : 'Aula',
-          lesson.room,
-          icon: AppIcons.room,
-        ),
       if (lesson.site.isNotEmpty || lesson.siteAddress.isNotEmpty)
         InfoEntry(
-          lesson.siteAddress.isEmpty ? 'Sede' : lesson.siteAddress,
+          lesson.siteAddress.isEmpty || lesson.site.isEmpty
+              ? 'Sede'
+              : lesson.siteAddress,
           lesson.site.isEmpty ? lesson.siteAddress : lesson.site,
           icon: AppIcons.place,
         ),
       if (lesson.teacher.isNotEmpty)
         InfoEntry(
-          lesson.teacherEmails.isEmpty
-              ? 'Docente'
-              : lesson.teacherEmails.join(', '),
+          emails.isEmpty ? 'Docente' : emails.join(', '),
           lesson.teacher,
           icon: AppIcons.teacher,
         ),
@@ -58,35 +44,114 @@ class LessonScreen extends ConsumerWidget {
           icon: AppIcons.badge,
         ),
     ];
-    final over = lesson.end.isBefore(DateTime.now());
+    final actions = [
+      if (!over && !lesson.cancelled)
+        QuickAction(
+          label: 'Calendario',
+          icon: AppIcons.addToCalendar,
+          tint: colors.mint,
+          onPress: () => _addToCalendar(ref, lesson),
+        ),
+      if (lesson.mapQuery.isNotEmpty)
+        QuickAction(
+          label: 'Mappa',
+          icon: AppIcons.place,
+          tint: colors.peach,
+          onPress: () => links.openMap(lesson.mapQuery),
+        ),
+      if (emails.length == 1)
+        QuickAction(
+          label: 'Scrivi al docente',
+          icon: AppIcons.mail,
+          tint: colors.sky,
+          onPress: () => links.open(mailUrl(emails.single, lesson)),
+        ),
+    ];
 
     final sections = <Widget>[
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              if (lesson.type.isNotEmpty)
-                AppBadge(label: lesson.type, tint: tint),
-              if (lesson.cancelled)
-                AppBadge(label: 'Annullata', tint: colors.sun),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppText.headline(courseTitle(lesson.courseName)),
-        ],
-      ),
       if (lesson.cancelled)
         AppCard(
           tint: colors.sun,
           child: AppText(
             'Questa lezione è stata annullata.',
+            variant: AppTextVariant.bodyStrong,
             color: colors.sun.foreground,
           ),
         ),
-      InfoTileGroup(label: 'Dettagli', entries: facts),
+      FactPair(
+        Fact(
+          label: 'Inizio',
+          value: formatTime(lesson.start),
+          note: 'Fine ${formatTime(lesson.end)}',
+          tint: colors.violet,
+        ),
+        lesson.room.isEmpty
+            ? Fact(
+                label: 'Durata',
+                value: formatDuration(lesson.end.difference(lesson.start)),
+                tint: lesson.cancelled ? colors.peach : colors.sun,
+              )
+            : Fact(
+                label: 'Aula',
+                value: roomName(lesson.room),
+                note: lesson.roomCapacity > 0
+                    ? '${lesson.roomCapacity} posti'
+                    : '',
+                tint: lesson.cancelled ? colors.peach : colors.sun,
+              ),
+      ),
+      if (lesson.onlineLinks.isNotEmpty)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, link) in lesson.onlineLinks.indexed) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.sm),
+              AppButton(
+                label: 'Segui online',
+                icon: AppIcons.online,
+                variant: i == 0
+                    ? AppButtonVariant.primary
+                    : AppButtonVariant.outline,
+                onPress: () => links.open(link),
+              ),
+            ],
+          ],
+        ),
+      if (actions.isNotEmpty) QuickActions(actions: actions),
+      if (lesson.notes.isNotEmpty)
+        AppCard(
+          tint: colors.mint,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  AppIcon(AppIcons.note, color: colors.mint.foreground),
+                  const SizedBox(width: AppSpacing.sm),
+                  const AppText('Note', variant: AppTextVariant.bodyStrong),
+                ],
+              ),
+              for (final note in lesson.notes) ...[
+                const SizedBox(height: AppSpacing.xs),
+                AppText(note),
+              ],
+            ],
+          ),
+        ),
+      if (facts.isNotEmpty) InfoTileGroup(label: 'Dettagli', entries: facts),
+      // One mail for each: a single action wouldn't say to whom.
+      if (emails.length > 1)
+        AppTileGroup(
+          label: 'Scrivi ai docenti',
+          children: [
+            for (final email in emails)
+              AppTile(
+                leading: AppIcon(AppIcons.mail, color: colors.primaryText),
+                title: email,
+                onPress: () => links.open(mailUrl(email, lesson)),
+              ),
+          ],
+        ),
       AppTileGroup(
         children: [
           AppTile(
@@ -104,76 +169,20 @@ class LessonScreen extends ConsumerWidget {
           ),
         ],
       ),
-      if (lesson.notes.isNotEmpty)
-        AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  AppIcon(AppIcons.note, color: colors.primaryText),
-                  const SizedBox(width: AppSpacing.sm),
-                  const AppText('Note', variant: AppTextVariant.title),
-                ],
-              ),
-              for (final note in lesson.notes) ...[
-                const SizedBox(height: AppSpacing.sm),
-                AppText(note),
-              ],
-            ],
-          ),
-        ),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final link in lesson.onlineLinks) ...[
-            AppButton(
-              label: 'Segui online',
-              icon: AppIcons.online,
-              onPress: () => links.open(link),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          if (!over && !lesson.cancelled) ...[
-            AppButton(
-              label: 'Aggiungi al calendario',
-              icon: AppIcons.addToCalendar,
-              variant: AppButtonVariant.outline,
-              onPress: () => _addToCalendar(ref, lesson),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          if (lesson.mapQuery.isNotEmpty) ...[
-            AppButton(
-              label: 'Apri la mappa',
-              icon: AppIcons.place,
-              variant: AppButtonVariant.outline,
-              onPress: () => links.openMap(lesson.mapQuery),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-          for (final email in lesson.teacherEmails) ...[
-            AppButton(
-              label: lesson.teacherEmails.length == 1
-                  ? 'Scrivi al docente'
-                  : 'Scrivi a $email',
-              icon: AppIcons.mail,
-              variant: AppButtonVariant.outline,
-              onPress: () => links.open(mailUrl(email, lesson)),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
-        ],
-      ),
     ];
 
     return AppScaffold(
-      header: const AppDetailHeader(title: 'Lezione'),
-      body: ListView.separated(
-        padding: listPagePadding,
-        itemCount: sections.length,
-        separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.lg),
-        itemBuilder: (_, i) => Appear(index: i, child: sections[i]),
+      body: BandDetailPage(
+        color: colors.artPeach,
+        context: [
+          formatLongDay(lesson.start),
+          if (lesson.type.isNotEmpty) lesson.type,
+        ].join(' · '),
+        title: courseTitle(lesson.courseName),
+        children: [
+          for (final (i, section) in sections.indexed)
+            Appear(index: i, child: section),
+        ],
       ),
     );
   }
