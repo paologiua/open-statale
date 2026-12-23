@@ -5,39 +5,93 @@ import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/student_status.dart';
 
-/// Exam results that wait to be accepted or rejected. [onPress] opens the
-/// results.
+/// What waits for the student: the results to accept, then the fees. Side by
+/// side when there are both, unless the text is large.
+class TodoCards extends StatelessWidget {
+  const TodoCards({
+    super.key,
+    required this.status,
+    required this.fees,
+    required this.onOpenResults,
+  });
+
+  final StudentStatus status;
+  final Fees fees;
+  final VoidCallback onOpenResults;
+
+  static bool isNeeded(StudentStatus status, Fees fees) =>
+      status.hasPendingResults || fees.toPay > 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final both = status.hasPendingResults && fees.toPay > 0;
+    final half = both && !context.largeText;
+    final results = PendingResultsCard(
+      status: status,
+      half: half,
+      onPress: onOpenResults,
+    );
+    final due = FeesDueCard(fees: fees, half: half);
+    if (!both) return status.hasPendingResults ? results : due;
+    if (half) {
+      return BentoRow(
+        tiles: [
+          BentoTile(child: results),
+          BentoTile(child: due),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        results,
+        const SizedBox(height: AppSpacing.md),
+        due,
+      ],
+    );
+  }
+}
+
+/// Exam results that wait to be accepted or rejected: the grade of the only
+/// one, or how many they are. [onPress] opens the results.
 class PendingResultsCard extends StatelessWidget {
   const PendingResultsCard({
     super.key,
     required this.status,
     required this.onPress,
+    this.half = false,
   });
 
   final StudentStatus status;
   final VoidCallback onPress;
+  final bool half;
 
   @override
   Widget build(BuildContext context) {
     final results = status.pendingResults.map(pendingResultParts).toList();
     final only = results.length == 1 ? results.single : null;
-    return _TodoCard(
-      leading: only != null && only.grade.isNotEmpty
-          ? ValueTile(only.grade)
-          : const ValueTile.icon(AppIcons.exam),
-      title: switch (results.length) {
-        0 => 'Hai esiti da accettare',
-        1 => 'Hai un esito da accettare',
-        final n => 'Hai $n esiti da accettare',
-      },
+    final grades = [
+      for (final r in results)
+        if (r.grade.isNotEmpty) r.grade,
+    ];
+    final card = half ? FigureCard.half : FigureCard.new;
+    return card(
+      label: only != null ? 'Esito da accettare' : 'Esiti da accettare',
+      // The portal may not say which results they are.
+      icon: results.isEmpty ? AppIcons.exam : null,
+      figure: results.isEmpty
+          ? null
+          : only != null && only.grade.isNotEmpty
+          ? only.grade
+          : '${results.length}',
       lines: [
         if (only != null)
           only.course
-        else
-          for (final r in results)
-            r.grade.isEmpty ? r.course : '${r.course} · ${r.grade}',
-        'Entro 10 giorni dalla pubblicazione, su unimia.',
+        else if (grades.isNotEmpty)
+          '${grades.length == 1 ? 'Voto' : 'Voti'} ${joinWords(grades)}',
+        if (!half) 'Entro 10 giorni, su unimia',
       ],
+      tint: context.colors.violet,
       onPress: onPress,
     );
   }
@@ -45,20 +99,32 @@ class PendingResultsCard extends StatelessWidget {
 
 /// Fees to pay, and by when if the office says it. Opens the fees.
 class FeesDueCard extends StatelessWidget {
-  const FeesDueCard({super.key, required this.fees, this.onPress});
+  const FeesDueCard({
+    super.key,
+    required this.fees,
+    this.onPress,
+    this.half = false,
+  });
 
   final Fees fees;
 
   /// Defaults to opening the fees in the profile.
   final VoidCallback? onPress;
+  final bool half;
 
   @override
-  Widget build(BuildContext context) => _TodoCard(
-    leading: ValueTile.icon(AppIcons.fees, tint: context.colors.sun),
-    title: 'Tasse da pagare: ${formatEuro(fees.toPay)}',
-    lines: [if (fees.nextDeadline.isNotEmpty) 'Scadenza ${fees.nextDeadline}'],
-    onPress: onPress ?? () => Navigator.of(context).pushNamed('/fees'),
-  );
+  Widget build(BuildContext context) {
+    final card = half ? FigureCard.half : FigureCard.new;
+    return card(
+      label: 'Tasse da pagare',
+      figure: formatEuro(fees.toPay),
+      lines: [
+        if (fees.nextDeadline.isNotEmpty) 'Scadenza ${fees.nextDeadline}',
+      ],
+      tint: context.colors.sun,
+      onPress: onPress ?? () => Navigator.of(context).pushNamed('/fees'),
+    );
+  }
 }
 
 /// All the fees are paid. [onPress] opens the payments.
@@ -68,51 +134,11 @@ class FeesPaidCard extends StatelessWidget {
   final VoidCallback onPress;
 
   @override
-  Widget build(BuildContext context) => _TodoCard(
-    leading: ValueTile.icon(AppIcons.fees, tint: context.colors.mint),
-    title: 'Tasse in regola',
+  Widget build(BuildContext context) => FigureCard(
+    label: 'Tasse in regola',
+    icon: AppIcons.fees,
     lines: const ['Vedi i pagamenti'],
+    tint: context.colors.mint,
     onPress: onPress,
-  );
-}
-
-class _TodoCard extends StatelessWidget {
-  const _TodoCard({
-    required this.leading,
-    required this.title,
-    required this.lines,
-    required this.onPress,
-  });
-
-  final Widget leading;
-  final String title;
-  final List<String> lines;
-  final VoidCallback onPress;
-
-  @override
-  Widget build(BuildContext context) => AppCard.raised(
-    onPress: onPress,
-    child: Row(
-      children: [
-        leading,
-        const SizedBox(width: AppSpacing.lg),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(title, variant: AppTextVariant.bodyStrong),
-              for (final line in lines)
-                AppText(
-                  line,
-                  variant: AppTextVariant.bodySmall,
-                  tone: AppTextTone.muted,
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        const AppIcon(AppIcons.chevronRight, size: 20),
-      ],
-    ),
   );
 }

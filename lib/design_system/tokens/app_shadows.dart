@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'app_colors.dart';
 
 /// The one elevation of the app: a soft, wide shadow for what floats above
-/// the page, such as the "to do" cards and the dialogs.
+/// the page: the dialogs. The cards are flat.
 abstract final class AppShadows {
   static List<BoxShadow> raised(AppColors colors) => [
     BoxShadow(

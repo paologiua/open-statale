@@ -55,9 +55,9 @@ class LoginScreen extends ConsumerWidget {
                 'Accedi con le credenziali di Ateneo per vedere carriera, '
                 'esami e piano di studi.',
             drawing: AppDrawing.strolling,
-            drawingWidth: 0.54,
-            clearWidth: 0.1,
-            clearHeight: 0.62,
+            drawingWidth: 0.46,
+            clearWidth: 0.4,
+            clearHeight: 0,
             compact: keyboardOpen,
             action: const Padding(
               padding: EdgeInsets.only(top: 6),

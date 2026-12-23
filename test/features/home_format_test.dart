@@ -66,6 +66,7 @@ void main() {
       course: 'Algoritmi Avanzati',
       grade: '30L',
     ));
-    expect(pendingResultParts('CRITTOGRAFIA · Idoneo').grade, '');
+    expect(pendingResultParts('CRITTOGRAFIA · IDONEO').grade, 'Idoneo');
+    expect(pendingResultParts('CRITTOGRAFIA · Assente').grade, '');
   });
 }

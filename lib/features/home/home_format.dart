@@ -56,10 +56,22 @@ AppDrawing examDrawing(DateTime? day, {required DateTime now}) {
 }
 
 /// "ALGORITMI AVANZATI · 28", as the portal's list is read, in its parts.
-/// The grade is "" when the line doesn't end with one.
+/// The grade is "" when the line doesn't end with one, or with "Idoneo".
 ({String course, String grade}) pendingResultParts(String line) {
-  final match = RegExp(r'^(.+?) · (\d{1,2}\s*L?)$').firstMatch(line.trim());
-  return match == null
-      ? (course: titleCase(line), grade: '')
-      : (course: titleCase(match[1]!), grade: match[2]!);
+  final match = RegExp(
+    r'^(.+?) · (\d{1,2}\s*L?|idone[oa]|approvat[oa])$',
+    caseSensitive: false,
+  ).firstMatch(line.trim());
+  if (match == null) return (course: titleCase(line), grade: '');
+  final grade = match[2]!.toUpperCase();
+  return (
+    course: titleCase(match[1]!),
+    // "30L" stays as it is, "IDONEO" doesn't.
+    grade: grade.startsWith(RegExp(r'\d')) ? grade : titleCase(grade),
+  );
 }
+
+/// "28", "28 e 25", "28, 25 e 30".
+String joinWords(List<String> words) => words.length < 2
+    ? words.join()
+    : '${words.sublist(0, words.length - 1).join(', ')} e ${words.last}';

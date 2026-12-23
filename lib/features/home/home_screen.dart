@@ -121,14 +121,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _today(StudentData data, DateTime now) {
-    final todo = [
-      if (data.status.hasPendingResults)
-        PendingResultsCard(
-          status: data.status,
-          onPress: () => _open(HomeSection.results),
-        ),
-      if (data.fees.toPay > 0) FeesDueCard(fees: data.fees),
-    ];
     Widget inset(Widget child) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
       child: child,
@@ -136,20 +128,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, card) in todo.indexed)
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.page,
-              i == 0 ? AppSpacing.xl : AppSpacing.md,
-              AppSpacing.page,
-              0,
+        if (TodoCards.isNeeded(data.status, data.fees)) ...[
+          const SizedBox(height: AppSpacing.xl),
+          Appear(
+            child: inset(
+              TodoCards(
+                status: data.status,
+                fees: data.fees,
+                onOpenResults: () => _open(HomeSection.results),
+              ),
             ),
-            child: Appear(index: i, child: card),
           ),
+        ],
         if (data.bookings.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
           Appear(
-            index: 2,
+            index: 1,
             child: UpcomingExams(bookings: data.bookings, now: now),
           ),
         ],

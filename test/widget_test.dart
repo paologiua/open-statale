@@ -269,11 +269,11 @@ void main() {
 
     // The fees are above, near the top.
     await tester.scrollUntilVisible(
-      find.text('Tasse da pagare: 200\u00a0€'),
+      find.text('Tasse da pagare'),
       -200,
       scrollable: find.byType(Scrollable).first,
     );
-    await scrollAndTap(tester, find.text('Tasse da pagare: 200\u00a0€'));
+    await scrollAndTap(tester, find.text('Tasse da pagare'));
     expect(find.text('Tasse'), findsOneWidget);
     expect(find.text('Scadenza'), findsOneWidget);
     expect(find.text('02/02/2027'), findsOneWidget);
@@ -349,20 +349,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Hai un esito da accettare'), findsOneWidget);
+    expect(find.text('Esito da accettare'), findsOneWidget);
     // The course is also the last recorded exam, below.
     expect(find.text('Algoritmi Avanzati'), findsWidgets);
-    expect(find.widgetWithText(ValueTile, '28'), findsOneWidget);
+    expect(find.widgetWithText(FigureCard, '28'), findsOneWidget);
     expect(find.text('I tuoi prossimi esami'), findsNothing);
 
-    await tester.tap(find.text('Hai un esito da accettare'));
+    await tester.tap(find.text('Esito da accettare'));
     await tester.pumpAndSettle();
     expect(find.text('Esiti finali'), findsOneWidget);
   });
 
-  testWidgets('puts the fees right below the results to accept', (
-    tester,
-  ) async {
+  testWidgets('puts the fees next to the results to accept', (tester) async {
     final student = StudentData(
       profile: sampleStudent.profile,
       curriculum: sampleStudent.curriculum,
@@ -380,10 +378,13 @@ void main() {
     await tester.pumpAndSettle();
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    final results = top('Hai 2 esiti da accettare');
-    final fees = top('Tasse da pagare: 200\u00a0€');
-    expect(results, lessThan(fees));
-    expect(fees, lessThan(top('I tuoi prossimi esami')));
+    final results = tester.getTopLeft(find.text('Esiti da accettare'));
+    final fees = tester.getTopLeft(find.text('Tasse da pagare'));
+    expect(results.dx, lessThan(fees.dx));
+    expect(results.dy, fees.dy);
+    expect(find.widgetWithText(FigureCard, '2'), findsOneWidget);
+    expect(find.text('Voti 28 e 30L'), findsOneWidget);
+    expect(fees.dy, lessThan(top('I tuoi prossimi esami')));
 
     // Only on Home, not on the other tabs.
     await tester.tap(find.text('Carriera').last);

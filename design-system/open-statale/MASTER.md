@@ -53,7 +53,10 @@ Figtree (400–800), bundled in `assets/fonts/` (OFL).
 ## Surfaces
 
 - **`AppCard`**: flat, 1px `border`, radius 20; or a pastel `tint` without border.
-- **`AppCard.raised`**: soft shadow, only for what waits for the student (results, fees). In dark it has a border.
+- **`FigureCard`**: what waits for the student (results, fees), flat on a pastel tint with its figure in 34. Alone it is
+  wide, figure on the left; two are `FigureCard.half` side by side, or wide and stacked with large text. One card per
+  kind: results are counted, installments summed.
+- No shadows on cards: only dialogs have one.
 - **`AppCard.solid`**: one per page, for its most important thing.
 - **`IllustratedHero`**: the yellow band, about half of the screen, with a panel (28px top corners) below it. It
   grows with the text, and shrinks to the title when the keyboard is open.

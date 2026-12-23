@@ -14,6 +14,7 @@ export 'components/error_state.dart';
 export 'components/expandable_group.dart';
 export 'components/expandable_section.dart';
 export 'components/fact_pair.dart';
+export 'components/figure_card.dart';
 export 'components/illustrated_hero.dart'
     show HeroButton, HeroPanel, IllustratedHero;
 export 'components/info_tile_group.dart';
