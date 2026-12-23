@@ -16,6 +16,7 @@ abstract interface class TimetableStore {
   /// The last lessons downloaded, null if none.
   Future<List<Lesson>?> loadLessons();
   Future<void> saveLessons(List<Lesson> lessons);
+  Future<void> clearLessons();
 }
 
 class HiveTimetableStore implements TimetableStore {
@@ -92,6 +93,9 @@ class HiveTimetableStore implements TimetableStore {
   @override
   Future<void> saveLessons(List<Lesson> lessons) async =>
       (await _open()).put(_lessonsKey, [for (final l in lessons) l.toJson()]);
+
+  @override
+  Future<void> clearLessons() async => (await _open()).delete(_lessonsKey);
 }
 
 // Declared by hand like favoriteLibrariesStoreProvider.

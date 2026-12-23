@@ -34,4 +34,7 @@ class FakeTimetableStore implements TimetableStore {
   @override
   Future<void> saveLessons(List<Lesson> lessons) async =>
       this.lessons = lessons;
+
+  @override
+  Future<void> clearLessons() async => lessons = null;
 }

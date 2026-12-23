@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shell/main_shell.dart';
+import 'package:open_statale/features/web/unimi_web_screen.dart';
+import 'package:open_statale/models/unimi_web_page.dart';
 import 'package:open_statale/features/timetable/timetable_screen.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/models/exam_session.dart';
@@ -71,6 +73,23 @@ void main() {
     await _logIn(tester, 'wrong-password');
     expect(find.text('Credenziali non valide'), findsOneWidget);
     expect(find.text(FakeUnimiDataSource.validUsername), findsOneWidget);
+  });
+
+  testWidgets('a web page is not opened if its cookies cannot be cleared', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
+    await tester.pumpAndSettle();
+    // There is no web view in the tests: clearing its cookies fails.
+    Navigator.of(tester.element(find.bySemanticsLabel('Profilo'))).push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) =>
+            UnimiWebScreen(page: UnimiWebPage.values.first),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pagina non disponibile'), findsOneWidget);
+    expect(find.text('Riprova'), findsOneWidget);
   });
 
   testWidgets('says when the password could not be kept', (tester) async {

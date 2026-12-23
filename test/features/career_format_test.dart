@@ -187,4 +187,18 @@ void main() {
     expect(data.earnedCfu, 108);
     expect(AverageForecast(data).missing, 12);
   });
+
+  test('without the recorded exams the credits are those of unimia', () {
+    final data = StudentData(
+      profile: sampleStudent.profile,
+      curriculum: [CurriculumData(code: 'X', course: 'RETI', cfu: '120')],
+      career: CareerData(
+        recordedExamsNumber: 0,
+        votesAverage: 0,
+        lastRecordedExam: LastRecordedExam(course: '', date: '', vote: ''),
+        totalCfu: 90,
+      ),
+    );
+    expect(data.earnedCfu, 90);
+  });
 }

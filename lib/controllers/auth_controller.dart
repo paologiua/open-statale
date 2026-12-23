@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/services/credential_store.dart';
+import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
 part 'auth_controller.g.dart';
@@ -44,6 +45,7 @@ class AuthController extends _$AuthController {
     _credentialsNotSaved = false;
     try {
       await ref.read(unimiDataSourceProvider).login(username, password);
+      await _forgetLessons();
       final store = ref.read(credentialStoreProvider);
       if (remember) {
         try {
@@ -66,9 +68,20 @@ class AuthController extends _$AuthController {
   Future<void> logout() async {
     state = const AsyncLoading<AuthStatus>();
     await ref.read(credentialStoreProvider).clear();
+    await _forgetLessons();
     await ref.read(unimiDataSourceProvider).logout();
     await ref.read(unimiWebOpenerProvider).clearSession();
     state = const AsyncData(AuthStatus.loggedOut);
+  }
+
+  /// The lessons kept for when they can't be downloaded: the next student on
+  /// this device must not see them.
+  Future<void> _forgetLessons() async {
+    try {
+      await ref.read(timetableStoreProvider).clearLessons();
+    } catch (_) {
+      // Not a reason to keep the student in, or out.
+    }
   }
 
   /// Logs in again with the saved credentials, if the student chose "Resta
@@ -78,8 +91,8 @@ class AuthController extends _$AuthController {
       _renewal ??= _renew().whenComplete(() => _renewal = null);
 
   /// One attempt only: CAS may lock an account after several failed ones.
-  /// Rejected credentials are forgotten; any other error keeps them for the
-  /// next time.
+  /// Once CAS has refused them, for whatever reason, the credentials are
+  /// forgotten; if it couldn't be reached, they are kept for the next time.
   Future<bool> _renew() async {
     final store = ref.read(credentialStoreProvider);
     final credentials = await store.read();
@@ -93,6 +106,7 @@ class AuthController extends _$AuthController {
       await store.clear();
       return false;
     } on UnexpectedLoginException {
+      await store.clear();
       return false;
     }
   }

@@ -179,7 +179,8 @@ class LibraryBookingException implements Exception {
   String toString() => 'LibraryBookingException: $message';
 }
 
-/// CAS didn't log in, but didn't say the credentials are wrong either.
+/// CAS was given the credentials and refused them, without saying that they
+/// are wrong: the account may be locked, or the password expired.
 class UnexpectedLoginException implements Exception {
   const UnexpectedLoginException();
 }

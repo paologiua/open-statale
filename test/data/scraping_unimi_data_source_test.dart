@@ -136,6 +136,36 @@ void main() {
       expect(names, [whole, 'PROVA FINALE']);
     });
 
+    test('stay whole when a new list cannot be read', () async {
+      var down = false;
+      final source = _source(
+        _FakeAdapter((uri) {
+          final url = uri.toString();
+          if (url == ScrapingUnimiDataSource.homeUrl) {
+            return _page(
+              homeHtml.replaceFirst(
+                '<td>X0001-</td><td>ALGORITMI AVANZATI</td>',
+                '<td>F1X01-</td><td>$cut</td>',
+              ),
+            );
+          }
+          if (url == ScrapingUnimiDataSource.careerUrl) {
+            return _page(careerHtml);
+          }
+          if (url == ScrapingUnimiDataSource.planExamsUrl && !down) {
+            return _page(
+              planExamsHtml.replaceFirst('ALGORITMI AVANZATI', whole),
+            );
+          }
+          throw DioException(requestOptions: RequestOptions(path: url));
+        }),
+      );
+      for (down in [false, true]) {
+        final data = await source.fetchStudentData();
+        expect(data.curriculum.first.course, whole, reason: 'down: $down');
+      }
+    });
+
     test('are kept if the service fails or wants a new login', () async {
       expect(
         await planNames(
@@ -227,9 +257,52 @@ void main() {
         throwsA(isA<InvalidCredentialsException>()),
       );
       await expectLater(
-        login('<html>manutenzione</html>'),
+        login(
+          '<input type="hidden" name="execution" value="x">Account bloccato',
+        ),
         throwsA(isA<UnexpectedLoginException>()),
       );
+    });
+
+    test('is never done without giving the password to CAS', () async {
+      // Sent elsewhere, for maintenance.
+      for (final renewing in [false, true]) {
+        final adapter = _FakeAdapter(
+          (uri) => uri.host == 'cas.unimi.it'
+              ? _redirect('https://www.unimi.it/manutenzione')
+              : _page('<html>manutenzione</html>'),
+        );
+        await expectLater(
+          _source(adapter).login('user', 'password', renewing: renewing),
+          throwsStateError,
+          reason: 'renewing: $renewing',
+        );
+      }
+      // A page without the form.
+      final adapter = _FakeAdapter((_) => _page('<html>manutenzione</html>'));
+      await expectLater(
+        _source(adapter).login('user', 'password'),
+        throwsStateError,
+      );
+    });
+
+    test('by hand without network keeps the session', () async {
+      final uri = Uri.parse('https://studente.unimi.it/');
+      final jar = CookieJar();
+      await jar.saveFromResponse(uri, [Cookie('session', 'old')]);
+      final source = ScrapingUnimiDataSource(
+        cookieJarFactory: () async => jar,
+        dio: Dio()
+          ..httpClientAdapter = _FakeAdapter(
+            (_) => throw DioException(requestOptions: RequestOptions()),
+          ),
+        libraryQrStore: () async => null,
+      );
+      await expectLater(
+        source.login('user', 'password'),
+        throwsA(isA<DioException>()),
+      );
+      expect(await jar.loadForRequest(uri), hasLength(1));
     });
 
     test('by hand forgets who was logged in, a renewal does not', () async {

@@ -91,6 +91,10 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   /// [fetchStudentData] to avoid downloading it twice.
   String? _cachedHomeHtml;
 
+  /// The last list of the exams of the plan, for when a new one would take
+  /// too long.
+  String? _planListHtml;
+
   /// Cookies survive app restarts, so the session can be restored.
   /// Credentials are never stored here: with "Resta connesso" they are
   /// kept by the CredentialStore, in the keychain.
@@ -104,6 +108,8 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   );
 
   static bool _isCasLogin(Uri uri) => uri.toString().startsWith(casLoginUrl);
+
+  static bool _isPortal(Uri uri) => uri.host == Uri.parse(homeUrl).host;
 
   @override
   Future<bool> restoreSession() async {
@@ -124,6 +130,10 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     final http = await _http;
     _cachedHomeHtml = null;
     if (!renewing) {
+      // Fails without network, before a session that may still be valid is
+      // deleted.
+      await http.getRedirect(casLoginUrl);
+      _planListHtml = null;
       // The sessions of the services outlive the CAS one: whoever logs in
       // now must not find those of the student before.
       _library.forgetUser();
@@ -134,9 +144,17 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
       casLoginUrl,
       queryParameters: {'service': serviceUrl},
     );
-    // Sent back to the portal: another request has just renewed the session.
-    if (!_isCasLogin(loginPage.realUri)) return;
-    final fields = UnimiHtmlParser.parseLoginFormFields(loginPage.data ?? '')
+    _checkPage(loginPage);
+    if (!_isCasLogin(loginPage.realUri)) {
+      // Sent back to the portal: another request has just renewed the
+      // session. Anywhere else, or in a login by hand, nobody is logged in.
+      if (renewing && _isPortal(loginPage.realUri)) return;
+      throw StateError('CAS sent to ${loginPage.realUri.host}');
+    }
+    final fields = UnimiHtmlParser.parseLoginFormFields(loginPage.data ?? '');
+    // Under maintenance, for example: nowhere to send the password.
+    if (fields.isEmpty) throw StateError('No form in the CAS page');
+    fields
       ..['username'] = username
       ..['password'] = password;
 
@@ -192,15 +210,20 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   }
 
   /// The list of the exams of the plan still to take, only for the whole
-  /// names of the courses. Null if the service can't be reached, is slow or
-  /// asks to log in again: the home page works without it.
+  /// names of the courses. The last one read if the service can't be reached,
+  /// asks to log in again or is slow, also because of the reads before this
+  /// one; null if there is none: the home page works without it.
   Future<String?> _getPlanExamList() async {
+    var waiting = true;
     try {
-      final page = await _inTurn(() => _getExamPage(Uri.parse(planExamsUrl)))
-          .timeout(const Duration(seconds: 8));
-      return page.html;
+      return await _inTurn(
+        // Nobody waits any more: don't hold up the next reads.
+        () async => waiting ? (await _getPlanList()).html : null,
+      ).timeout(const Duration(seconds: 8));
     } catch (_) {
-      return null;
+      return _planListHtml;
+    } finally {
+      waiting = false;
     }
   }
 
@@ -240,7 +263,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   /// An error page would read as a student without exams or fees.
   static void _checkPage(Response<String> response) {
     if ((response.statusCode ?? 0) >= 400) {
-      throw StateError('unimia returned ${response.statusCode}');
+      throw StateError('Page returned ${response.statusCode}');
     }
   }
 
@@ -260,7 +283,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
 
   @override
   Future<List<PlanExam>> fetchPlanExams() => _inTurn(() async {
-    final list = await _getExamPage(Uri.parse(planExamsUrl));
+    final list = await _getPlanList();
     final exams = <PlanExam>[];
     // One page at a time: the site serves the pages of a session in order.
     for (final (exam, link) in UnimiHtmlParser.parsePlanExams(list.html)) {
@@ -276,7 +299,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   @override
   Future<({List<PlanExam> plan, List<PlanExam> others})> fetchDegreeExams() =>
       _inTurn(() async {
-        final list = await _getExamPage(Uri.parse(planExamsUrl));
+        final list = await _getPlanList();
         final plan = [
           for (final (exam, _) in UnimiHtmlParser.parsePlanExams(list.html))
             exam,
@@ -329,7 +352,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   @override
   Future<List<ExamSession>> fetchExamSessions(String examCode) =>
       _inTurn(() async {
-        final list = await _getExamPage(Uri.parse(planExamsUrl));
+        final list = await _getPlanList();
         final planLink = UnimiHtmlParser.parsePlanExams(list.html)
             .where((row) => row.$1.code == examCode)
             .firstOrNull
@@ -353,7 +376,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     required String code,
     required String name,
   }) => _inTurn(() async {
-    final list = await _getExamPage(Uri.parse(planExamsUrl));
+    final list = await _getPlanList();
     final rows = UnimiHtmlParser.parsePlanExams(list.html);
     final wanted = normalizeCode(code);
     final key = nameKey(name);
@@ -469,6 +492,12 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     } catch (_) {
       return session;
     }
+  }
+
+  Future<({Uri uri, String html})> _getPlanList() async {
+    final page = await _getExamPage(Uri.parse(planExamsUrl));
+    _planListHtml = page.html;
+    return page;
   }
 
   Future<({Uri uri, String html})> _getExamPage(Uri uri) async {
@@ -671,6 +700,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   Future<void> logout() async {
     final http = await _http;
     _cachedHomeHtml = null;
+    _planListHtml = null;
     await _library.reset();
     try {
       await http.get(casLogoutUrl);

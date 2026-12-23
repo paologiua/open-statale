@@ -34,9 +34,11 @@ class StudentData {
       hasWeightedAverage ? transcript.weightedAverage : career.votesAverage;
 
   /// CFU earned out of those of the study plan. unimia's total also counts
-  /// what is outside the plan: it is used only when there is no plan.
-  double get earnedCfu =>
-      curriculum.isEmpty ? career.totalCfu : transcript.totalCfu;
+  /// what is outside the plan: it is used only without a plan or without
+  /// the recorded exams.
+  double get earnedCfu => curriculum.isEmpty || transcript.exams.isEmpty
+      ? career.totalCfu
+      : transcript.totalCfu;
 
   bool get hasWeightedAverage => transcript.weightedAverage > 0;
 

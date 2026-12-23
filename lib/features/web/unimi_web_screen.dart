@@ -77,10 +77,16 @@ class _UnimiWebScreenState extends ConsumerState<UnimiWebScreen> {
   }
 
   Future<void> _start() async {
-    final cookies = WebViewCookieManager();
+    final WebViewCookieManager cookies;
     try {
-      // Nothing left from another account.
+      // Nothing left from another account, or the page isn't opened.
+      cookies = WebViewCookieManager();
       await cookies.clearCookies();
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+      return;
+    }
+    try {
       for (final cookie in await _sessionCookies()) {
         await cookies.setCookie(
           WebViewCookie(

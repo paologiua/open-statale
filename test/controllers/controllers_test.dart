@@ -6,10 +6,13 @@ import 'package:open_statale/controllers/library_controller.dart';
 import 'package:open_statale/controllers/student_controller.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
+import 'package:open_statale/models/timetable.dart';
 import 'package:open_statale/services/credential_store.dart';
+import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
 import '../fakes/fake_credential_store.dart';
+import '../fakes/fake_timetable_store.dart';
 import '../fakes/fake_unimi_data_source.dart';
 import '../fakes/fake_unimi_web_opener.dart';
 
@@ -17,6 +20,7 @@ void main() {
   late FakeUnimiDataSource source;
   late ProviderContainer container;
   late FakeCredentialStore credentials;
+  late FakeTimetableStore timetable;
 
   const remembered = (
     username: FakeUnimiDataSource.validUsername,
@@ -29,11 +33,13 @@ void main() {
   }) {
     source = FakeUnimiDataSource(hasSavedSession: hasSavedSession);
     credentials = FakeCredentialStore(saved);
+    timetable = FakeTimetableStore(lessons: <Lesson>[]);
     final c = ProviderContainer(
       retry: noRetry,
       overrides: [
         unimiDataSourceProvider.overrideWithValue(source),
         credentialStoreProvider.overrideWithValue(credentials),
+        timetableStoreProvider.overrideWithValue(timetable),
         unimiWebOpenerProvider.overrideWithValue(FakeUnimiWebOpener()),
       ],
     );
@@ -158,6 +164,19 @@ void main() {
       );
     });
 
+    test('gives up the credentials after any refusal by CAS', () async {
+      container = createContainer(saved: remembered);
+      source.loginError = const UnexpectedLoginException();
+
+      expect(
+        await container.read(authControllerProvider.future),
+        AuthStatus.loggedOut,
+      );
+      expect(credentials.saved, isNull);
+      expect(await auth().renewSession(), isFalse);
+      expect(source.loginCount, 1);
+    });
+
     test('without network keeps the credentials and the session', () async {
       container = createContainer(hasSavedSession: true, saved: remembered);
       await container.read(authControllerProvider.future);
@@ -196,6 +215,19 @@ void main() {
 
       expect(credentials.saved, isNull);
     });
+  });
+
+  test('the saved lessons are deleted by a logout and a new login', () async {
+    container = createContainer(hasSavedSession: true);
+    await container.read(authControllerProvider.future);
+    await auth().logout();
+    expect(timetable.lessons, isNull);
+
+    timetable.lessons = [];
+    await auth().login(remembered.username, 'wrong');
+    expect(timetable.lessons, isNotNull);
+    await auth().login(remembered.username, remembered.password);
+    expect(timetable.lessons, isNull);
   });
 
   test('refresh downloads the data again', () async {

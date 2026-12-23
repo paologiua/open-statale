@@ -128,7 +128,8 @@ Future<List<Lesson>> lessons(Ref ref) async {
       if (ids.isNotEmpty)
         ...await loadFromSource(ref, (source) => source.fetchLessons(ids)),
     ]..sort((a, b) => a.start.compareTo(b.start));
-    await store.saveLessons(lessons);
+    // Not after a logout, which has just deleted them.
+    if (ref.mounted) await store.saveLessons(lessons);
     return lessons;
   } on SessionExpiredException {
     rethrow;
