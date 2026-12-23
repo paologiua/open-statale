@@ -33,16 +33,6 @@ void main() {
     expect(sample.averages.map((s) => s.average), [24, 26, 27]);
   });
 
-  test('adds up the credits by day, pass marks included', () {
-    expect(sample.credits.map((s) => s.day), [
-      DateTime(2025, 12, 10),
-      DateTime(2026, 1, 20),
-      DateTime(2026, 2, 15),
-    ]);
-    expect(sample.credits.map((s) => s.earned), [6, 15, 6]);
-    expect(sample.credits.map((s) => s.total), [6, 21, 27]);
-  });
-
   test('counts the grades, with honours on their own', () {
     expect(sample.grades.first.grade, 18);
     expect(sample.grades, hasLength(14));
@@ -59,19 +49,9 @@ void main() {
     expect(statistics([exam('A', '29', '')]).grades.first.grade, 24);
   });
 
-  test('groups the credits by sector, the biggest first', () {
-    expect(sample.sectors.map((s) => (s.sector, s.cfu, s.exams, s.average)), [
-      ('INF/01', 18.0, 3, 24.0),
-      ('MAT/09', 12.0, 1, 27.0),
-      ('', 3.0, 1, null),
-    ]);
-  });
-
   test('is empty without exams', () {
     final empty = CareerStatistics(Transcript.empty);
     expect(empty.averages, isEmpty);
-    expect(empty.credits, isEmpty);
     expect(empty.grades, isEmpty);
-    expect(empty.sectors, isEmpty);
   });
 }

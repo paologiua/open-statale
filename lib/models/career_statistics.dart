@@ -10,23 +10,6 @@ class AverageStep {
   final double average;
 }
 
-/// The credits earned up to the end of one exam day.
-class CreditsStep {
-  const CreditsStep({
-    required this.day,
-    required this.exams,
-    required this.total,
-  });
-
-  final DateTime day;
-
-  /// The exams recorded on [day].
-  final List<RecordedExam> exams;
-  final double total;
-
-  double get earned => exams.fold(0, (sum, exam) => sum + exam.cfu);
-}
-
 /// How many exams got one grade: 18–30, or 30 with honours.
 class GradeCount {
   const GradeCount({
@@ -40,46 +23,20 @@ class GradeCount {
   final int count;
 }
 
-/// The credits earned in one scientific-disciplinary sector.
-class SectorCredits {
-  const SectorCredits({
-    required this.sector,
-    required this.cfu,
-    required this.exams,
-    required this.average,
-  });
-
-  /// E.g. "INF/01", "" when unimia doesn't say.
-  final String sector;
-  final double cfu;
-  final int exams;
-
-  /// Weighted average of its graded exams, null if there are none.
-  final double? average;
-}
-
-/// The series behind the charts of the Statistics page, from a [Transcript].
+/// The series behind the charts of Career, from a [Transcript].
 class CareerStatistics {
   CareerStatistics(Transcript transcript)
     : averages = _averages(transcript.exams),
-      credits = _credits(transcript.exams),
-      grades = _grades(transcript.exams),
-      sectors = _sectors(transcript.exams);
+      grades = _grades(transcript.exams);
 
   /// Oldest first. Exams without a grade, a date or CFU are left out.
   /// Honours count as 30, so the last one can differ from the official
   /// average, which may include the extra points of the course rules.
   final List<AverageStep> averages;
 
-  /// One per exam day, oldest first. Exams without a date are left out.
-  final List<CreditsStep> credits;
-
   /// Every grade from 24, or the lowest one if below, to 30 with honours.
   /// Empty without graded exams.
   final List<GradeCount> grades;
-
-  /// Most credits first.
-  final List<SectorCredits> sectors;
 
   /// The exams with a date, oldest first; same-day ones keep their order.
   static List<({RecordedExam exam, DateTime day})> _dated(
@@ -119,22 +76,6 @@ class CareerStatistics {
     ];
   }
 
-  static List<CreditsStep> _credits(List<RecordedExam> exams) {
-    final byDay = <DateTime, List<RecordedExam>>{};
-    for (final (:exam, :day) in _dated(exams)) {
-      if (exam.cfu > 0) (byDay[day] ??= []).add(exam);
-    }
-    var total = 0.0;
-    return [
-      for (final MapEntry(key: day, value: exams) in byDay.entries)
-        CreditsStep(
-          day: day,
-          exams: exams,
-          total: total += exams.fold(0, (sum, exam) => sum + exam.cfu),
-        ),
-    ];
-  }
-
   static List<GradeCount> _grades(List<RecordedExam> exams) {
     final graded = exams.where((exam) => exam.grade != null);
     if (graded.isEmpty) return const [];
@@ -154,24 +95,5 @@ class CareerStatistics {
         count: graded.where((e) => e.cumLaude).length,
       ),
     ];
-  }
-
-  static List<SectorCredits> _sectors(List<RecordedExam> exams) {
-    final bySector = <String, List<RecordedExam>>{};
-    for (final exam in exams) {
-      if (exam.cfu > 0) (bySector[exam.sector.trim()] ??= []).add(exam);
-    }
-    return [
-      for (final MapEntry(key: sector, value: exams) in bySector.entries)
-        SectorCredits(
-          sector: sector,
-          cfu: exams.fold(0, (sum, exam) => sum + exam.cfu),
-          exams: exams.length,
-          average: _average(exams),
-        ),
-    ]..sort((a, b) {
-      final byCfu = b.cfu.compareTo(a.cfu);
-      return byCfu != 0 ? byCfu : a.sector.compareTo(b.sector);
-    });
   }
 }

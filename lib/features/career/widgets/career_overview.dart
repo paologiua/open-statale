@@ -3,10 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/career/career_format.dart';
-import 'package:open_statale/features/career/widgets/average_card.dart';
+import 'package:open_statale/features/career/widgets/career_average.dart';
 import 'package:open_statale/features/career/widgets/grade_blocks.dart';
 import 'package:open_statale/features/career/widgets/missing_exams.dart';
-import 'package:open_statale/features/transcript/widgets/grade_row.dart';
 import 'package:open_statale/models/career_statistics.dart';
 import 'package:open_statale/models/student_data.dart';
 
@@ -17,13 +16,13 @@ class CareerOverview extends ConsumerWidget {
     super.key,
     required this.data,
     required this.onOpenTranscript,
-    required this.onOpenPlan,
+    required this.onOpenExams,
     required this.now,
   });
 
   final StudentData data;
   final VoidCallback onOpenTranscript;
-  final VoidCallback onOpenPlan;
+  final VoidCallback onOpenExams;
   final DateTime now;
 
   @override
@@ -59,7 +58,7 @@ class CareerOverview extends ConsumerWidget {
                       variant: AppTextVariant.subtitle,
                     ),
                   )
-                : AverageCard(data: data, next: missing),
+                : CareerAverage(data: data),
           ),
         ),
         if (grades.isNotEmpty || last.course.isNotEmpty) ...[
@@ -72,16 +71,11 @@ class CareerOverview extends ConsumerWidget {
                 children: [
                   SectionHeader('I tuoi voti', onPress: onOpenTranscript),
                   const SizedBox(height: AppSpacing.sm),
-                  if (grades.isNotEmpty) ...[
-                    GradeBlocks(grades: grades),
-                    const SizedBox(height: AppSpacing.lg),
-                  ],
-                  if (last.course.isNotEmpty)
-                    GradeRow(
-                      course: last.course,
-                      vote: last.vote,
-                      details: ['Ultimo voto', last.date],
-                    ),
+                  GradeBlocks(
+                    grades: grades,
+                    last: last,
+                    change: lastExamChange(data.transcript, last.course),
+                  ),
                 ],
               ),
             ),
@@ -89,7 +83,7 @@ class CareerOverview extends ConsumerWidget {
         ],
         if (missing == null) ...[
           const SizedBox(height: AppSpacing.xl),
-          inset(const AppSkeleton(height: 220, radius: AppRadii.lg)),
+          inset(const AppSkeleton(height: 300, radius: AppRadii.lg)),
         ] else if (missing.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
           Appear(
@@ -98,7 +92,7 @@ class CareerOverview extends ConsumerWidget {
               exams: missing,
               bookings: data.bookings,
               now: now,
-              onOpen: onOpenPlan,
+              onOpen: onOpenExams,
             ),
           ),
         ] else if (value.hasError) ...[
@@ -123,22 +117,6 @@ class CareerOverview extends ConsumerWidget {
             ),
           ),
         ],
-        const SizedBox(height: AppSpacing.xxl),
-        inset(
-          AppTileGroup(
-            children: [
-              AppTile(
-                leading: AppIcon.tinted(
-                  AppIcons.school,
-                  tint: context.colors.sky,
-                ),
-                title: 'Esami del corso di laurea',
-                subtitle: 'Anche quelli fuori dal tuo piano',
-                onPress: () => Navigator.of(context).pushNamed('/degree-exams'),
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: AppSpacing.xxl),
       ],
     );

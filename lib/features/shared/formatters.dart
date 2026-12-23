@@ -63,15 +63,6 @@ String firstName(String fullName) {
   return parts.isEmpty || parts.first.isEmpty ? '' : titleCase(parts.first);
 }
 
-String _twoDigits(int n) => '$n'.padLeft(2, '0');
-
-/// "15-02-2026", like the dates of unimia.
-String formatDay(DateTime day) =>
-    '${_twoDigits(day.day)}-${_twoDigits(day.month)}-${day.year}';
-
-/// "02/2026", for the axes of charts.
-String formatMonth(DateTime day) => '${_twoDigits(day.month)}/${day.year}';
-
 final _euro = NumberFormat.currency(locale: 'it', symbol: '€');
 final _euroWhole = NumberFormat.currency(
   locale: 'it',

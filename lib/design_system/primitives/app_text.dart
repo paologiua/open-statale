@@ -14,6 +14,7 @@ enum AppTextVariant {
   label,
   caption,
   metric,
+  metricMedium,
   metricLarge,
 }
 
@@ -92,6 +93,7 @@ class AppText extends StatelessWidget {
     AppTextVariant.label => AppTypography.label,
     AppTextVariant.caption => AppTypography.caption,
     AppTextVariant.metric => AppTypography.metric,
+    AppTextVariant.metricMedium => AppTypography.metricMedium,
     AppTextVariant.metricLarge => AppTypography.metricLarge,
   };
 

@@ -11,15 +11,15 @@ import 'package:open_statale/models/exam_session.dart';
 
 /// The exams of the degree course not passed yet, from the exam
 /// registration service: those of the study plan, then the others.
-/// Searchable by name; each opens its sessions.
-class DegreeExamsScreen extends ConsumerStatefulWidget {
-  const DegreeExamsScreen({super.key});
+/// Searchable by name; each opens its sessions. A section of Career.
+class DegreeExamsSection extends ConsumerStatefulWidget {
+  const DegreeExamsSection({super.key});
 
   @override
-  ConsumerState<DegreeExamsScreen> createState() => _DegreeExamsScreenState();
+  ConsumerState<DegreeExamsSection> createState() => _DegreeExamsSectionState();
 }
 
-class _DegreeExamsScreenState extends ConsumerState<DegreeExamsScreen> {
+class _DegreeExamsSectionState extends ConsumerState<DegreeExamsSection> {
   final _search = TextEditingController();
 
   @override
@@ -35,17 +35,11 @@ class _DegreeExamsScreenState extends ConsumerState<DegreeExamsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AppScaffold(
-    header: const AppDetailHeader(title: 'Esami del corso'),
-    body: AsyncValueView(
-      value: ref.watch(degreeExamsProvider),
-      loading: (_) => const ListSkeleton(),
-      onRetry: () => ref.invalidate(degreeExamsProvider),
-      data: (context, exams) => AppRefresh(
-        onRefresh: () => ref.refresh(degreeExamsProvider.future),
-        child: _content(context, exams),
-      ),
-    ),
+  Widget build(BuildContext context) => AsyncValueView(
+    value: ref.watch(degreeExamsProvider),
+    loading: (_) => const ListSkeleton(padding: EdgeInsets.zero),
+    onRetry: () => ref.invalidate(degreeExamsProvider),
+    data: _content,
   );
 
   Widget _content(
@@ -69,9 +63,8 @@ class _DegreeExamsScreenState extends ConsumerState<DegreeExamsScreen> {
       ('Altri esami del corso', matching(exams.others)),
     ];
 
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: listPagePadding,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
           label: 'Cerca un esame',

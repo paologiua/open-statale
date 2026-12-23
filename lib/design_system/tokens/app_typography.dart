@@ -75,6 +75,15 @@ abstract final class AppTypography {
     letterSpacing: -1.2,
   );
 
+  /// The grade of the last exam.
+  static const metricMedium = TextStyle(
+    fontFamily: family,
+    fontSize: 50,
+    height: 0.9,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -2.2,
+  );
+
   /// The one number of a page, on a feature card.
   static const metricLarge = TextStyle(
     fontFamily: family,

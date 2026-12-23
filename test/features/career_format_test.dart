@@ -18,9 +18,6 @@ RecordedExam passed(
 }) =>
     RecordedExam(course: course, sector: '', vote: vote, date: date, cfu: cfu);
 
-CurriculumData planned(String course, String cfu) =>
-    CurriculumData(code: '', course: course, cfu: cfu);
-
 StudentData student({
   required double earned,
   List<RecordedExam> exams = const [],
@@ -43,90 +40,100 @@ StudentData student({
 );
 
 void main() {
-  group('careerPath', () {
-    test('has the passed exams by date, then the courses left', () {
-      final path = careerPath(
-        student(
-          earned: 15,
-          exams: [
-            passed('LOGICA', 6, '10-02-2026'),
-            passed('BASI DI DATI', 9, '20-01-2026'),
-          ],
-          plan: [
-            planned('Basi di dati', '9'),
-            planned('Logica', '6'),
-            planned('Reti', '12'),
-            planned('Prova finale', '3'),
-          ],
-        ),
-      );
-      expect(path.done, [9, 6]);
-      expect(path.left, [12, 3]);
-    });
+  test('the band says how far the degree is', () {
+    String title(double earned) => careerTitle(earned: earned, planned: 120);
+    expect(title(0), 'Si parte!');
+    expect(title(18), 'Buon inizio!');
+    expect(title(60), 'Avanti così!');
+    expect(title(66), 'Più di metà strada!');
+    expect(title(96), 'Ci sei quasi!');
+    expect(title(120), "Ce l'hai fatta!");
+    expect(careerTitle(earned: 18, planned: 0), 'Avanti così!');
 
-    test('knows a name cut by unimia', () {
-      const whole =
-          'SUSTAINABLE MANAGEMENT OF SUPPLY CHAIN AND ENVIRONMENTAL IMPACT';
-      final path = careerPath(
-        student(
-          earned: 6,
-          exams: [passed(whole, 6, '10-02-2026')],
-          plan: [planned(whole.substring(0, 58), '6'), planned('Reti', '6')],
-        ),
-      );
-      expect(path.left, [6]);
-    });
-
-    test('sums up what does not add up', () {
-      final path = careerPath(
-        student(
-          earned: 42,
-          exams: [passed('LOGICA', 6, '10-02-2026')],
-          plan: [planned('Reti', '6'), planned('Prova finale', '39')],
-        ),
-      );
-      expect(path.done, [6, 36]);
-      expect(path.left, [3]);
-    });
-
-    test('has nothing left at the end, nor without a plan', () {
-      expect(
-        careerPath(student(earned: 6, plan: [planned('Reti', '6')])).left,
-        isEmpty,
-      );
-      expect(careerPath(student(earned: 6)).left, isEmpty);
-    });
+    String message(double earned, double planned) =>
+        careerMessage(earned: earned, planned: planned);
+    expect(message(18, 120), 'Hai 18 CFU su 120, ne mancano 102.');
+    expect(message(119, 120), 'Hai 119 CFU su 120, ne manca 1.');
+    expect(message(120, 120), 'Hai 120 CFU su 120, il piano è completo.');
+    expect(message(18, 0), 'Hai 18 CFU.');
   });
 
-  group('averageAfter', () {
-    const exam = PlanExam(code: 'A', name: 'RETI', credits: '12');
+  final some = [
+    passed('LOGICA', 12, '10-02-2026', vote: '27'),
+    passed('INGLESE', 3, '12-02-2026', vote: 'APPR'),
+  ];
 
-    test('weighs the graded exams only', () {
-      final data = student(
-        earned: 15,
-        average: 27,
-        exams: [
-          passed('LOGICA', 12, '10-02-2026', vote: '27'),
-          passed('INGLESE', 3, '10-02-2026', vote: 'APPR'),
-        ],
+  test('averageWith weighs the graded exams only', () {
+    final data = student(earned: 15, average: 27, exams: some);
+    expect(averageWith(data, cfu: 12, grade: 30), 28.5);
+    expect(averageWith(data, cfu: 0, grade: 30), null);
+    expect(
+      averageWith(student(earned: 0, average: 0), cfu: 12, grade: 30),
+      null,
+    );
+  });
+
+  test('parseVote reads grades, honours and passes', () {
+    expect(parseVote('28'), (grade: 28, honours: false, label: '28'));
+    expect(parseVote('30L'), (grade: 30, honours: true, label: '30 e lode'));
+    expect(parseVote('APPR'), (grade: null, honours: false, label: 'appr'));
+  });
+
+  test('formatChange compares what is shown', () {
+    expect(formatChange(from: 27, to: 28.2), '+1,20');
+    expect(formatChange(from: 27, to: 22.5), '−4,50');
+    expect(formatChange(from: 27, to: 27.001), '=');
+  });
+
+  group('AverageForecast', () {
+    CurriculumData planned(String course, String cfu) =>
+        CurriculumData(code: '', course: course, cfu: cfu);
+
+    test('goes to the end of the plan, without the final exam', () {
+      final forecast = AverageForecast(
+        student(
+          earned: 15,
+          average: 27.4,
+          exams: some,
+          plan: [
+            planned('Logica', '12'),
+            planned('Inglese', '3'),
+            planned('Reti', '12'),
+            planned('Prova finale', '6'),
+          ],
+        ),
       );
-      expect(averageAfter(data, const [exam], 30), 28.5);
+      expect(forecast.missing, 12);
+      expect(forecast.withoutFinalExam, isTrue);
+      expect(forecast.history, [
+        (cfu: 12.0, average: 27.0),
+        (cfu: 15.0, average: 27.4),
+      ]);
+      expect(forecast.paths.map((p) => p.grade), [30, 27, 18]);
+      expect(forecast.paths.first.average, closeTo(28.7, 0.001));
+      expect(forecast.paths.last.points.last.cfu, 27);
     });
 
-    test('is null without an average or credits', () {
-      expect(
-        averageAfter(student(earned: 0, average: 0), const [exam], 30),
-        null,
+    test('has a path once when the average is already the best', () {
+      final forecast = AverageForecast(
+        student(
+          earned: 15,
+          average: 29.8,
+          exams: some,
+          plan: [planned('Reti', '30')],
+        ),
       );
-      final data = student(
-        earned: 6,
-        exams: [passed('LOGICA', 6, '10-02-2026')],
+      expect(forecast.paths.map((p) => p.grade), [30, 18]);
+    });
+
+    test('has no paths at the end, and nothing without an average', () {
+      final done = AverageForecast(
+        student(earned: 15, exams: some, plan: [planned('Logica', '15')]),
       );
-      expect(averageAfter(data, const [], 30), null);
-      expect(
-        averageAfter(data, const [PlanExam(code: 'B', name: 'X')], 30),
-        null,
-      );
+      expect(done.paths, isEmpty);
+      expect(done.history, isNotEmpty);
+      final fresh = AverageForecast(student(earned: 0, average: 0));
+      expect(fresh.history, isEmpty);
     });
   });
 
@@ -153,5 +160,38 @@ void main() {
       'C',
       'A',
     ]);
+  });
+
+  test('says what the last exam did to the average', () {
+    RecordedExam exam(String course, String vote, String date) => RecordedExam(
+      course: course,
+      sector: '',
+      vote: vote,
+      date: date,
+      cfu: 6,
+    );
+    String change(List<RecordedExam> exams, String course) => lastExamChange(
+      Transcript(exams: exams, weightedAverage: 0, totalCfu: 0),
+      course,
+    );
+    final first = exam('RETI', '26', '10-01-2026');
+    expect(
+      change([first, exam('BASI', '30L', '10-02-2026')], 'Basi'),
+      '+2,00 sulla media',
+    );
+    expect(
+      change([first, exam('BASI', '26', '10-02-2026')], 'BASI'),
+      'La media non cambia',
+    );
+    expect(change([first], 'RETI'), '');
+    // A pass without a grade came after.
+    expect(
+      change([
+        first,
+        exam('BASI', '30', '10-02-2026'),
+        exam('INGLESE', 'APPR', '10-03-2026'),
+      ], 'INGLESE'),
+      '',
+    );
   });
 }

@@ -44,6 +44,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.destructive,
     required this.onDestructive,
     required this.success,
+    required this.mintStrong,
     required this.shadow,
     required this.violet,
     required this.mint,
@@ -97,6 +98,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color onDestructive;
   final Color success;
 
+  /// The full colour of [mint], for marks in charts.
+  final Color mintStrong;
+
   /// Base colour of the elevation shadows.
   final Color shadow;
 
@@ -132,6 +136,7 @@ class AppColors extends ThemeExtension<AppColors> {
     destructive: Color(0xFFC62828),
     onDestructive: Color(0xFFFFFFFF),
     success: Color(0xFF1B7A57),
+    mintStrong: Color(0xFF4DBD9C),
     shadow: Color(0xFF000000),
     violet: AppTint(
       background: Color(0xFFECE4FF),
@@ -170,6 +175,7 @@ class AppColors extends ThemeExtension<AppColors> {
     destructive: Color(0xFFFF8A80),
     onDestructive: Color(0xFF2A0A08),
     success: Color(0xFF7FD6B4),
+    mintStrong: Color(0xFF62C9A9),
     shadow: Color(0xFF000000),
     violet: AppTint(
       background: Color(0xFF35284F),
@@ -220,6 +226,7 @@ class AppColors extends ThemeExtension<AppColors> {
       destructive: c(destructive, other.destructive),
       onDestructive: c(onDestructive, other.onDestructive),
       success: c(success, other.success),
+      mintStrong: c(mintStrong, other.mintStrong),
       shadow: c(shadow, other.shadow),
       violet: AppTint.lerp(violet, other.violet, t),
       mint: AppTint.lerp(mint, other.mint, t),

@@ -8,7 +8,7 @@ import '../theme/app_theme.dart';
 import '../tokens/app_radii.dart';
 import '../tokens/app_spacing.dart';
 
-/// The yellow band at the top of a page: a big title, a sentence and a
+/// The coloured band at the top of a page: a big title, a sentence and a
 /// drawing, under the status bar. [panel] follows on the page's own colour,
 /// with round corners over the band.
 ///
@@ -19,6 +19,8 @@ class IllustratedHero extends StatelessWidget {
     required this.title,
     required this.message,
     required this.drawing,
+    this.color,
+    this.overline,
     this.panel,
     this.inset = 0,
     this.action,
@@ -31,6 +33,12 @@ class IllustratedHero extends StatelessWidget {
   final String title;
   final String message;
   final AppDrawing drawing;
+
+  /// Light enough for ink, in both themes. Defaults to the yellow.
+  final Color? color;
+
+  /// The name of the page, small above a [title] that doesn't say it.
+  final String? overline;
   final Widget? panel;
 
   /// Height of the band already drawn above this one, such as a fixed strip
@@ -64,7 +72,7 @@ class IllustratedHero extends StatelessWidget {
         screen.width - edge - width * (1 - clearWidth) - AppSpacing.page - 8;
 
     return ColoredBox(
-      color: colors.hero,
+      color: color ?? colors.hero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -100,6 +108,17 @@ class IllustratedHero extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (overline != null) ...[
+                          Semantics(
+                            header: true,
+                            child: AppText(
+                              overline!,
+                              variant: AppTextVariant.subtitle,
+                              color: colors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                        ],
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -140,7 +159,7 @@ class IllustratedHero extends StatelessWidget {
               ],
             ),
           ),
-          if (panel != null) HeroPanel(child: panel!),
+          if (panel != null) HeroPanel(behind: color, child: panel!),
         ],
       ),
     );

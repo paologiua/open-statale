@@ -25,7 +25,6 @@ abstract final class AppIcons {
   static const IconData personalData = PhosphorIconsRegular.identificationCard;
   static const IconData curriculum = PhosphorIconsRegular.bookOpen;
   static const IconData exam = PhosphorIconsRegular.listChecks;
-  static const IconData average = PhosphorIconsRegular.chartBar;
   static const IconData award = PhosphorIconsRegular.medal;
   static const IconData calendar = PhosphorIconsRegular.calendarCheck;
   static const IconData school = PhosphorIconsRegular.buildings;

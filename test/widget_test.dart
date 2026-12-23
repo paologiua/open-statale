@@ -7,13 +7,13 @@ import 'package:open_statale/main.dart';
 
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/career/career_screen.dart';
-import 'package:open_statale/features/career/widgets/average_card.dart';
 import 'package:open_statale/features/course_info/course_info_screen.dart';
 import 'package:open_statale/features/home/home_screen.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/timetable/timetable_screen.dart';
 import 'package:open_statale/models/career_data.dart';
 import 'package:open_statale/models/course_info.dart';
+import 'package:open_statale/models/curriculum_data.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/library.dart';
@@ -167,8 +167,7 @@ void main() {
 
     await tester.tap(find.text('Carriera').last);
     await tester.pumpAndSettle();
-    expect(find.text('42'), findsOneWidget);
-    expect(find.text('CFU su 45'), findsOneWidget);
+    expect(find.text('Hai 42 CFU su 45, ne mancano 3.'), findsOneWidget);
     expect(find.text('Media ponderata'), findsOneWidget);
     expect(find.text('103,40/110'), findsOneWidget);
 
@@ -208,17 +207,6 @@ void main() {
     final latest = tester.getTopLeft(find.text('Algoritmi Avanzati')).dy;
     final older = tester.getTopLeft(find.text('Basi di Dati')).dy;
     expect(latest, lessThan(older));
-  });
-
-  testWidgets('opens the statistics from Career', (tester) async {
-    await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Carriera').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Grafici'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Andamento della media'), findsOneWidget);
   });
 
   /// Scrolls the Home list until [finder] is built and on screen.
@@ -593,36 +581,41 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('Career simulates the average with the next exams', (
-    tester,
-  ) async {
-    await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
+  testWidgets('Career says where the average can go', (tester) async {
+    final student = StudentData(
+      profile: sampleStudent.profile,
+      curriculum: [
+        CurriculumData(code: 'X1', course: 'BASI DI DATI', cfu: '9'),
+        CurriculumData(code: 'X2', course: 'ALGORITMI AVANZATI', cfu: '6'),
+        CurriculumData(code: 'X3', course: 'RETI', cfu: '15'),
+        CurriculumData(code: 'X4', course: 'PROVA FINALE', cfu: '6'),
+      ],
+      career: CareerData(
+        recordedExamsNumber: 2,
+        votesAverage: 28.5,
+        lastRecordedExam: sampleStudent.career.lastRecordedExam,
+        totalCfu: 15,
+      ),
+      transcript: sampleStudent.transcript,
+    );
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Carriera').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('E se nei prossimi 3 esami prendi'), findsOneWidget);
-    // (28,2 × 15 + 28 × 15) / 30
     expect(
-      find.text('La media scende a 28,10 e la base a 103,03.'),
+      find.text('Ti mancano 15 CFU di esami, prova finale esclusa.'),
       findsOneWidget,
     );
-    final thirty = find.descendant(
-      of: find.byType(AverageCard),
-      matching: find.text('30'),
-    );
-    await tester.ensureVisible(thirty);
-    await tester.pumpAndSettle();
-    await tester.tap(thirty);
-    await tester.pumpAndSettle();
-    expect(
-      find.text('La media sale a 29,10 e la base a 106,70.'),
-      findsOneWidget,
-    );
-    expect(find.text('Ti mancano 3 esami'), findsOneWidget);
+    // (28,2 × 15 + 30 × 15) / 30, and so on with 28 and 18.
+    for (final text in ['29,10', '106,70', '28,10', '23,10', '+0,90']) {
+      expect(find.text(text), findsOneWidget);
+    }
   });
 
-  testWidgets('Career has no simulation without exams to take', (tester) async {
+  testWidgets('Career has no forecast without exams to take', (tester) async {
     await tester.pumpWidget(
       app(FakeUnimiDataSource(hasSavedSession: true)..planExams = const []),
     );
@@ -630,7 +623,7 @@ void main() {
     await tester.tap(find.text('Carriera').last);
     await tester.pumpAndSettle();
     expect(find.text('Media ponderata'), findsOneWidget);
-    expect(find.textContaining('E se '), findsNothing);
+    expect(find.text('Dove puoi arrivare'), findsNothing);
     expect(find.textContaining('Ti manca'), findsNothing);
   });
 
@@ -647,7 +640,7 @@ void main() {
     await tester.tap(find.text('Carriera').last);
     await tester.pumpAndSettle();
     final career = find.byType(CareerScreen);
-    expect(find.text('CFU su 45'), findsOneWidget);
+    expect(find.text('Si parte!'), findsOneWidget);
     expect(
       find.descendant(
         of: career,
@@ -659,24 +652,19 @@ void main() {
     expect(find.text('I tuoi voti'), findsNothing);
     expect(find.text('Ti mancano 3 esami'), findsOneWidget);
 
-    for (final (tab, message) in [
-      ('Libretto', 'Libretto vuoto'),
-      ('Grafici', 'Ancora nessun dato'),
-    ]) {
-      await tester.tap(find.text(tab));
-      await tester.pumpAndSettle();
-      expect(find.text(message), findsOneWidget);
-    }
+    await tester.tap(find.text('Libretto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Libretto vuoto'), findsOneWidget);
   });
 
-  testWidgets('the tabs of Career stay on screen and lead to the plan', (
+  testWidgets('the tabs of Career stay on screen and lead to the exams', (
     tester,
   ) async {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Carriera').last);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Esami del corso di laurea'));
+    await tester.ensureVisible(find.textContaining('non sei iscritto').first);
     await tester.pumpAndSettle();
     final tabs = find.byType(SectionTabs);
     expect(tester.getTopLeft(tabs).dy, 0);
@@ -685,7 +673,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ti mancano 3 esami'));
     await tester.pumpAndSettle();
-    expect(find.text('2 insegnamenti · 45 CFU'), findsOneWidget);
+    expect(find.text('Nel tuo piano di studi (3)'), findsOneWidget);
     expect(tester.getTopLeft(tabs).dy, greaterThanOrEqualTo(0));
   });
 
@@ -698,19 +686,7 @@ void main() {
 
     await tester.tap(find.text('Carriera').last);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Esami del corso di laurea'),
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(CareerScreen),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tester.ensureVisible(find.text('Esami del corso di laurea'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Esami del corso di laurea'));
+    await tester.tap(find.text('Esami'));
     await tester.pumpAndSettle();
 
     expect(find.text('Nel tuo piano di studi (3)'), findsOneWidget);
@@ -722,6 +698,8 @@ void main() {
     expect(find.textContaining('Nel tuo piano'), findsNothing);
     expect(find.text('Informatica Teorica'), findsNothing);
 
+    await tester.ensureVisible(find.text('Computer Vision'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Computer Vision'));
     await tester.pumpAndSettle();
     expect(source.fetchedSessions, ['F1X09']);

@@ -12,8 +12,9 @@ together in one app for iOS and Android, built with Flutter.
 
 - **Home**: results waiting for you, fees to pay, upcoming exams, today's
   lessons and your career in short.
-- **Career**: your way to the degree, what the next grades would do to your
-  average, transcript, curriculum and charts.
+- **Career**: how far your degree is, what the next grades would do to your
+  average, transcript, curriculum and the exams of your
+  degree course.
 - **Exams**: exam sessions, registrations, receipts and results.
 - **Lessons**: your timetable and the details of each course.
 - **Libraries**: study room bookings.
