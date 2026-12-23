@@ -37,11 +37,23 @@ class FakeUnimiDataSource implements UnimiDataSource {
   int fetchCount = 0;
 
   @override
-  Future<bool> restoreSession() async => hasSavedSession;
+  Future<bool> restoreSession() async {
+    if (restoreError case final error?) throw error;
+    return hasSavedSession;
+  }
+
+  /// What [restoreSession] and [login] fail with, if anything.
+  Object? restoreError;
+  Object? loginError;
 
   @override
-  Future<void> login(String username, String password) async {
+  Future<void> login(
+    String username,
+    String password, {
+    bool renewing = false,
+  }) async {
     loginCount++;
+    if (loginError case final error?) throw error;
     if (username != validUsername || password != validPassword) {
       throw const InvalidCredentialsException(
         title: 'Credenziali non valide',
@@ -191,6 +203,9 @@ class FakeUnimiDataSource implements UnimiDataSource {
   /// What the next booking fails with, if anything.
   Object? bookingError;
 
+  /// What [bookLibrarySeat] waits for, to look at a booking under way.
+  Future<void>? bookingGate;
+
   LibraryCatalog libraryCatalog = sampleLibraryCatalog;
 
   @override
@@ -223,6 +238,7 @@ class FakeUnimiDataSource implements UnimiDataSource {
     LibrarySlot slot, {
     required String recaptchaToken,
   }) async {
+    await bookingGate;
     if (bookingError case final error?) throw error;
     recaptchaTokens.add(recaptchaToken);
     final booking = LibraryReservation(

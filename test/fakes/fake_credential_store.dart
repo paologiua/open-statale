@@ -6,11 +6,17 @@ class FakeCredentialStore implements CredentialStore {
 
   Credentials? saved;
 
+  /// Whether [save] fails, like a broken keychain.
+  bool broken = false;
+
   @override
   Future<Credentials?> read() async => saved;
 
   @override
-  Future<void> save(Credentials credentials) async => saved = credentials;
+  Future<void> save(Credentials credentials) async {
+    if (broken) throw StateError('No keychain');
+    saved = credentials;
+  }
 
   @override
   Future<void> clear() async => saved = null;

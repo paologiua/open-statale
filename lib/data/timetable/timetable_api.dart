@@ -9,7 +9,15 @@ import 'package:open_statale/models/timetable.dart';
 /// EasyAcademy "PortaleStudenti"). No login needed.
 class TimetableApi {
   TimetableApi({Dio? dio, DateTime Function()? now})
-    : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl)),
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              baseUrl: baseUrl,
+              connectTimeout: const Duration(seconds: 15),
+              receiveTimeout: const Duration(seconds: 30),
+            ),
+          ),
       _now = now ?? DateTime.now;
 
   static const baseUrl = 'https://orari.unimi.it/PortaleStudenti/';

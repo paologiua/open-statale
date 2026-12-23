@@ -11,7 +11,8 @@ enum AuthStatus { loggedIn, loggedOut }
 /// Session state. While a login runs the state is loading but keeps its
 /// previous value; a failed login becomes an error that still carries
 /// [AuthStatus.loggedOut], so views can tell "show the form" from "show
-/// what went wrong".
+/// what went wrong". An error without a value means that the saved session
+/// couldn't be checked.
 ///
 /// With "Resta connesso" the credentials are kept in the [CredentialStore],
 /// and an expired session is renewed with them ([renewSession]) instead of
@@ -21,6 +22,11 @@ class AuthController extends _$AuthController {
   /// The renewal under way: requests that find the session expired at the
   /// same time wait for the same one.
   Future<bool>? _renewal;
+
+  /// Whether the last login asked for "Resta connesso" but the device
+  /// refused to keep the credentials.
+  bool get credentialsNotSaved => _credentialsNotSaved;
+  bool _credentialsNotSaved = false;
 
   @override
   Future<AuthStatus> build() async {
@@ -35,11 +41,18 @@ class AuthController extends _$AuthController {
     bool remember = false,
   }) async {
     state = const AsyncLoading<AuthStatus>();
+    _credentialsNotSaved = false;
     try {
       await ref.read(unimiDataSourceProvider).login(username, password);
       final store = ref.read(credentialStoreProvider);
       if (remember) {
-        await store.save((username: username, password: password));
+        try {
+          await store.save((username: username, password: password));
+        } catch (_) {
+          // Logged in all the same. Nothing half saved.
+          _credentialsNotSaved = true;
+          await store.clear();
+        }
       } else {
         await store.clear();
       }
@@ -59,13 +72,14 @@ class AuthController extends _$AuthController {
   }
 
   /// Logs in again with the saved credentials, if the student chose "Resta
-  /// connesso". Returns whether the session is valid again.
+  /// connesso". Returns whether the session is valid again; throws if the
+  /// university can't be reached.
   Future<bool> renewSession() =>
       _renewal ??= _renew().whenComplete(() => _renewal = null);
 
   /// One attempt only: CAS may lock an account after several failed ones.
-  /// Rejected credentials are forgotten; a network error keeps them for
-  /// the next time.
+  /// Rejected credentials are forgotten; any other error keeps them for the
+  /// next time.
   Future<bool> _renew() async {
     final store = ref.read(credentialStoreProvider);
     final credentials = await store.read();
@@ -73,16 +87,17 @@ class AuthController extends _$AuthController {
     try {
       await ref
           .read(unimiDataSourceProvider)
-          .login(credentials.username, credentials.password);
+          .login(credentials.username, credentials.password, renewing: true);
       return true;
     } on InvalidCredentialsException {
       await store.clear();
       return false;
-    } catch (_) {
+    } on UnexpectedLoginException {
       return false;
     }
   }
 
-  /// Called when the server no longer accepts the saved session.
+  /// Called when the server no longer accepts the saved session, or when the
+  /// student would rather log in than wait for it to be checked.
   void sessionExpired() => state = const AsyncData(AuthStatus.loggedOut);
 }

@@ -40,11 +40,12 @@ String formatEuro(double value) =>
 /// "Tra 5 giorni", or "" once it has passed.
 String daysUntil(DateTime day, {DateTime? today}) {
   final now = today ?? DateTime.now();
-  final days = DateTime(
+  // In UTC every day has 24 hours, also when summer time starts.
+  final days = DateTime.utc(
     day.year,
     day.month,
     day.day,
-  ).difference(DateTime(now.year, now.month, now.day)).inDays;
+  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
   return switch (days) {
     < 0 => '',
     0 => 'Oggi',

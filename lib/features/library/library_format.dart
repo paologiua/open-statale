@@ -1,5 +1,6 @@
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/library.dart';
+import 'package:open_statale/models/rome_time.dart';
 
 const _weekdays = [
   'lunedì',
@@ -82,7 +83,7 @@ String accessLabel(LibraryRoom room) => switch (room.access) {
       message: 'Prenota una sala o entra con il QR code.',
     );
   }
-  final time = now ?? DateTime.now();
+  final time = now ?? romeNow();
   if (!next.start.isAfter(time)) {
     return (
       title: 'Hai un posto',

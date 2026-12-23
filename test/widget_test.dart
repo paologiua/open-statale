@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:open_statale/models/timetable.dart';
@@ -194,7 +195,7 @@ void main() {
 
     await tester.tap(find.text('Carriera').last);
     await tester.pumpAndSettle();
-    expect(find.text('Hai 42 CFU su 45, ne mancano 3.'), findsOneWidget);
+    expect(find.text('Hai 15 CFU su 45, ne mancano 30.'), findsOneWidget);
     expect(find.text('Media ponderata'), findsOneWidget);
     expect(find.text('103,40/110'), findsOneWidget);
 
@@ -1053,6 +1054,28 @@ void main() {
         find.bySemanticsLabel('QR code della prenotazione'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('one seat at a time can be booked', (tester) async {
+      final source = await openLibraries(tester);
+      final gate = Completer<void>();
+      source.bookingGate = gate.future;
+      await tapVisible(tester, find.text('Sale'));
+      await tapVisible(tester, find.text(sampleBookableRoom.name));
+      await tapVisible(tester, find.text('09:00 – 10:00'));
+      await tester.tap(find.text('Prenota'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.bySemanticsLabel(RegExp('Prenotazione in corso')), findsOneWidget);
+      await tester.tap(find.text('11:00 – 12:00'), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Prenoti un posto?'), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(source.recaptchaTokens, hasLength(1));
+      expect(find.text('PDF della prenotazione'), findsOneWidget);
     });
 
     testWidgets('does not book when the reCAPTCHA is abandoned', (

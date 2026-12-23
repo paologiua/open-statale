@@ -49,4 +49,13 @@ void main() {
     expect(degreeTypeLabel('Laurea Magistrale'), 'Laurea magistrale');
     expect(degreeTypeLabel(''), '');
   });
+
+  test('daysUntil counts the days when summer time starts', () {
+    final today = DateTime(2027, 3, 28);
+    expect(daysUntil(DateTime(2027, 3, 29), today: today), 'Domani');
+    expect(
+      daysUntil(DateTime(2027, 4, 10), today: DateTime(2027, 3, 20)),
+      'Tra 21 giorni',
+    );
+  });
 }

@@ -119,7 +119,7 @@ class ForecastPath {
 class AverageForecast {
   AverageForecast(StudentData data) {
     if (!data.hasWeightedAverage) return;
-    final earned = data.career.totalCfu;
+    final earned = data.earnedCfu;
     var cfu = 0.0;
     final averages = {
       for (final step in CareerStatistics(data.transcript).averages)

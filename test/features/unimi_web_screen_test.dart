@@ -55,4 +55,14 @@ void main() {
       );
     }
   });
+
+  test('only a page that could not be loaded is a failure', () {
+    // No network, on iOS and Android.
+    expect(isPageFailure(code: -1009, isForMainFrame: true), isTrue);
+    expect(isPageFailure(code: -2, isForMainFrame: null), isTrue);
+    // Replaced by another load, opened elsewhere, a part of the page.
+    expect(isPageFailure(code: -999, isForMainFrame: true), isFalse);
+    expect(isPageFailure(code: 102, isForMainFrame: true), isFalse);
+    expect(isPageFailure(code: -1009, isForMainFrame: false), isFalse);
+  });
 }

@@ -3,6 +3,7 @@ import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/library.dart';
+import 'package:open_statale/models/rome_time.dart';
 
 /// A booking in a list: when, where and its code. Opens the booking with its
 /// QR code.
@@ -14,7 +15,7 @@ class LibraryReservationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = reservation;
-    final countdown = r.isOver() ? '' : daysUntil(r.start);
+    final countdown = r.isOver() ? '' : daysUntil(r.start, today: romeNow());
     final place = [
       if (r.libraryName.isNotEmpty) r.libraryName,
       if (r.seat.isNotEmpty) r.seat,

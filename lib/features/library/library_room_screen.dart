@@ -6,6 +6,7 @@ import 'package:open_statale/features/library/library_flows.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/library/widgets/access_pass_card.dart';
 import 'package:open_statale/models/library.dart';
+import 'package:open_statale/models/rome_time.dart';
 import 'package:open_statale/services/link_opener.dart';
 
 /// A reading room: its notice and, when it is booked, the free times by
@@ -149,7 +150,7 @@ class _Notice extends ConsumerWidget {
   }
 }
 
-class _Slots extends ConsumerWidget {
+class _Slots extends ConsumerStatefulWidget {
   const _Slots({required this.room, required this.day, required this.duration});
 
   final LibraryRoom room;
@@ -157,14 +158,39 @@ class _Slots extends ConsumerWidget {
   final Duration duration;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final provider = librarySlotsProvider(room, day, duration);
+  ConsumerState<_Slots> createState() => _SlotsState();
+}
+
+class _SlotsState extends ConsumerState<_Slots> {
+  /// The time being booked: until it is done no other can be chosen.
+  LibrarySlot? _booking;
+
+  Future<void> _book(LibrarySlot slot) async {
+    try {
+      await bookSlot(
+        context,
+        ref,
+        slot,
+        onConfirmed: () => setState(() => _booking = slot),
+      );
+    } finally {
+      if (mounted) setState(() => _booking = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = librarySlotsProvider(
+      widget.room,
+      widget.day,
+      widget.duration,
+    );
     return AsyncValueView(
       value: ref.watch(provider),
       loading: (_) => const AppSkeleton(height: 160, radius: AppRadii.lg),
       onRetry: () => ref.invalidate(provider),
       data: (context, slots) {
-        final now = DateTime.now();
+        final now = romeNow();
         final free = slots
             .where((s) => s.available > 0 && s.end.isAfter(now))
             .toList();
@@ -190,10 +216,16 @@ class _Slots extends ConsumerWidget {
                       tone: AppTextTone.muted,
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    const AppIcon(AppIcons.chevronRight, size: 18),
+                    if (slot == _booking)
+                      const AppSpinner(
+                        size: AppSpinnerSize.sm,
+                        semanticLabel: 'Prenotazione in corso',
+                      )
+                    else
+                      const AppIcon(AppIcons.chevronRight, size: 18),
                   ],
                 ),
-                onPress: () => bookSlot(context, ref, slot),
+                onPress: _booking == null ? () => _book(slot) : null,
               ),
           ],
         );

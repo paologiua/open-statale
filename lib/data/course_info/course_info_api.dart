@@ -12,6 +12,8 @@ class CourseInfoApi {
           Dio(
             BaseOptions(
               baseUrl: baseUrl,
+              connectTimeout: const Duration(seconds: 15),
+              receiveTimeout: const Duration(seconds: 30),
               // Pages that don't exist answer 404: no exception for them.
               validateStatus: (status) => status != null && status < 500,
             ),

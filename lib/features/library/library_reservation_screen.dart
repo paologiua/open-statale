@@ -7,6 +7,7 @@ import 'package:open_statale/features/library/library_flows.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/library/widgets/library_ticket.dart';
 import 'package:open_statale/models/library.dart';
+import 'package:open_statale/models/rome_time.dart';
 import 'package:open_statale/services/calendar_adder.dart';
 
 /// A booking: the QR code to show at the entrance, its details and what can
@@ -97,8 +98,8 @@ class LibraryReservationScreen extends ConsumerWidget {
       .read(calendarAdderProvider)
       .add(
         title: r.roomName.isEmpty ? 'Biblioteca' : r.roomName,
-        start: r.start,
-        end: r.end,
+        start: romeInstant(r.start),
+        end: romeInstant(r.end),
         location: r.libraryName.isEmpty ? null : r.libraryName,
         notes:
             'Prenotazione ${r.code}: mostra il QR code all\'ingresso '

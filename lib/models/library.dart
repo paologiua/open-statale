@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:open_statale/models/rome_time.dart';
 import 'package:open_statale/models/notice.dart';
 
 /// How a reading room can be used today, as its description on the booking
@@ -175,7 +176,8 @@ class LibraryReservation {
   /// PNG of the QR code to show at the entrance, when already loaded.
   final Uint8List? qrCode;
 
-  bool isOver({DateTime? now}) => !end.isAfter(now ?? DateTime.now());
+  /// [now] is the clock in Rome, like [end].
+  bool isOver({DateTime? now}) => !end.isAfter(now ?? romeNow());
 
   LibraryReservation withDetail({int? entryId, Uint8List? qrCode}) =>
       LibraryReservation(

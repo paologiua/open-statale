@@ -39,6 +39,13 @@ WebDestination webDestination(Uri uri) {
   return inApp ? WebDestination.inApp : WebDestination.external;
 }
 
+/// Whether a page couldn't be loaded, so there is nothing to show. Not when
+/// iOS reports as errors the loads that were replaced by another (-999) or
+/// that the app stopped to open them elsewhere (102), nor for a part of the
+/// page.
+bool isPageFailure({required int code, required bool? isForMainFrame}) =>
+    isForMainFrame != false && code != -999 && code != 102;
+
 /// A page of a UniMI service, opened already logged in: the CAS cookies of
 /// the app's session are handed to the web view, so the service's own
 /// checks (`cas.unimi.it/authorize`) pass as in a browser.
@@ -57,6 +64,7 @@ class _UnimiWebScreenState extends ConsumerState<UnimiWebScreen> {
   /// in.
   WebViewController? _controller;
   double _progress = 0;
+  bool _failed = false;
 
   /// The last address moved to https, until a page loads: asked again before
   /// that, the service insists on http and would go round in circles.
@@ -70,9 +78,9 @@ class _UnimiWebScreenState extends ConsumerState<UnimiWebScreen> {
 
   Future<void> _start() async {
     final cookies = WebViewCookieManager();
-    // Nothing left from another account.
-    await cookies.clearCookies();
     try {
+      // Nothing left from another account.
+      await cookies.clearCookies();
       for (final cookie in await _sessionCookies()) {
         await cookies.setCookie(
           WebViewCookie(
@@ -95,13 +103,35 @@ class _UnimiWebScreenState extends ConsumerState<UnimiWebScreen> {
         NavigationDelegate(
           onNavigationRequest: _onNavigation,
           onPageFinished: (_) => _secured = null,
+          onWebResourceError: (error) {
+            final failure = isPageFailure(
+              code: error.errorCode,
+              isForMainFrame: error.isForMainFrame,
+            );
+            if (failure && mounted) setState(() => _failed = true);
+          },
           onProgress: (progress) {
             if (mounted) setState(() => _progress = progress / 100);
           },
         ),
       );
     setState(() => _controller = controller);
-    await controller.loadRequest(Uri.parse(widget.page.url));
+    try {
+      await controller.loadRequest(Uri.parse(widget.page.url));
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  /// From the first page again, with a new web view.
+  void _retry() {
+    setState(() {
+      _failed = false;
+      _controller = null;
+      _progress = 0;
+      _secured = null;
+    });
+    _start();
   }
 
   /// The CAS cookies, renewing the session first if it has expired and the
@@ -138,7 +168,7 @@ class _UnimiWebScreenState extends ConsumerState<UnimiWebScreen> {
   /// Back goes back in the service's pages first, then closes.
   Future<void> _back() async {
     final controller = _controller;
-    if (controller != null && await controller.canGoBack()) {
+    if (!_failed && controller != null && await controller.canGoBack()) {
       await controller.goBack();
     } else if (mounted) {
       Navigator.of(context).pop();
@@ -153,14 +183,22 @@ class _UnimiWebScreenState extends ConsumerState<UnimiWebScreen> {
     },
     child: AppScaffold(
       header: AppDetailHeader(title: widget.page.title, onBack: _back),
-      body: Stack(
-        children: [
-          if (_controller case final controller?)
-            WebViewWidget(controller: controller),
-          if (_controller == null || _progress < 1)
-            const Center(child: AppSpinner(semanticLabel: 'Caricamento')),
-        ],
-      ),
+      body: _failed
+          ? ErrorState(
+              title: 'Pagina non disponibile',
+              message:
+                  'Non riesco ad aprire la pagina dell\'Ateneo. Controlla la '
+                  'connessione e riprova.',
+              onRetry: _retry,
+            )
+          : Stack(
+              children: [
+                if (_controller case final controller?)
+                  WebViewWidget(controller: controller),
+                if (_controller == null || _progress < 1)
+                  const Center(child: AppSpinner(semanticLabel: 'Caricamento')),
+              ],
+            ),
     ),
   );
 }

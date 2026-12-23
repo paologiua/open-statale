@@ -3,6 +3,7 @@ import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/library.dart';
+import 'package:open_statale/models/rome_time.dart';
 
 /// The day, the hours and the seat of a booking, as lines of a ticket.
 class ReservationRows extends StatelessWidget {
@@ -41,6 +42,7 @@ class NextReservationTicket extends StatelessWidget {
     final r = reservation;
     final colors = context.colors;
     final tint = colors.violet;
+    final countdown = daysUntil(r.start, today: romeNow());
     return TicketCard(
       tint: tint,
       top: Column(
@@ -56,9 +58,7 @@ class NextReservationTicket extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.sm),
               AppBadge(
-                label: daysUntil(r.start).isEmpty
-                    ? 'In corso'
-                    : daysUntil(r.start),
+                label: countdown.isEmpty ? 'In corso' : countdown,
                 tint: AppTint(
                   background: colors.card,
                   foreground: colors.foreground,

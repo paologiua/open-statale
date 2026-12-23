@@ -11,6 +11,7 @@ import 'package:open_statale/data/scraping/scraping_unimi_data_source.dart';
 import 'package:open_statale/data/scraping/unimi_http_client.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/models/library.dart';
+import 'package:open_statale/models/rome_time.dart';
 
 import 'library_fixtures.dart';
 
@@ -255,8 +256,8 @@ void main() {
     final room = _room(30);
     final slot = LibrarySlot(
       room: room,
-      start: DateTime.fromMillisecondsSinceEpoch(1797930000 * 1000),
-      end: DateTime.fromMillisecondsSinceEpoch(1797933600 * 1000),
+      start: romeClock(DateTime.fromMillisecondsSinceEpoch(1797930000 * 1000)),
+      end: romeClock(DateTime.fromMillisecondsSinceEpoch(1797933600 * 1000)),
       available: 8,
     );
     final booking = await _source(adapter)
@@ -325,11 +326,11 @@ void main() {
     expect(store['area'], 79);
     expect(
       store['start_time'],
-      DateTime(2026, 12, 18, 13, 1).millisecondsSinceEpoch ~/ 1000,
+      DateTime.utc(2026, 12, 18, 12, 1).millisecondsSinceEpoch ~/ 1000,
     );
     expect(
       store['end_time'],
-      DateTime(2026, 12, 18, 23).millisecondsSinceEpoch ~/ 1000,
+      DateTime.utc(2026, 12, 18, 22).millisecondsSinceEpoch ~/ 1000,
     );
   });
 

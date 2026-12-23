@@ -110,19 +110,32 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     final http = await _http;
     final response = await http.get(homeUrl);
     if (_isCasLogin(response.realUri)) return false;
+    _checkPage(response);
     _cachedHomeHtml = response.data;
     return true;
   }
 
   @override
-  Future<void> login(String username, String password) async {
+  Future<void> login(
+    String username,
+    String password, {
+    bool renewing = false,
+  }) async {
     final http = await _http;
     _cachedHomeHtml = null;
+    if (!renewing) {
+      // The sessions of the services outlive the CAS one: whoever logs in
+      // now must not find those of the student before.
+      _library.forgetUser();
+      await http.clearCookies();
+    }
 
     final loginPage = await http.get(
       casLoginUrl,
       queryParameters: {'service': serviceUrl},
     );
+    // Sent back to the portal: another request has just renewed the session.
+    if (!_isCasLogin(loginPage.realUri)) return;
     final fields = UnimiHtmlParser.parseLoginFormFields(loginPage.data ?? '')
       ..['username'] = username
       ..['password'] = password;
@@ -137,7 +150,8 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     );
 
     if (_isCasLogin(response.realUri)) {
-      throw UnimiHtmlParser.parseLoginError(response.data ?? '');
+      throw UnimiHtmlParser.parseLoginError(response.data ?? '') ??
+          const UnexpectedLoginException();
     }
     if (response.realUri.toString() == homeUrl) {
       _cachedHomeHtml = response.data;
@@ -182,9 +196,8 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   /// asks to log in again: the home page works without it.
   Future<String?> _getPlanExamList() async {
     try {
-      final page = await _getPlanExamsPage().timeout(
-        const Duration(seconds: 8),
-      );
+      final page = await _inTurn(() => _getExamPage(Uri.parse(planExamsUrl)))
+          .timeout(const Duration(seconds: 8));
       return page.html;
     } catch (_) {
       return null;
@@ -220,7 +233,15 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   Future<String> _getPage(String url) async {
     final response = await (await _http).get(url);
     if (_isCasLogin(response.realUri)) throw const SessionExpiredException();
+    _checkPage(response);
     return response.data ?? '';
+  }
+
+  /// An error page would read as a student without exams or fees.
+  static void _checkPage(Response<String> response) {
+    if ((response.statusCode ?? 0) >= 400) {
+      throw StateError('unimia returned ${response.statusCode}');
+    }
   }
 
   @override
@@ -238,8 +259,8 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   }
 
   @override
-  Future<List<PlanExam>> fetchPlanExams() async {
-    final list = await _getPlanExamsPage();
+  Future<List<PlanExam>> fetchPlanExams() => _inTurn(() async {
+    final list = await _getExamPage(Uri.parse(planExamsUrl));
     final exams = <PlanExam>[];
     // One page at a time: the site serves the pages of a session in order.
     for (final (exam, link) in UnimiHtmlParser.parsePlanExams(list.html)) {
@@ -250,32 +271,37 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
       exams.add(exam.withSessions(sessions));
     }
     return exams;
-  }
+  });
 
   @override
-  Future<({List<PlanExam> plan, List<PlanExam> others})>
-  fetchDegreeExams() async {
-    final list = await _getPlanExamsPage();
-    final plan = [
-      for (final (exam, _) in UnimiHtmlParser.parsePlanExams(list.html)) exam,
-    ];
-    final inPlan = {for (final exam in plan) exam.code};
-    final others = [
-      for (final (exam, _) in await _degreeExamRows())
-        if (!inPlan.contains(exam.code)) exam,
-    ];
-    int byName(PlanExam a, PlanExam b) => a.name.compareTo(b.name);
-    return (plan: plan..sort(byName), others: others..sort(byName));
+  Future<({List<PlanExam> plan, List<PlanExam> others})> fetchDegreeExams() =>
+      _inTurn(() async {
+        final list = await _getExamPage(Uri.parse(planExamsUrl));
+        final plan = [
+          for (final (exam, _) in UnimiHtmlParser.parsePlanExams(list.html))
+            exam,
+        ];
+        final inPlan = {for (final exam in plan) exam.code};
+        final others = [
+          for (final (exam, _) in await _degreeExamRows())
+            if (!inPlan.contains(exam.code)) exam,
+        ];
+        int byName(PlanExam a, PlanExam b) => a.name.compareTo(b.name);
+        return (plan: plan..sort(byName), others: others..sort(byName));
+      });
+
+  /// The last read of the exam registration service, done or not.
+  Future<void> _lastExamRead = Future.value();
+
+  /// Runs [read] once the reads of the exam registration service asked for
+  /// before are over. Each opens a list and then follows its links, and the
+  /// site only keeps the links of the page last opened: two reads at once
+  /// would break each other's. Not to be nested.
+  Future<T> _inTurn<T>(Future<T> Function() read) {
+    final result = _lastExamRead.then((_) => read());
+    _lastExamRead = result.then((_) {}, onError: (_) {});
+    return result;
   }
-
-  Future<({Uri uri, String html})>? _planExamsPage;
-
-  /// The page of the exams of the plan. Who asks for it while it is loading
-  /// shares the request: at startup two at once could each open a session of
-  /// the service, and the links of the first would stop working.
-  Future<({Uri uri, String html})> _getPlanExamsPage() =>
-      _planExamsPage ??= _getExamPage(Uri.parse(planExamsUrl))
-          .whenComplete(() => _planExamsPage = null);
 
   /// The rows of every page of "Esami del tuo corso di studio", with their
   /// links resolved. Stops at the row of [untilCode], whose link is then
@@ -301,32 +327,33 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   }
 
   @override
-  Future<List<ExamSession>> fetchExamSessions(String examCode) async {
-    final list = await _getPlanExamsPage();
-    final planLink = UnimiHtmlParser.parsePlanExams(list.html)
-        .where((row) => row.$1.code == examCode)
-        .firstOrNull
-        ?.$2;
-    final Uri link;
-    if (planLink != null) {
-      link = list.uri.resolve(planLink);
-    } else {
-      // Not in the plan: look for it among the exams of the degree course.
-      final rows = await _degreeExamRows(untilCode: examCode);
-      final last = rows.lastOrNull;
-      if (last == null || last.$1.code != examCode) return const [];
-      link = last.$2;
-    }
+  Future<List<ExamSession>> fetchExamSessions(String examCode) =>
+      _inTurn(() async {
+        final list = await _getExamPage(Uri.parse(planExamsUrl));
+        final planLink = UnimiHtmlParser.parsePlanExams(list.html)
+            .where((row) => row.$1.code == examCode)
+            .firstOrNull
+            ?.$2;
+        final Uri link;
+        if (planLink != null) {
+          link = list.uri.resolve(planLink);
+        } else {
+          // Not in the plan: look for it among the exams of the degree course.
+          final rows = await _degreeExamRows(untilCode: examCode);
+          final last = rows.lastOrNull;
+          if (last == null || last.$1.code != examCode) return const [];
+          link = last.$2;
+        }
 
-    return _sessionsAt(link);
-  }
+        return _sessionsAt(link);
+      });
 
   @override
   Future<PlanExam?> fetchPlanExam({
     required String code,
     required String name,
-  }) async {
-    final list = await _getPlanExamsPage();
+  }) => _inTurn(() async {
+    final list = await _getExamPage(Uri.parse(planExamsUrl));
     final rows = UnimiHtmlParser.parsePlanExams(list.html);
     final wanted = normalizeCode(code);
     final key = nameKey(name);
@@ -340,7 +367,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     if (row == null) return null;
     final (exam, link) = row;
     return exam.withSessions(await _sessionsAt(list.uri.resolve(link)));
-  }
+  });
 
   /// The sessions listed by the page of an exam, with their details.
   Future<List<ExamSession>> _sessionsAt(Uri link) async {
@@ -355,58 +382,62 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
   }
 
   @override
-  Future<List<ConfirmedRegistration>> fetchConfirmedRegistrations() async {
-    final list = await _getExamPage(Uri.parse(confirmedRegistrationsUrl));
-    final registrations = <ConfirmedRegistration>[];
-    // One page at a time, like the exam sessions.
-    for (final (registration, link)
-        in UnimiHtmlParser.parseConfirmedRegistrations(list.html)) {
-      try {
-        final summary = await _getExamPage(list.uri.resolve(link));
-        registrations.add(
-          UnimiHtmlParser.parseRegistrationSummary(summary.html, registration),
-        );
-      } on SessionExpiredException {
-        rethrow;
-      } catch (_) {
-        // The list already has course and date.
-        registrations.add(registration);
-      }
-    }
-    return registrations;
-  }
+  Future<List<ConfirmedRegistration>> fetchConfirmedRegistrations() =>
+      _inTurn(() async {
+        final list = await _getExamPage(Uri.parse(confirmedRegistrationsUrl));
+        final registrations = <ConfirmedRegistration>[];
+        // One page at a time, like the exam sessions.
+        for (final (registration, link)
+            in UnimiHtmlParser.parseConfirmedRegistrations(list.html)) {
+          try {
+            final summary = await _getExamPage(list.uri.resolve(link));
+            registrations.add(
+              UnimiHtmlParser.parseRegistrationSummary(
+                summary.html,
+                registration,
+              ),
+            );
+          } on SessionExpiredException {
+            rethrow;
+          } catch (_) {
+            // The list already has course and date.
+            registrations.add(registration);
+          }
+        }
+        return registrations;
+      });
 
   @override
-  Future<Uint8List> fetchRegistrationReceipt(
-    String examCode,
-    String date,
-  ) async {
-    final list = await _getExamPage(Uri.parse(confirmedRegistrationsUrl));
-    final link = UnimiHtmlParser.parseConfirmedRegistrations(list.html)
-        .where((row) => row.$1.code == examCode && row.$1.date == date)
-        .firstOrNull
-        ?.$2;
-    if (link == null) throw StateError('Registration not found');
+  Future<Uint8List> fetchRegistrationReceipt(String examCode, String date) =>
+      _inTurn(() async {
+        final list = await _getExamPage(Uri.parse(confirmedRegistrationsUrl));
+        final link = UnimiHtmlParser.parseConfirmedRegistrations(list.html)
+            .where((row) => row.$1.code == examCode && row.$1.date == date)
+            .firstOrNull
+            ?.$2;
+        if (link == null) throw StateError('Registration not found');
 
-    final summary = await _getExamPage(list.uri.resolve(link));
-    final receipt = UnimiHtmlParser.receiptLink(summary.html);
-    if (receipt == null) throw StateError('Receipt not found');
-    final uri = summary.uri.resolve(receipt);
-    _checkReadOnly(uri);
+        final summary = await _getExamPage(list.uri.resolve(link));
+        final receipt = UnimiHtmlParser.receiptLink(summary.html);
+        if (receipt == null) throw StateError('Receipt not found');
+        final uri = summary.uri.resolve(receipt);
+        _checkReadOnly(uri);
 
-    final response = await (await _http).getBytes(uri.toString());
-    if (_isCasLogin(response.realUri)) throw const SessionExpiredException();
-    final bytes = Uint8List.fromList(response.data ?? const []);
-    // "%PDF": anything else is an error page.
-    final isPdf =
-        bytes.length > 4 &&
-        bytes[0] == 0x25 &&
-        bytes[1] == 0x50 &&
-        bytes[2] == 0x44 &&
-        bytes[3] == 0x46;
-    if (!isPdf) throw StateError('The receipt is not a PDF');
-    return bytes;
-  }
+        final response = await (await _http).getBytes(uri.toString());
+        if (_isCasLogin(response.realUri)) {
+          throw const SessionExpiredException();
+        }
+        final bytes = Uint8List.fromList(response.data ?? const []);
+        // "%PDF": anything else is an error page.
+        final isPdf =
+            bytes.length > 4 &&
+            bytes[0] == 0x25 &&
+            bytes[1] == 0x50 &&
+            bytes[2] == 0x44 &&
+            bytes[3] == 0x46;
+        if (!isPdf) throw StateError('The receipt is not a PDF');
+        return bytes;
+      });
 
   /// [session] with its "Ulteriori informazioni" box, loaded like the site's
   /// own script does. Without details if they can't be loaded.

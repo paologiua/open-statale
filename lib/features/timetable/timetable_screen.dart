@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/controllers/timetable_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/library/library_format.dart';
@@ -52,12 +51,32 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
   void _move(int days) =>
       _select(DateTime(_day.year, _day.month, _day.day + days));
 
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // The tab stays alive, also overnight while the app is suspended.
+    _lifecycle = AppLifecycleListener(onResume: _updateToday);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Follows the calendar. The chosen day moves too if it was today.
+  void _updateToday() => setState(() {
+    final today = _dayOf(_now);
+    if (_day == _today) _day = today;
+    _today = today;
+  });
+
   Future<void> _refresh() async {
     // A new day may have started since the tab was opened.
-    setState(() => _today = _dayOf(_now));
-    ref
-      ..invalidate(degreeExamsProvider)
-      ..invalidate(lessonsProvider);
+    _updateToday();
+    reloadTimetable(ref);
     await ref.read(lessonsProvider.future);
   }
 
@@ -154,7 +173,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
                 ? AsyncValueView(
                     value: lessons,
                     loading: (_) => const _AgendaSkeleton(),
-                    onRetry: () => ref.invalidate(lessonsProvider),
+                    onRetry: () => reloadTimetable(ref),
                     data: (context, all) => byWeek
                         ? WeekAgenda(
                             key: ValueKey(monday),

@@ -158,6 +158,36 @@ void main() {
       );
     });
 
+    test('without network keeps the credentials and the session', () async {
+      container = createContainer(hasSavedSession: true, saved: remembered);
+      await container.read(authControllerProvider.future);
+      source
+        ..sessionExpired = true
+        ..loginError = StateError('offline');
+
+      final student = container.listen(studentControllerProvider, (_, __) {});
+      await pumpEventQueue();
+
+      expect(student.read().error, isA<StateError>());
+      expect(credentials.saved, remembered);
+      expect(container.read(authControllerProvider).value, AuthStatus.loggedIn);
+    });
+
+    test('logs in even if the credentials cannot be kept', () async {
+      container = createContainer();
+      await container.read(authControllerProvider.future);
+      credentials.broken = true;
+
+      await auth().login(
+        remembered.username,
+        remembered.password,
+        remember: true,
+      );
+
+      expect(container.read(authControllerProvider).value, AuthStatus.loggedIn);
+      expect(auth().credentialsNotSaved, isTrue);
+    });
+
     test('logout forgets the credentials', () async {
       container = createContainer(hasSavedSession: true, saved: remembered);
       await container.read(authControllerProvider.future);

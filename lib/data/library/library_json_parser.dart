@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:beautiful_soup_dart/beautiful_soup.dart';
 import 'package:open_statale/models/library.dart';
 import 'package:open_statale/models/notice.dart';
+import 'package:open_statale/models/rome_time.dart';
 
 /// Turns the JSON of the library booking portal (prenotabiblio.sba.unimi.it)
 /// into domain models. Pure functions, no I/O.
@@ -283,7 +284,7 @@ class LibraryJsonParser {
   }
 
   static DateTime? _time(Object? seconds) => switch (_int(seconds)) {
-    final s? => DateTime.fromMillisecondsSinceEpoch(s * 1000),
+    final s? => romeClock(DateTime.fromMillisecondsSinceEpoch(s * 1000)),
     null => null,
   };
 

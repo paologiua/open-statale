@@ -8,7 +8,15 @@ import 'package:open_statale/models/timetable.dart';
 /// courses and their courses, with Telegram groups and useful links.
 class StudentiUnimiApi {
   StudentiUnimiApi({Dio? dio})
-    : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl));
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              baseUrl: baseUrl,
+              connectTimeout: const Duration(seconds: 15),
+              receiveTimeout: const Duration(seconds: 30),
+            ),
+          );
 
   static const baseUrl = 'https://api.studentiunimi.it/api/';
 

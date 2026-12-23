@@ -7,6 +7,7 @@ import 'package:open_statale/data/library/library_json_parser.dart';
 import 'package:open_statale/data/scraping/unimi_http_client.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/models/library.dart';
+import 'package:open_statale/models/rome_time.dart';
 
 /// Client of the library booking portal, prenotabiblio.sba.unimi.it
 /// (EasyStaff "portalePlanning"), which talks to its JSON API the way the
@@ -51,6 +52,11 @@ class LibraryApi {
   static const _origin = 'https://prenotabiblio.sba.unimi.it';
 
   Future<_User>? _user;
+
+  /// Forgets who is logged in, before someone logs in by hand: it may be
+  /// another student. The QR codes stay, the portal wouldn't send them again;
+  /// they are only shown with the bookings of their owner.
+  void forgetUser() => _user = null;
 
   /// Forgets the portal session and the saved QR codes, for a logout.
   Future<void> reset() async {
@@ -136,7 +142,7 @@ class LibraryApi {
     Duration duration, {
     DateTime? today,
   }) async {
-    final now = today ?? DateTime.now();
+    final now = today ?? romeNow();
     final start = DateTime(now.year, now.month, now.day);
     final months = [
       DateTime(now.year, now.month),
@@ -187,7 +193,7 @@ class LibraryApi {
     required String recaptchaToken,
     DateTime? now,
   }) async {
-    final today = now ?? DateTime.now();
+    final today = now ?? romeNow();
     final json = await _get(
       'api/entry/${pass.id}/schedule/${_day(today)}/${_library(pass)}/0',
       user: true,
@@ -451,7 +457,8 @@ class LibraryApi {
   static String _two(int n) => n.toString().padLeft(2, '0');
   static String _month(DateTime d) => '${d.year}-${_two(d.month)}';
   static String _day(DateTime d) => '${_month(d)}-${_two(d.day)}';
-  static int _epoch(DateTime d) => d.millisecondsSinceEpoch ~/ 1000;
+  static int _epoch(DateTime d) =>
+      romeInstant(d).millisecondsSinceEpoch ~/ 1000;
   static int _seconds(Duration d) => d.inSeconds;
 }
 

@@ -167,4 +167,24 @@ void main() {
       '',
     );
   });
+
+  test('credits outside the plan do not complete it', () {
+    final data = StudentData(
+      profile: sampleStudent.profile,
+      curriculum: [CurriculumData(code: 'X', course: 'RETI', cfu: '120')],
+      career: CareerData(
+        recordedExamsNumber: 0,
+        votesAverage: 0,
+        lastRecordedExam: LastRecordedExam(course: '', date: '', vote: ''),
+        totalCfu: 120,
+      ),
+      transcript: Transcript(
+        exams: [passed('LOGICA', 108, '10-02-2026')],
+        weightedAverage: 28,
+        totalCfu: 108,
+      ),
+    );
+    expect(data.earnedCfu, 108);
+    expect(AverageForecast(data).missing, 12);
+  });
 }

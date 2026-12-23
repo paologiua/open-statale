@@ -7,7 +7,7 @@ import 'package:open_statale/models/student_data.dart';
 /// The mint band of the Career tab, as tall as the one of Home: how far the
 /// degree is, in a few words and in credits.
 IllustratedHero careerBand(BuildContext context, StudentData data) {
-  final earned = data.career.totalCfu;
+  final earned = data.earnedCfu;
   final planned = plannedCfu(data.curriculum);
   return IllustratedHero(
     color: context.colors.artMint,

@@ -50,6 +50,22 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   HomeSection _section = HomeSection.today;
 
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Lessons and countdowns depend on the time, and the app may have been
+    // suspended for days.
+    _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   void _open(HomeSection section) => setState(() => _section = section);
 
   Future<void> _refresh() => switch (_section) {

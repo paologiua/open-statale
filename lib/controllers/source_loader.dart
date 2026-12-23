@@ -5,7 +5,8 @@ import 'package:open_statale/data/unimi_data_source_provider.dart';
 
 /// Runs [load] on the data source. If the single sign-on has expired, the
 /// session is renewed with the saved credentials ("Resta connesso") and
-/// [load] runs once more; without them the user goes back to the login.
+/// [load] runs once more; without them the user goes back to the login. If
+/// it can't be renewed for lack of network, that is the error.
 Future<T> loadFromSource<T>(
   Ref ref,
   Future<T> Function(UnimiDataSource source) load,

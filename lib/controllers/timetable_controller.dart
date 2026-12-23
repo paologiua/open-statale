@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:open_statale/controllers/degree_courses_controller.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
@@ -136,6 +137,18 @@ Future<List<Lesson>> lessons(Ref ref) async {
     if (saved == null) rethrow;
     return saved;
   }
+}
+
+/// Loads the lessons again and what they are worked out from. The catalog is
+/// downloaded again only if it failed: it is large and changes rarely.
+void reloadTimetable(WidgetRef ref) {
+  if (ref.read(timetableCatalogProvider).hasError) {
+    ref.invalidate(timetableCatalogProvider);
+  }
+  ref
+    ..invalidate(degreeExamsProvider)
+    ..invalidate(planTimetableProvider)
+    ..invalidate(lessonsProvider);
 }
 
 /// The lessons of [day], by start.

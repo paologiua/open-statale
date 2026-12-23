@@ -117,7 +117,7 @@ class _PlanCourses extends ConsumerWidget {
   Widget _plan(BuildContext context, WidgetRef ref) => AsyncValueView(
     value: ref.watch(planTimetableProvider),
     loading: (_) => const AppSkeleton(height: 240, radius: AppRadii.lg),
-    onRetry: () => ref.invalidate(planTimetableProvider),
+    onRetry: () => reloadTimetable(ref),
     data: (context, plan) => plan.courses.isEmpty
         ? const AppText(
             'Nessun esame del piano ancora da sostenere ha un orario '

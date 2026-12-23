@@ -10,7 +10,13 @@ import 'package:open_statale/data/unimi_data_source.dart';
 import 'exam_results_fixtures.dart';
 import 'exam_sessions_fixtures.dart';
 import 'unimi_html_parser_test.dart'
-    show bookingsHtml, careerHtml, homeHtml, noticeHtml, noticeListHtml;
+    show
+        bookingsHtml,
+        careerHtml,
+        homeHtml,
+        loginErrorHtml,
+        noticeHtml,
+        noticeListHtml;
 
 /// Answers each URL from a map. Unknown URLs fail like a network error.
 class _FakeAdapter implements HttpClientAdapter {
@@ -199,6 +205,67 @@ void main() {
     );
   });
 
+  group('login', () {
+    const cas = ScrapingUnimiDataSource.casLoginUrl;
+
+    test('is done if CAS sends back to the portal at once', () async {
+      final adapter = _FakeAdapter(
+        (uri) => uri.host == 'cas.unimi.it'
+            ? _redirect(ScrapingUnimiDataSource.homeUrl)
+            : _page(homeHtml),
+      );
+      await _source(adapter).login('user', 'password', renewing: true);
+      // The form was not posted: that would look like a wrong password.
+      expect(adapter.requested.where((u) => '$u' == cas), isEmpty);
+    });
+
+    test('tells wrong credentials from any other refusal', () async {
+      Future<void> login(String html) =>
+          _source(_FakeAdapter((_) => _page(html))).login('user', 'password');
+      await expectLater(
+        login(loginErrorHtml),
+        throwsA(isA<InvalidCredentialsException>()),
+      );
+      await expectLater(
+        login('<html>manutenzione</html>'),
+        throwsA(isA<UnexpectedLoginException>()),
+      );
+    });
+
+    test('by hand forgets who was logged in, a renewal does not', () async {
+      final uri = Uri.parse('https://studente.unimi.it/');
+      for (final renewing in [false, true]) {
+        final jar = CookieJar();
+        await jar.saveFromResponse(uri, [Cookie('session', 'old')]);
+        final source = ScrapingUnimiDataSource(
+          cookieJarFactory: () async => jar,
+          dio: Dio()
+            ..httpClientAdapter = _FakeAdapter((_) => _page(loginErrorHtml)),
+          libraryQrStore: () async => null,
+        );
+        await expectLater(
+          source.login('user', 'password', renewing: renewing),
+          throwsA(isA<InvalidCredentialsException>()),
+        );
+        expect(
+          await jar.loadForRequest(uri),
+          hasLength(renewing ? 1 : 0),
+          reason: 'renewing: $renewing',
+        );
+      }
+    });
+  });
+
+  test('an error page of unimia is an error, not an empty career', () async {
+    final source = _source(
+      _FakeAdapter(
+        (_) => ResponseBody.fromString('<html>Forbidden</html>', 403),
+      ),
+    );
+    await expectLater(source.restoreSession(), throwsStateError);
+    await expectLater(source.fetchStudentData(), throwsStateError);
+  });
+
   group('exam sessions', () {
     const exams = ScrapingUnimiDataSource.planExamsUrl;
     const base = 'https://studente.unimi.it/foIscrizioneEsami/';
@@ -241,16 +308,30 @@ void main() {
       );
     });
 
-    test('shares the plan page between requests made together', () async {
-      final adapter = _FakeAdapter(site);
-      final source = _source(adapter);
-      int requests() => adapter.requested.where((u) => '$u' == exams).length;
+    test('reads asked for together run one after the other', () async {
+      final apart = _FakeAdapter(site);
+      final first = _source(apart);
+      await first.fetchPlanExams();
+      await first.fetchDegreeExams();
 
-      await Future.wait([source.fetchDegreeExams(), source.fetchPlanExams()]);
-      expect(requests(), 1);
-      // Asked again later, it is downloaded again.
-      await source.fetchPlanExams();
-      expect(requests(), 2);
+      // The site only keeps the links of the page last opened.
+      final together = _FakeAdapter(site);
+      final second = _source(together);
+      await Future.wait([second.fetchPlanExams(), second.fetchDegreeExams()]);
+      expect(together.requested, apart.requested);
+    });
+
+    test('a read that fails does not stop the next one', () async {
+      var down = true;
+      final source = _source(
+        _FakeAdapter((uri) {
+          if (down) throw DioException(requestOptions: RequestOptions());
+          return site(uri);
+        }),
+      );
+      await expectLater(source.fetchPlanExams(), throwsA(anything));
+      down = false;
+      expect(await source.fetchPlanExams(), hasLength(2));
     });
 
     test('loads the details of the sessions of an exam', () async {

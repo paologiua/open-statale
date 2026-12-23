@@ -17,6 +17,11 @@ class LoginScreen extends ConsumerWidget {
         title,
         message,
       ),
+      UnexpectedLoginException() => (
+        'Accesso non riuscito',
+        'Il login di Ateneo ha risposto in modo inatteso. Riprova, o prova ad '
+            'accedere a unimia dal browser.',
+      ),
       _ => (
         'Errore di connessione',
         'Impossibile raggiungere unimia. Controlla la connessione e riprova.',

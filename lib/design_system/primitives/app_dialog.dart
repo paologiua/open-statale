@@ -116,13 +116,27 @@ Future<T?> showAppPanel<T>({
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppText.title(title),
-          if (message != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            AppText(message, tone: AppTextTone.muted),
-          ],
-          const SizedBox(height: AppSpacing.lg),
-          builder(context, (result) => Navigator.of(context).pop(result)),
+          // On a small screen this scrolls, and the button stays in sight.
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText.title(title),
+                  if (message != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    AppText(message, tone: AppTextTone.muted),
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  builder(
+                    context,
+                    (result) => Navigator.of(context).pop(result),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           AppButton(
             label: cancelLabel,

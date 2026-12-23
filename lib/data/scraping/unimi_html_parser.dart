@@ -775,13 +775,16 @@ class UnimiHtmlParser {
     return fields;
   }
 
-  /// The error shown by the CAS login page, or a generic one.
-  static InvalidCredentialsException parseLoginError(String html) {
+  /// The error of the CAS login page about the credentials, null if it has
+  /// none.
+  static InvalidCredentialsException? parseLoginError(String html) {
     final errorEl = BeautifulSoup(html)
         .find('div', class_: 'container-error alert')
         ?.find('div', class_: 'usr-pwd-not-valid');
-    final title = errorEl?.find('h4')?.getText().trim() ?? '';
-    final message = (errorEl?.findAll('span') ?? [])
+    if (errorEl == null) return null;
+    final title = errorEl.find('h4')?.getText().trim() ?? '';
+    final message = errorEl
+        .findAll('span')
         .map((e) => e.getText().trim())
         .where((text) => text.isNotEmpty)
         .join('\n');

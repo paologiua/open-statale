@@ -33,6 +33,11 @@ class StudentData {
   double get average =>
       hasWeightedAverage ? transcript.weightedAverage : career.votesAverage;
 
+  /// CFU earned out of those of the study plan. unimia's total also counts
+  /// what is outside the plan: it is used only when there is no plan.
+  double get earnedCfu =>
+      curriculum.isEmpty ? career.totalCfu : transcript.totalCfu;
+
   bool get hasWeightedAverage => transcript.weightedAverage > 0;
 
   factory StudentData.fromMap(Map<String, dynamic> map) {

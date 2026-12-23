@@ -29,6 +29,10 @@ class WebViewRecaptchaSolver implements RecaptchaSolver {
   );
 }
 
+/// Tall enough for Google's image challenge, when it shows one, but leaving
+/// room on a [screen] of that height for the title and the button around it.
+double captchaHeight(double screen) => (screen - 320).clamp(280.0, 480.0);
+
 class _RecaptchaView extends StatefulWidget {
   const _RecaptchaView({required this.onToken});
 
@@ -115,9 +119,8 @@ class _RecaptchaViewState extends State<_RecaptchaView> {
         ],
       );
     }
-    // Tall enough for Google's image challenge, when it shows one.
     return SizedBox(
-      height: 480,
+      height: captchaHeight(MediaQuery.sizeOf(context).height),
       child: Stack(
         children: [
           const Center(child: AppSpinner(semanticLabel: 'Verifica in corso')),

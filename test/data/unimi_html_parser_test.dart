@@ -482,13 +482,11 @@ void main() {
 
   test('reads the CAS login error', () {
     final error = UnimiHtmlParser.parseLoginError(loginErrorHtml);
-    expect(error.title, 'Credenziali non valide');
-    expect(error.message, 'Controlla email e password');
+    expect(error?.title, 'Credenziali non valide');
+    expect(error?.message, 'Controlla email e password');
   });
 
-  test('falls back to a generic login error', () {
-    final error = UnimiHtmlParser.parseLoginError('<html></html>');
-    expect(error.title, 'Errore');
-    expect(error.message, isNotEmpty);
+  test('without a word on the credentials there is no login error', () {
+    expect(UnimiHtmlParser.parseLoginError('<html></html>'), isNull);
   });
 }

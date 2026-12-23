@@ -8,12 +8,14 @@ import 'package:open_statale/models/library.dart';
 import 'package:open_statale/services/recaptcha_solver.dart';
 
 /// Books [slot] after asking to confirm it and solving the portal's
-/// reCAPTCHA, then opens the booking with its QR code.
+/// reCAPTCHA, then opens the booking with its QR code. [onConfirmed] runs
+/// once the student has said yes.
 Future<void> bookSlot(
   BuildContext context,
   WidgetRef ref,
-  LibrarySlot slot,
-) async {
+  LibrarySlot slot, {
+  VoidCallback? onConfirmed,
+}) async {
   final confirmed = await showAppConfirmDialog(
     context: context,
     icon: AppIcons.seat,
@@ -26,6 +28,7 @@ Future<void> bookSlot(
     confirmLabel: 'Prenota',
   );
   if (!confirmed || !context.mounted) return;
+  onConfirmed?.call();
   await _withCaptcha(
     context,
     ref,

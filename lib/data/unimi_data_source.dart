@@ -20,8 +20,11 @@ abstract interface class UnimiDataSource {
   /// Tries to reuse a saved session. Returns true if it is still valid.
   Future<bool> restoreSession();
 
-  /// Throws [InvalidCredentialsException] if the credentials are rejected.
-  Future<void> login(String username, String password);
+  /// Logs in. With [renewing] it is the same student again, after the session
+  /// expired; otherwise nothing is kept of who was logged in before.
+  /// Throws [InvalidCredentialsException] if the credentials are rejected,
+  /// [UnexpectedLoginException] if CAS doesn't log in for another reason.
+  Future<void> login(String username, String password, {bool renewing = false});
 
   /// Throws [SessionExpiredException] if the user must log in again.
   Future<StudentData> fetchStudentData();
@@ -174,6 +177,11 @@ class LibraryBookingException implements Exception {
 
   @override
   String toString() => 'LibraryBookingException: $message';
+}
+
+/// CAS didn't log in, but didn't say the credentials are wrong either.
+class UnexpectedLoginException implements Exception {
+  const UnexpectedLoginException();
 }
 
 class InvalidCredentialsException implements Exception {

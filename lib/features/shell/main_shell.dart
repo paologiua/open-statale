@@ -47,6 +47,54 @@ class _MainShellState extends ConsumerState<MainShell> {
     ),
   ];
 
+  ProviderSubscription<AsyncValue<AuthStatus>>? _auth;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // On the container: `ref.listen` is paused while another page covers the
+    // shell, and that page is the one to close.
+    _auth ??= ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).listen(authControllerProvider, _onAuth);
+  }
+
+  @override
+  void dispose() {
+    _auth?.close();
+    super.dispose();
+  }
+
+  void _onAuth(AsyncValue<AuthStatus>? previous, AsyncValue<AuthStatus> next) {
+    if (!mounted) return;
+    final was = previous?.value;
+    if (next.value == AuthStatus.loggedOut && was != AuthStatus.loggedOut) {
+      // The session ended: nothing may stay over the login. Next time the
+      // app starts again from the Home tab.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      setState(() {
+        _index = 0;
+        _visited
+          ..clear()
+          ..add(0);
+      });
+    }
+    if (next.value == AuthStatus.loggedIn &&
+        was == AuthStatus.loggedOut &&
+        ref.read(authControllerProvider.notifier).credentialsNotSaved) {
+      showAppDialog(
+        context: context,
+        icon: AppIcons.lock,
+        title: 'Password non salvata',
+        message:
+            'Hai effettuato l\'accesso, ma il dispositivo non ha permesso di '
+            'salvare la password. Quando la sessione scade dovrai inserirla '
+            'di nuovo.',
+      );
+    }
+  }
+
   void _open(int index) => setState(() {
     _index = index;
     _visited.add(index);
@@ -55,17 +103,6 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
-    ref.listen(authControllerProvider, (_, next) {
-      // Start again from the Home tab after a logout.
-      if (next.value == AuthStatus.loggedOut) {
-        setState(() {
-          _index = 0;
-          _visited
-            ..clear()
-            ..add(0);
-        });
-      }
-    });
 
     if (auth.value == AuthStatus.loggedIn) {
       return AppScaffold(
@@ -98,6 +135,52 @@ class _MainShellState extends ConsumerState<MainShell> {
       );
     }
 
+    if (auth.hasError && !auth.hasValue) {
+      return _SessionNotChecked(
+        onRetry: () => ref.invalidate(authControllerProvider),
+        onLogin: ref.read(authControllerProvider.notifier).sessionExpired,
+      );
+    }
+
     return const LoginScreen();
   }
+}
+
+/// The saved session couldn't be checked, as when there is no network: the
+/// student may well be logged in, so the login isn't the first choice.
+class _SessionNotChecked extends StatelessWidget {
+  const _SessionNotChecked({required this.onRetry, required this.onLogin});
+
+  final VoidCallback onRetry;
+  final VoidCallback onLogin;
+
+  @override
+  Widget build(BuildContext context) => AppScaffold(
+    body: SafeArea(
+      child: Column(
+        children: [
+          Expanded(
+            child: Semantics(
+              liveRegion: true,
+              child: ErrorState(
+                title: 'Non riesco a collegarmi',
+                message:
+                    'Impossibile raggiungere unimia per controllare '
+                    'l\'accesso. Controlla la connessione e riprova.',
+                onRetry: onRetry,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.page),
+            child: AppButton(
+              label: 'Vai al login',
+              variant: AppButtonVariant.ghost,
+              onPress: onLogin,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

@@ -116,7 +116,7 @@ class ExamSessionsScreen extends ConsumerWidget {
                 child: _SessionCard(session: session),
               ),
             ),
-          if (exam.canRegister) ...[
+          if (sessions.any((s) => s.canRegister)) ...[
             const SizedBox(height: AppSpacing.md),
             AppButton(
               label: 'Iscriviti sul sito',
