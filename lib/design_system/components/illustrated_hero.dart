@@ -22,7 +22,7 @@ class IllustratedHero extends StatelessWidget {
     this.panel,
     this.inset = 0,
     this.action,
-    this.drawingWidth = 0.8,
+    this.drawingWidth = 0.72,
     this.clearWidth = 0.52,
     this.clearHeight = 0.32,
     this.compact = false,
@@ -57,7 +57,7 @@ class IllustratedHero extends StatelessWidget {
     final screen = MediaQuery.sizeOf(context);
     final width = math.min(screen.width * drawingWidth, 380.0);
     final height = width / drawing.aspectRatio;
-    const edge = AppSpacing.md;
+    const edge = AppSpacing.page;
     // Air between the drawing and the panel below.
     const lift = AppSpacing.xl;
     final messageWidth =
@@ -91,7 +91,7 @@ class IllustratedHero extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       AppSpacing.page,
-                      AppSpacing.md,
+                      compact ? AppSpacing.md : AppSpacing.xl,
                       AppSpacing.page,
                       compact
                           ? AppSpacing.md
