@@ -66,6 +66,9 @@ Eight drawings from Open Doodles (CC0), recoloured in violet `#A987F7`, in `asse
 login, splash and in empty and error states. They follow the situation, never the course: an exam is `meditating`
 when far, `reading` within two weeks, `running` in the last two days (`examDrawing`).
 
+The app icon is the face and book of `reading` on the light `hero` yellow, drawn by `tool/generate_icons.sh` from the
+same file.
+
 ## Icons (`AppIcons`, `SubjectIcons`)
 
 Phosphor, only through these two classes, forui's icons too: regular by default, fill for the selected tab, bold
