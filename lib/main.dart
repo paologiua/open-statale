@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_statale/controllers/theme_mode_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/l10n/app_localizations.dart';
 import 'package:open_statale/routes.dart';
@@ -22,18 +23,19 @@ void main() async {
 /// logins. A failure shows "Riprova" instead.
 Duration? noRetry(int retryCount, Object error) => null;
 
-class OpenStataleApp extends StatelessWidget {
+class OpenStataleApp extends ConsumerWidget {
   const OpenStataleApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
       title: 'openStatale',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.materialLight,
       darkTheme: AppTheme.materialDark,
-      themeMode: ThemeMode.system,
-      // forui follows the brightness Material resolved from the system.
+      // Read while the splash shows, which is the same in both themes.
+      themeMode: ref.watch(themeModeProvider).value ?? ThemeMode.system,
+      // forui follows the brightness Material resolved.
       builder: (context, child) {
         final dark = Theme.of(context).brightness == Brightness.dark;
         final forui = dark ? AppTheme.forDark : AppTheme.forLight;

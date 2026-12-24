@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/controllers/student_controller.dart';
+import 'package:open_statale/controllers/theme_mode_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/fees/fees_section.dart';
 import 'package:open_statale/features/profile/widgets/personal_data_section.dart';
@@ -109,7 +111,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 }
 
-/// The student number and what has no section of its own: the mailbox, the card, the help and the logout.
+/// The student number and what has no section of its own: the mailbox,
+/// the card, the help, the theme and the logout.
 class ProfileOverview extends ConsumerWidget {
   const ProfileOverview({super.key, required this.student});
 
@@ -130,6 +133,12 @@ class ProfileOverview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final theme = AppChoice(
+      options: [for (final mode in ThemeMode.values) _themeLabel(mode)],
+      selected: (ref.watch(themeModeProvider).value ?? ThemeMode.system).index,
+      onSelect: (i) =>
+          ref.read(themeModeProvider.notifier).choose(ThemeMode.values[i]),
+    );
     final sections = <Widget>[
       if (student.profile.serialNumber.isNotEmpty)
         _SerialNumber(student.profile.serialNumber),
@@ -175,6 +184,17 @@ class ProfileOverview extends ConsumerWidget {
           ),
         ],
       ),
+      AppTileGroup(
+        label: 'App',
+        children: [
+          AppTile(
+            leading: AppIcon.tinted(AppIcons.theme, tint: colors.mint),
+            title: 'Tema',
+            subtitle: theme.current,
+            onPress: () => showAppChoice(context, title: 'Tema', choice: theme),
+          ),
+        ],
+      ),
       AppButton(
         label: 'Esci',
         icon: AppIcons.logout,
@@ -197,6 +217,12 @@ class ProfileOverview extends ConsumerWidget {
     );
   }
 }
+
+String _themeLabel(ThemeMode mode) => switch (mode) {
+  ThemeMode.system => 'Automatico',
+  ThemeMode.light => 'Chiaro',
+  ThemeMode.dark => 'Scuro',
+};
 
 /// The student number in large, to read out or copy.
 class _SerialNumber extends StatefulWidget {

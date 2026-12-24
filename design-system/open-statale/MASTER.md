@@ -144,7 +144,7 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
 - **Libraries**: a sky band with the next seat, then Prenotazioni (the next booking as a violet ticket, the
   others, the QR access pass as a ticket, Minerva and BiblioHELP, the past ones) and Sale. The QR code is black on white in dark too.
   In a room, free access is plain text with violet links, then the pass; booking and closed rooms have a tinted card.
-- **Profile**: a lilac band with the name, then Panoramica (student number to copy, mailbox, card, logout),
+- **Profile**: a lilac band with the name, then Panoramica (student number to copy, mailbox, card, help, theme, logout),
   Dati, Tasse (the receipt of what is due, the count on its tab) and Servizi. `/fees` opens it at Tasse.
 - **Splash**: the native screen is the yellow with the drawing of the icon; in the app the drawing grows and the
   logo comes in, then the page slides up. It stays a second even when the

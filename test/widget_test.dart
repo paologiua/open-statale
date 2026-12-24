@@ -41,6 +41,7 @@ import 'package:open_statale/services/favorite_libraries_store.dart';
 import 'package:open_statale/services/file_sharer.dart';
 import 'package:open_statale/services/link_opener.dart';
 import 'package:open_statale/services/recaptcha_solver.dart';
+import 'package:open_statale/services/theme_mode_store.dart';
 import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 import 'package:open_statale/models/unimi_web_page.dart';
@@ -53,6 +54,7 @@ import 'fakes/fake_favorite_libraries_store.dart';
 import 'fakes/fake_file_sharer.dart';
 import 'fakes/fake_link_opener.dart';
 import 'fakes/fake_recaptcha_solver.dart';
+import 'fakes/fake_theme_mode_store.dart';
 import 'fakes/fake_timetable_store.dart';
 import 'fakes/fake_unimi_data_source.dart';
 import 'fakes/fake_unimi_web_opener.dart';
@@ -88,6 +90,7 @@ Widget app(
   FakeDegreeCourseStore? degrees,
   FakeUnimiWebOpener? web,
   FakeCredentialStore? credentials,
+  FakeThemeModeStore? theme,
 }) => ProviderScope(
   retry: noRetry,
   overrides: [
@@ -112,6 +115,7 @@ Widget app(
     credentialStoreProvider.overrideWithValue(
       credentials ?? FakeCredentialStore(),
     ),
+    themeModeStoreProvider.overrideWithValue(theme ?? FakeThemeModeStore()),
   ],
   child: const OpenStataleApp(),
 );
@@ -1126,6 +1130,58 @@ void main() {
 
     expect(find.text('Ciao,\nMario!'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('chooses the theme from the profile', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final theme = FakeThemeModeStore();
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true), theme: theme),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Profilo'));
+    await tester.pumpAndSettle();
+
+    Color page() => tester.element(find.text('Tema')).colors.background;
+
+    Future<void> choose(String current, String next) async {
+      await tester.ensureVisible(find.text('Tema'));
+      await tester.pumpAndSettle();
+      expect(find.text(current), findsOneWidget);
+      await tester.tap(find.text('Tema'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(next));
+      await tester.pumpAndSettle();
+      expect(find.text(next), findsOneWidget);
+    }
+
+    expect(page(), AppColors.light.background);
+    await choose('Automatico', 'Scuro');
+    expect(theme.saved, ThemeMode.dark);
+    expect(page(), AppColors.dark.background);
+
+    await choose('Scuro', 'Automatico');
+    expect(theme.saved, ThemeMode.system);
+    expect(page(), AppColors.light.background);
+    semantics.dispose();
+  });
+
+  testWidgets('starts with the chosen theme, whatever the system has', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(
+      app(
+        FakeUnimiDataSource(hasSavedSession: true),
+        theme: FakeThemeModeStore(ThemeMode.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.element(find.text('Ciao,\nMario!')).colors.background,
+      AppColors.light.background,
+    );
   });
 
   group('libraries', () {

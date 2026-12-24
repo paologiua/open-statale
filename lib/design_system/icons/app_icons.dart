@@ -79,6 +79,7 @@ abstract final class AppIcons {
   static const IconData companies = PhosphorIconsRegular.buildingOffice;
 
   // Actions and states
+  static const IconData theme = PhosphorIconsRegular.circleHalf;
   static const IconData logout = PhosphorIconsRegular.signOut;
   static const IconData check = PhosphorIconsBold.check;
   static const IconData copy = PhosphorIconsRegular.copy;
