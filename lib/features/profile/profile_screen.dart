@@ -63,12 +63,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           title: title,
           message: [
             if (profile != null) degreeParts(profile.degree).name,
-            if (profile != null && profile.year > 0) '${profile.year}° anno',
+            if (profile != null)
+              [
+                degreeLabel(profile.degreeType, ''),
+                if (profile.year > 0) '${profile.year}° anno',
+              ].where((s) => s.isNotEmpty).join(' · '),
           ].where((s) => s.isNotEmpty).join('\n'),
           drawing: AppDrawing.groovy,
-          drawingWidth: 0.54,
-          clearWidth: 0,
-          clearHeight: 0.6,
+          // The words take the whole width, above the drawing: even a long
+          // degree course leaves the band as tall as the others.
+          drawingWidth: 0.45,
+          clearWidth: 1,
+          clearHeight: 0,
         ),
         tabs: [
           for (final s in ProfileSection.values)
