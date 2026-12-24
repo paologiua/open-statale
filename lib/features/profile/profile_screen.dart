@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:open_statale/controllers/app_lock_controller.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/controllers/student_controller.dart';
 import 'package:open_statale/controllers/theme_mode_controller.dart';
@@ -11,7 +12,9 @@ import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/fees/fees_section.dart';
 import 'package:open_statale/features/profile/widgets/personal_data_section.dart';
 import 'package:open_statale/features/services/services_section.dart';
+import 'package:open_statale/features/lock/unlock_method_look.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/made_with_love.dart';
 import 'package:open_statale/features/shared/open_link.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/features/shared/text_case.dart';
@@ -112,7 +115,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 }
 
 /// The student number and what has no section of its own: the mailbox,
-/// the card, the help, the theme and the logout.
+/// the card, the help, the theme, the lock and the logout.
 class ProfileOverview extends ConsumerWidget {
   const ProfileOverview({super.key, required this.student});
 
@@ -139,6 +142,12 @@ class ProfileOverview extends ConsumerWidget {
       onSelect: (i) =>
           ref.read(themeModeProvider.notifier).choose(ThemeMode.values[i]),
     );
+    // It only guards the password kept by "Resta connesso".
+    final lock = (ref.watch(rememberedProvider).value ?? false)
+        ? ref.watch(appLockSettingProvider).value
+        : null;
+    void setLock(bool on) =>
+        ref.read(appLockSettingProvider.notifier).setEnabled(on);
     final sections = <Widget>[
       if (student.profile.serialNumber.isNotEmpty)
         _SerialNumber(student.profile.serialNumber),
@@ -193,6 +202,21 @@ class ProfileOverview extends ConsumerWidget {
             subtitle: theme.current,
             onPress: () => showAppChoice(context, title: 'Tema', choice: theme),
           ),
+          if (lock != null)
+            AppTile(
+              leading: AppIcon.tinted(lock.method.icon, tint: colors.sky),
+              title: 'Blocco all\'ingresso',
+              subtitle: 'Apri l\'app con ${lock.method.label}',
+              // The row toggles: both would ask for the face twice.
+              trailing: IgnorePointer(
+                child: AppSwitch(
+                  value: lock.enabled,
+                  semanticLabel: 'Blocco all\'ingresso',
+                  onChange: (_) {},
+                ),
+              ),
+              onPress: () => setLock(!lock.enabled),
+            ),
         ],
       ),
       AppButton(
@@ -205,6 +229,7 @@ class ProfileOverview extends ConsumerWidget {
           ref.read(authControllerProvider.notifier).logout();
         },
       ),
+      const MadeWithLove(),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

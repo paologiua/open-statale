@@ -153,7 +153,12 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
 - **Splash**: the native screen is the yellow with the drawing of the icon; in the app the drawing grows and the
   logo comes in, then the page slides up. It stays a second even when the
   check is instant, or nobody would see it; the spinner shows only after that.
-- **Login**: the band with greeting and logo, the form on the panel. Dark status bar icons.
+- **Login**: the band with greeting and logo, the form on the panel. Dark status bar icons. For now only students: the
+  field takes the name and shows `@studenti.unimi.it` as fixed text (below the field with large text); another domain is an error on the field.
+- **Lock** (`LockGate`): the splash, still, over the whole app, without a button: only if Face ID fails "Tocca per sbloccare" (a tap
+  anywhere) and "Accedi con la password" come in. Only with
+  "Resta connesso": at every start and after 5 minutes away. On by default with biometrics, off from the profile.
+- **Signature** (`MadeWithLove`): "Made with (heart) by Paolo Giua", muted, last on the login and in the profile's Panoramica. Opens GitHub.
 
 ## Architecture and anti-patterns
 

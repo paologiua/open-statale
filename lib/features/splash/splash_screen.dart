@@ -1,11 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_statale/controllers/app_lock_controller.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shell/main_shell.dart';
+import 'package:open_statale/features/splash/splash_scene.dart';
 
 /// Goes on from the system's launch screen, which has the same yellow and
 /// the same drawing, small: here it grows past the edges and the logo shows.
@@ -60,9 +61,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   /// Goes on when both the check and the stay are over.
-  void _leave() {
+  Future<void> _leave() async {
     if (!_checked || !_stay.isCompleted || _left) return;
     _left = true;
+    // Before the pages of the student are built under it.
+    await ref.read(appLockProvider.notifier).enter();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.of(context).pushReplacement(_shellRoute());
     });
@@ -96,83 +99,29 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   );
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: const Color(0x00000000),
-      ),
-      child: ColoredBox(
-        color: colors.hero,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final screen = constraints.biggest;
-            const ratio = 598 / 692;
-            // As on the launch screen, then larger than the page.
-            const small = Size(116, 116 / ratio);
-            final large = Size(
-              screen.width * 1.54,
-              screen.width * 1.54 / ratio,
-            );
-            final start = Rect.fromCenter(
-              center: screen.center(Offset.zero),
-              width: small.width,
-              height: small.height,
-            );
-            final end =
-                Offset(-screen.width * 0.27, screen.height * 0.39) & large;
-            return AnimatedBuilder(
-              animation: _grow,
-              builder: (context, child) {
-                final t = AppMotion.reduced(context) ? 1.0 : _grow.value;
-                final rect = Rect.lerp(start, end, t)!;
-                return Stack(
-                  clipBehavior: Clip.hardEdge,
-                  children: [
-                    Positioned.fromRect(rect: rect, child: child!),
-                    Positioned(
-                      top: screen.height * 0.178,
-                      left: AppSpacing.page,
-                      right: AppSpacing.page,
-                      child: Opacity(opacity: t, child: _words(colors)),
-                    ),
-                  ],
-                );
-              },
-              child: const FittedBox(
-                child: AppIllustration(AppDrawing.reading, width: 600),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _grow,
+    builder: (context, _) =>
+        SplashScene(progress: _grow.value, below: _slow ? _wait() : null),
+  );
 
-  Widget _words(AppColors colors) => Column(
-    children: [
-      const FittedBox(fit: BoxFit.scaleDown, child: AppLogo(height: 56)),
-      const SizedBox(height: AppSpacing.xl),
-      if (_slow)
-        Appear(
-          child: Semantics(
-            liveRegion: true,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const ExcludeSemantics(child: AppSpinner.onHero()),
-                const SizedBox(width: AppSpacing.md),
-                Flexible(
-                  child: AppText(
-                    'Controllo l\'accesso',
-                    variant: AppTextVariant.subtitle,
-                    color: colors.ink,
-                  ),
-                ),
-              ],
+  Widget _wait() => Appear(
+    child: Semantics(
+      liveRegion: true,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const ExcludeSemantics(child: AppSpinner.onHero()),
+          const SizedBox(width: AppSpacing.md),
+          Flexible(
+            child: AppText(
+              'Controllo l\'accesso',
+              variant: AppTextVariant.subtitle,
+              color: context.colors.ink,
             ),
           ),
-        ),
-    ],
+        ],
+      ),
+    ),
   );
 }

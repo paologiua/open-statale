@@ -75,7 +75,8 @@ void main() {
 
     await _logIn(tester, 'wrong-password');
     expect(find.text('Credenziali non valide'), findsOneWidget);
-    expect(find.text(FakeUnimiDataSource.validUsername), findsOneWidget);
+    // Only the name: the domain is fixed beside it.
+    expect(find.text('mario.rossi'), findsOneWidget);
   });
 
   testWidgets(

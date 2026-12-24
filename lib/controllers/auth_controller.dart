@@ -1,6 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
+import 'package:open_statale/models/student_email.dart';
 import 'package:open_statale/services/credential_store.dart';
 import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
@@ -44,6 +45,8 @@ class AuthController extends _$AuthController {
     state = const AsyncLoading<AuthStatus>();
     _credentialsNotSaved = false;
     try {
+      // Before the password goes anywhere.
+      if (!isStudentEmail(username)) throw const NotAStudentException();
       await ref.read(unimiDataSourceProvider).login(username, password);
       await _forgetStudent();
       final store = ref.read(credentialStoreProvider);
@@ -97,6 +100,10 @@ class AuthController extends _$AuthController {
     final store = ref.read(credentialStoreProvider);
     final credentials = await store.read();
     if (credentials == null) return false;
+    if (!isStudentEmail(credentials.username)) {
+      await store.clear();
+      return false;
+    }
     try {
       await ref
           .read(unimiDataSourceProvider)

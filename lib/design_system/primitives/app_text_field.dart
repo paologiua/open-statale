@@ -2,6 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:forui/forui.dart';
 
+import '../theme/app_theme.dart';
+import '../tokens/app_spacing.dart';
+import 'app_text.dart';
+
 /// A text field with a visible label and its error right below it.
 class AppTextField extends StatelessWidget {
   const AppTextField({
@@ -15,6 +19,8 @@ class AppTextField extends StatelessWidget {
     this.autofillHints,
     this.onSubmit,
     this.enabled = true,
+    this.suffix,
+    this.inputFormatters,
   }) : password = false;
 
   /// A password field, with the show/hide toggle.
@@ -28,6 +34,8 @@ class AppTextField extends StatelessWidget {
     this.onSubmit,
     this.enabled = true,
   }) : password = true,
+       suffix = null,
+       inputFormatters = null,
        keyboardType = TextInputType.visiblePassword,
        autofillHints = const [AutofillHints.password];
 
@@ -41,6 +49,11 @@ class AppTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmit;
   final bool enabled;
   final bool password;
+
+  /// Fixed text after what is typed, such as the domain of an address. With
+  /// large text it goes below the field, to leave room for typing.
+  final String? suffix;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -56,10 +69,27 @@ class AppTextField extends StatelessWidget {
         autovalidateMode: AutovalidateMode.onUserInteraction,
       );
     }
+    final suffix = this.suffix;
+    final below = context.largeText;
     return FTextFormField(
       control: .managed(controller: controller),
       label: Text(label),
       hint: hint,
+      description: suffix != null && below ? Text(suffix) : null,
+      suffixBuilder: suffix == null || below
+          ? null
+          : (context, style, variants) => Padding(
+              padding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.xs,
+                end: AppSpacing.md,
+              ),
+              child: AppText(
+                suffix,
+                variant: AppTextVariant.bodySmall,
+                tone: AppTextTone.muted,
+              ),
+            ),
+      inputFormatters: inputFormatters,
       validator: validator,
       keyboardType: keyboardType,
       textInputAction: textInputAction,

@@ -5,6 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_statale/controllers/theme_mode_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/lock/lock_gate.dart';
 import 'package:open_statale/l10n/app_localizations.dart';
 import 'package:open_statale/routes.dart';
 
@@ -45,7 +46,10 @@ class OpenStataleApp extends ConsumerWidget {
             systemNavigationBarColor: const Color(0x00000000),
             systemNavigationBarDividerColor: const Color(0x00000000),
           ),
-          child: FTheme(data: forui, child: child!),
+          child: FTheme(
+            data: forui,
+            child: LockGate(child: child!),
+          ),
         );
       },
       localizationsDelegates: const [

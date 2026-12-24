@@ -1,9 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_statale/controllers/app_lock_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/lock/unlock_method_look.dart';
+import 'package:open_statale/models/student_email.dart';
 
-/// Email and password with inline validation, the login button and a hint.
-class LoginForm extends StatefulWidget {
+/// The student's name in the address and the password, with inline validation, the login button and a hint.
+class LoginForm extends ConsumerStatefulWidget {
   const LoginForm({super.key, required this.loading, required this.onSubmit});
 
   final bool loading;
@@ -11,10 +15,10 @@ class LoginForm extends StatefulWidget {
   onSubmit;
 
   @override
-  State<LoginForm> createState() => _LoginFormState();
+  ConsumerState<LoginForm> createState() => _LoginFormState();
 }
 
-class _LoginFormState extends State<LoginForm> {
+class _LoginFormState extends ConsumerState<LoginForm> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -32,12 +36,17 @@ class _LoginFormState extends State<LoginForm> {
   void _submit() {
     if (widget.loading || !_formKey.currentState!.validate()) return;
     TextInput.finishAutofillContext();
-    widget.onSubmit(_email.text.trim(), _password.text, remember: _remember);
+    widget.onSubmit(
+      studentEmail(_email.text)!,
+      _password.text,
+      remember: _remember,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final lock = ref.watch(appLockSettingProvider).value;
     return AutofillGroup(
       child: Form(
         key: _formKey,
@@ -49,16 +58,16 @@ class _LoginFormState extends State<LoginForm> {
             AppTextField(
               controller: _email,
               label: 'Email di Ateneo',
-              hint: 'nome.cognome@studenti.unimi.it',
+              hint: 'nome.cognome',
+              suffix: '@$studentDomain',
+              inputFormatters: const [StudentEmailFormatter()],
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [
                 AutofillHints.username,
                 AutofillHints.email,
               ],
               enabled: !widget.loading,
-              validator: (value) => (value?.contains('@') ?? false)
-                  ? null
-                  : 'Inserisci un indirizzo email valido.',
+              validator: (value) => studentEmailError(value ?? ''),
             ),
             const SizedBox(height: AppSpacing.lg),
             AppTextField.password(
@@ -80,10 +89,21 @@ class _LoginFormState extends State<LoginForm> {
                 child: MergeSemantics(
                   child: Row(
                     children: [
-                      const Expanded(
-                        child: AppText(
-                          'Resta connesso',
-                          variant: AppTextVariant.bodySmall,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const AppText(
+                              'Resta connesso',
+                              variant: AppTextVariant.bodySmall,
+                            ),
+                            if (lock != null && lock.enabled)
+                              AppText(
+                                'Per entrare userai ${lock.method.label}',
+                                variant: AppTextVariant.bodySmall,
+                                tone: AppTextTone.muted,
+                              ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: AppSpacing.md),

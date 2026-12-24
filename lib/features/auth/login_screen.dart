@@ -5,6 +5,8 @@ import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/auth/widgets/login_form.dart';
+import 'package:open_statale/features/shared/made_with_love.dart';
+import 'package:open_statale/models/student_email.dart';
 
 /// The greeting on a yellow band, and the form on the panel below it. With
 /// the keyboard open the band shrinks to the title and the logo.
@@ -17,6 +19,7 @@ class LoginScreen extends ConsumerWidget {
         title,
         message,
       ),
+      NotAStudentException() => ('Solo per studenti', studentsOnlyMessage),
       UnexpectedLoginException() => (
         'Accesso non riuscito',
         'Il login di Ateneo ha risposto in modo inatteso. Riprova, o prova ad '
@@ -81,11 +84,19 @@ class LoginScreen extends ConsumerWidget {
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Appear(
                     index: 1,
-                    child: LoginForm(
-                      loading: loading,
-                      onSubmit: (email, password, {required remember}) => ref
-                          .read(authControllerProvider.notifier)
-                          .login(email, password, remember: remember),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        LoginForm(
+                          loading: loading,
+                          onSubmit: (email, password, {required remember}) =>
+                              ref
+                                  .read(authControllerProvider.notifier)
+                                  .login(email, password, remember: remember),
+                        ),
+                        const SizedBox(height: AppSpacing.xl),
+                        const MadeWithLove(),
+                      ],
                     ),
                   ),
                 ),

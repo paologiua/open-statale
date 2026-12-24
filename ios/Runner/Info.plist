@@ -6,6 +6,8 @@
 	<true/>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Per aggiungere le prenotazioni della biblioteca al tuo calendario.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Per aprire l'app senza inserire la password.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Per suggerire un luogo mentre modifichi l'evento nel calendario.</string>
 	<key>CFBundleLocalizations</key>

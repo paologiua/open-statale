@@ -36,6 +36,9 @@ abstract final class AppIcons {
   static const IconData place = PhosphorIconsRegular.mapPin;
   static const IconData user = PhosphorIconsRegular.user;
   static const IconData lock = PhosphorIconsRegular.lockSimple;
+  static const IconData faceId = PhosphorIconsRegular.scanSmiley;
+  static const IconData fingerprint = PhosphorIconsRegular.fingerprint;
+  static const IconData love = PhosphorIconsFill.heart;
   static const IconData flag = PhosphorIconsRegular.flag;
   static const IconData fees = PhosphorIconsRegular.wallet;
   static const IconData notice = PhosphorIconsRegular.bell;

@@ -34,10 +34,12 @@ import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/library.dart';
 import 'package:open_statale/models/student_data.dart';
 import 'package:open_statale/models/student_status.dart';
+import 'package:open_statale/services/app_lock_store.dart';
 import 'package:open_statale/services/calendar_adder.dart';
 import 'package:open_statale/services/course_match_store.dart';
 import 'package:open_statale/services/credential_store.dart';
 import 'package:open_statale/services/degree_course_store.dart';
+import 'package:open_statale/services/device_unlocker.dart';
 import 'package:open_statale/services/favorite_libraries_store.dart';
 import 'package:open_statale/services/file_sharer.dart';
 import 'package:open_statale/services/link_opener.dart';
@@ -47,6 +49,7 @@ import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 import 'package:open_statale/models/unimi_web_page.dart';
 
+import 'fakes/fake_app_lock.dart';
 import 'fakes/fake_calendar_adder.dart';
 import 'fakes/fake_course_match_store.dart';
 import 'fakes/fake_credential_store.dart';
@@ -92,6 +95,8 @@ Widget app(
   FakeUnimiWebOpener? web,
   FakeCredentialStore? credentials,
   FakeThemeModeStore? theme,
+  FakeDeviceUnlocker? unlocker,
+  FakeAppLockStore? lock,
 }) => ProviderScope(
   retry: noRetry,
   overrides: [
@@ -117,6 +122,8 @@ Widget app(
       credentials ?? FakeCredentialStore(),
     ),
     themeModeStoreProvider.overrideWithValue(theme ?? FakeThemeModeStore()),
+    deviceUnlockerProvider.overrideWithValue(unlocker ?? FakeDeviceUnlocker()),
+    appLockStoreProvider.overrideWithValue(lock ?? FakeAppLockStore()),
   ],
   child: const OpenStataleApp(),
 );

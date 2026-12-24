@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- AppCompat: the biometric prompt needs it on Android 8 and below. -->
     <!-- From Android 12 the system draws the launch screen by itself. -->
-    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+    <style name="LaunchTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
         <!-- The yellow goes on under the status bar, with dark icons on it. -->
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>

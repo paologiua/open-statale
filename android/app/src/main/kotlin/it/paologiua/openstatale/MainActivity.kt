@@ -1,6 +1,7 @@
 package it.paologiua.openstatale
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity: FlutterActivity() {
+// A fragment activity, for the biometric prompt (local_auth).
+class MainActivity: FlutterFragmentActivity() {
 }
