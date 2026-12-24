@@ -35,6 +35,12 @@ class PlanExam {
     return null;
   }
 
+  /// The session that matters to who hasn't registered: the first open to
+  /// registration, else the next one. Null if there is none.
+  ExamSession? sessionToTake({DateTime? today}) =>
+      sessions.where((s) => s.canRegister).firstOrNull ??
+      nextSession(today: today);
+
   /// The sessions from [today] on.
   List<ExamSession> upcoming({DateTime? today}) {
     final now = today ?? DateTime.now();
@@ -50,7 +56,8 @@ class PlanExam {
 }
 
 /// An exam session ("appello"). The fields after [canRegister] come from its
-/// "Ulteriori informazioni" box and are empty until it is loaded.
+/// "Ulteriori informazioni" box and are empty until it is loaded. The list of
+/// the plan loads it only for [PlanExam.sessionToTake].
 class ExamSession {
   const ExamSession({
     required this.date,

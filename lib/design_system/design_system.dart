@@ -16,14 +16,15 @@ export 'components/error_state.dart';
 export 'components/expandable_group.dart';
 export 'components/expandable_section.dart';
 export 'components/fact_pair.dart';
-export 'components/figure_card.dart';
 export 'components/illustrated_hero.dart'
     show HeroButton, HeroPanel, IllustratedHero;
 export 'components/info_tile_group.dart';
 export 'components/section_header.dart';
 export 'components/section_tabs.dart';
 export 'components/sectioned_page.dart';
+export 'components/sheet_card.dart';
 export 'components/state_message.dart';
+export 'components/stub_card.dart';
 export 'components/subject_page.dart';
 export 'components/ticket_card.dart';
 export 'components/value_tile.dart';

@@ -5,8 +5,7 @@ import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/controllers/timetable_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/events/events_section.dart';
-import 'package:open_statale/features/exam_sessions/exam_results_section.dart';
-import 'package:open_statale/features/exam_sessions/plan_exams_section.dart';
+import 'package:open_statale/features/exam_sessions/exams_section.dart';
 import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/features/home/widgets/exams_to_take.dart';
 import 'package:open_statale/features/home/widgets/latest_notices.dart';
@@ -22,7 +21,6 @@ import 'package:open_statale/models/student_data.dart';
 enum HomeSection {
   today('Oggi', AppIcons.timetable),
   sessions('Appelli', AppIcons.examSessions),
-  results('Esiti', AppIcons.exam),
   notices('Avvisi', AppIcons.notice),
   events('Laboratori', AppIcons.event);
 
@@ -68,25 +66,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  void _open(HomeSection section) => setState(() => _section = section);
+  /// The exams open at today, where the results start.
+  bool _toResults = false;
+
+  void _open(HomeSection section, {bool toResults = false}) => setState(() {
+    _section = section;
+    _toResults = toResults;
+  });
 
   Future<void> _refresh() => switch (_section) {
     HomeSection.today => _refreshToday(),
     HomeSection.notices => refreshStudent(ref),
     HomeSection.sessions => _refreshSessions(),
-    HomeSection.results => ref.refresh(examResultsProvider.future),
     HomeSection.events => ref.refresh(eventsProvider.future),
   };
 
   Future<void> _refreshToday() async {
     await refreshStudent(ref);
     // After: the exam service answers one request at a time, and is slow.
-    if (mounted) ref.invalidate(planExamsProvider);
+    if (!mounted) return;
+    ref
+      ..invalidate(planExamsProvider)
+      ..invalidate(examResultsProvider);
   }
 
-  Future<void> _refreshSessions() {
+  Future<void> _refreshSessions() async {
     ref.invalidate(degreeExamsProvider);
-    return ref.refresh(planExamsProvider.future);
+    // The results have their own message when they can't be loaded.
+    ref.invalidate(examResultsProvider);
+    ref.invalidate(planExamsProvider);
+    await ref.read(planExamsProvider.future);
   }
 
   @override
@@ -99,14 +108,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // Also from the other sections, or it would be loaded again on each
     // return to the first one.
     final planExams = ref.watch(planExamsProvider);
+    final results = resultsToShow(
+      data.status,
+      // Without them, only those to accept.
+      ref.watch(examResultsProvider).value,
+      now: now,
+    );
     final toTake = examsToTake(
       planExams.value ?? const [],
       data.bookings,
       now: now,
     );
-    for (final (:exam, session: _) in toTake.exams) {
-      ref.watch(examSessionsProvider(exam.code));
-    }
     return SectionedPage(
       band: IllustratedHero(
         title: name.isEmpty ? 'Ciao!' : 'Ciao,\n$name!',
@@ -137,6 +149,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ? _today(
               data,
               now,
+              results: results,
               toTake: toTake,
               // Hidden if they can't be loaded: their section says it.
               examsLoading: planExams.isLoading && !planExams.hasValue,
@@ -149,11 +162,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 AppSpacing.xxl,
               ),
               child: switch (_section) {
-                HomeSection.sessions => PlanExamsSection(
+                HomeSection.sessions => ExamsSection(
                   bookings: data.bookings,
+                  pendingResults: [
+                    for (final line in data.status.pendingResults)
+                      pendingResultParts(line),
+                  ],
                   now: now,
+                  fromToday: _toResults,
                 ),
-                HomeSection.results => const ExamResultsSection(),
                 HomeSection.events => const EventsSection(),
                 _ => NoticesSection(notices: data.notices),
               },
@@ -164,6 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _today(
     StudentData data,
     DateTime now, {
+    required List<HomeResult> results,
     required ({bool open, List<ExamToTake> exams}) toTake,
     required bool examsLoading,
   }) {
@@ -201,7 +219,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ).isNotEmpty;
     // While something loads its skeleton is there.
     final nothing =
-        !TodoCards.isNeeded(data.status, data.fees) &&
+        !TodoCards.isNeeded(results, data.fees) &&
         data.bookings.isEmpty &&
         !lessonsLoading &&
         next.isEmpty &&
@@ -221,15 +239,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onAction: () => _open(HomeSection.sessions),
             ),
           ),
-        if (TodoCards.isNeeded(data.status, data.fees)) ...[
+        if (TodoCards.isNeeded(results, data.fees)) ...[
           const SizedBox(height: AppSpacing.xl),
           Appear(
-            child: inset(
-              TodoCards(
-                status: data.status,
-                fees: data.fees,
-                onOpenResults: () => _open(HomeSection.results),
-              ),
+            child: TodoCards(
+              results: results,
+              fees: data.fees,
+              now: now,
+              onOpenResults: () => _open(HomeSection.sessions, toResults: true),
             ),
           ),
         ],

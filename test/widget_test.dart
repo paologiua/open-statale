@@ -28,6 +28,7 @@ import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/curriculum_data.dart';
 import 'package:open_statale/models/exam_booking.dart';
+import 'package:open_statale/models/exam_result.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/library.dart';
@@ -409,12 +410,72 @@ void main() {
     expect(find.text('Esito da accettare'), findsOneWidget);
     // The course is also the last recorded exam, below.
     expect(find.text('Algoritmi avanzati'), findsWidgets);
-    expect(find.widgetWithText(FigureCard, '28'), findsOneWidget);
+    expect(find.widgetWithText(SheetCard, '28'), findsOneWidget);
+    expect(find.text('Entro 10 giorni'), findsOneWidget);
     expect(find.text('I tuoi prossimi esami'), findsNothing);
 
+    // The exams open at the results.
     await tester.tap(find.text('Esito da accettare'));
     await tester.pumpAndSettle();
-    expect(find.text('Esiti finali'), findsOneWidget);
+    final bar = tester.getBottomLeft(find.byType(SectionTabs)).dy;
+    expect(bar, lessThan(100));
+    expect(tester.getTopLeft(find.text('Oggi').last).dy, greaterThan(bar));
+    expect(find.textContaining('ccetta').hitTestable(), findsWidgets);
+  });
+
+  /// "24/12/2026", [days] ago.
+  String daysAgo(int days) {
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day - days);
+    String two(int n) => '$n'.padLeft(2, '0');
+    return '${two(day.day)}/${two(day.month)}/${day.year}';
+  }
+
+  testWidgets('shows the results just published', (tester) async {
+    final source = FakeUnimiDataSource(hasSavedSession: true)
+      ..examResults = (
+        exams: [
+          ExamResult(
+            code: 'F1X01',
+            course: 'ALGORITMI AVANZATI',
+            grade: '30',
+            publishedOn: daysAgo(4),
+          ),
+        ],
+        intermediate: [
+          ExamResult(
+            code: 'F1X02',
+            course: 'CRITTOGRAFIA',
+            grade: 'Respinto',
+            publishedOn: daysAgo(1),
+          ),
+        ],
+      );
+    await tester.pumpWidget(app(source));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nuovo esito'), findsOneWidget);
+    expect(find.text('Respinto, pubblicato ieri'), findsOneWidget);
+    // On the same row as the fees.
+    expect(
+      tester.getTopLeft(find.byType(SheetCard)).dy,
+      tester.getTopLeft(find.byType(StubCard)).dy,
+    );
+
+    await scrollAndTap(tester, find.text('Nuovo esito'));
+    expect(find.text('Cerca un altro esame'), findsOneWidget);
+  });
+
+  testWidgets('Home works without the results service', (tester) async {
+    await tester.pumpWidget(
+      app(
+        FakeUnimiDataSource(hasSavedSession: true)
+          ..examResultsError = StateError('offline'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tasse da pagare'), findsOneWidget);
+    expect(find.byType(SheetCard), findsNothing);
   });
 
   testWidgets('puts the fees next to the results to accept', (tester) async {
@@ -435,12 +496,12 @@ void main() {
     await tester.pumpAndSettle();
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
-    final results = tester.getTopLeft(find.text('Esiti da accettare'));
-    final fees = tester.getTopLeft(find.text('Tasse da pagare'));
+    final results = tester.getTopLeft(find.byType(SheetCard));
+    final fees = tester.getTopLeft(find.byType(StubCard));
     expect(results.dx, lessThan(fees.dx));
     expect(results.dy, fees.dy);
-    expect(find.widgetWithText(FigureCard, '2'), findsOneWidget);
-    expect(find.text('Voti 28 e 30L'), findsOneWidget);
+    expect(find.text('2 esiti da accettare'), findsOneWidget);
+    expect(find.text('E un altro esito, 30L'), findsOneWidget);
     expect(fees.dy, lessThan(top('I tuoi prossimi esami')));
 
     // Only on Home, not on the other tabs.
@@ -563,7 +624,8 @@ void main() {
       find.text('Iscrizioni dal 1 marzo 2099', skipOffstage: false),
       findsOneWidget,
     );
-    expect(source.fetchedSessions, ['F1X02']);
+    // They come with the list of the exams.
+    expect(source.fetchedSessions, isEmpty);
   });
 
   testWidgets('Home says when nothing is planned and leads to the sessions', (
@@ -582,21 +644,50 @@ void main() {
     expect(find.text('I tuoi prossimi esami'), findsNothing);
     expect(find.textContaining('Tasse da pagare'), findsNothing);
     await scrollAndTap(tester, find.text('Vedi gli appelli'));
-    expect(find.text('Cerca un esame'), findsOneWidget);
+    expect(find.text('Cerca un altro esame'), findsOneWidget);
+    await tester.pump(AppMotion.medium);
   });
 
   testWidgets('shows the published exam results', (tester) async {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
 
-    await scrollAndTap(tester, find.text('Esiti'));
-    expect(find.text('Esiti finali'), findsOneWidget);
+    await scrollAndTap(tester, find.text('Appelli'));
+    expect(find.text('Esiti'), findsNothing);
+    final now = DateTime.now();
+    String day(int month, int day) =>
+        formatMonthDay(DateTime(2026, month, day), now: now);
+    await scrollHomeTo(tester, find.text('28'));
+    expect(
+      find.text('${day(2, 10)}, accettato il ${day(2, 13)} alle 18:30'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        '6 CFU, presidente Neri Giulia, pubblicato il ${day(2, 12)}',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('${day(5, 5)}, prova in itinere, respinto'),
+      findsOneWidget,
+    );
+    expect(find.text("Pubblicato l'${day(5, 8)}"), findsOneWidget);
+  });
+
+  testWidgets('the exams show without the results, which can be retried', (
+    tester,
+  ) async {
+    final source = FakeUnimiDataSource(hasSavedSession: true)
+      ..examResultsError = StateError('offline');
+    await tester.pumpWidget(app(source));
+    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.text('Appelli'));
     expect(find.text('Algoritmi avanzati'), findsOneWidget);
+
+    source.examResultsError = null;
+    await scrollAndTap(tester, find.text('Esiti non disponibili, riprova'));
     expect(find.text('28'), findsOneWidget);
-    expect(find.text('Accettato il 13/02/2026 18:30'), findsOneWidget);
-    expect(find.text('6 CFU · Pubblicato il 12/02/2026'), findsOneWidget);
-    expect(find.text('Prove in itinere'), findsOneWidget);
-    expect(find.text('Respinto'), findsOneWidget);
   });
 
   testWidgets('keeps the sections bar on screen and switches in place', (
@@ -623,8 +714,7 @@ void main() {
     for (final (tab, content) in [
       ('Avvisi', 'Chiusura biblioteche'),
       ('Laboratori', 'Iscriviti sul sito'),
-      ('Appelli', 'Cerca un esame'),
-      ('Esiti', 'Esiti finali'),
+      ('Appelli', 'Sistemi distribuiti'),
     ]) {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
@@ -637,7 +727,7 @@ void main() {
       expect(find.byIcon(AppIcons.back), findsNothing);
     }
 
-    await tester.tap(find.text('Oggi'));
+    await tester.tap(find.text('Oggi').first);
     await tester.pumpAndSettle();
     expect(find.text('I tuoi prossimi esami'), findsOneWidget);
   });
@@ -722,15 +812,17 @@ void main() {
 
     await scrollAndTap(tester, find.text('Appelli'));
 
-    expect(find.text('Iscrizioni aperte'), findsOneWidget);
-    expect(find.text('Prossimi appelli'), findsOneWidget);
-    expect(find.text('Senza appelli'), findsOneWidget);
-    expect(find.text('Aperte'), findsOneWidget);
-    expect(find.text('08/01/2099 · Orale · 2 appelli'), findsOneWidget);
-    expect(find.text('Nessun appello disponibile'), findsOneWidget);
+    expect(find.text('Iscriviti'), findsOneWidget);
+    expect(
+      find.textContaining('8 gennaio 2099, iscrizioni fino al 1 gennaio'),
+      findsOneWidget,
+    );
+    expect(find.text('Orale, 2 appelli'), findsOneWidget);
+    // In the line only when it has a session.
+    expect(find.text('Sistemi distribuiti'), findsOneWidget);
+    expect(find.text('Crittografia'), findsOneWidget);
 
-    await tester.tap(find.text('Algoritmi avanzati'));
-    await tester.pumpAndSettle();
+    await scrollAndTap(tester, find.text('Algoritmi avanzati').first);
 
     expect(source.fetchedSessions, ['F1X01']);
     expect(find.text('6 CFU · F1X01'), findsOneWidget);
@@ -904,21 +996,28 @@ void main() {
     await tester.pumpAndSettle();
     await scrollAndTap(tester, find.text('Appelli'));
 
-    // Closed at first.
     expect(find.text('Computer vision'), findsNothing);
-    await scrollAndTap(tester, find.text('Esami del corso di laurea (2)'));
+    expect(
+      find.text(
+        '1 senza appelli, 2 fuori dal tuo piano',
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+    );
+    await scrollAndTap(tester, find.text('Cerca un altro esame'));
+    expect(find.text('Altri esami'), findsOneWidget);
+    expect(find.text('Senza appelli'), findsOneWidget);
+    expect(find.text('Nessun appello disponibile'), findsOneWidget);
+    expect(find.text('Fuori dal tuo piano'), findsOneWidget);
     expect(find.text('Computer vision'), findsOneWidget);
-    await scrollAndTap(tester, find.text('Esami del corso di laurea (2)'));
-    expect(find.text('Computer vision'), findsNothing);
 
-    // A name in the plan, then a code outside it.
+    // An exam already on the line too, then a code outside the plan.
     final field = find.byType(EditableText);
-    await tester.ensureVisible(field);
-    await tester.enterText(field, 'critto');
+    await tester.enterText(field, 'algoritmi');
     await tester.pumpAndSettle();
     expect(find.text('Nel tuo piano di studi (1)'), findsOneWidget);
-    expect(find.text('Crittografia'), findsOneWidget);
-    expect(find.textContaining('Esami del corso'), findsNothing);
+    expect(find.text('Aperte'), findsOneWidget);
+    expect(find.textContaining('Fuori dal tuo piano'), findsNothing);
 
     await tester.enterText(field, 'nessuno così');
     await tester.pumpAndSettle();
@@ -926,12 +1025,17 @@ void main() {
 
     await tester.enterText(field, 'f1x09');
     await tester.pumpAndSettle();
-    expect(find.text('Esami del corso di laurea (1)'), findsOneWidget);
+    expect(find.text('Fuori dal tuo piano (1)'), findsOneWidget);
     expect(find.textContaining('Nel tuo piano'), findsNothing);
-    await scrollAndTap(tester, find.text('Computer vision'));
-    // The first is for the card on Home.
-    expect(source.fetchedSessions, ['F1X01', 'F1X09']);
+    await tester.tap(find.text('Computer vision'));
+    await tester.pumpAndSettle();
+    expect(source.fetchedSessions, ['F1X09']);
     expect(find.text('Nessun appello disponibile.'), findsOneWidget);
+
+    // Back to the search, as it was.
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Fuori dal tuo piano (1)'), findsOneWidget);
   });
 
   testWidgets('marks the exams the student has registered for', (tester) async {
@@ -952,10 +1056,11 @@ void main() {
     await scrollAndTap(tester, find.text('Appelli'));
 
     expect(find.text('Iscritto'), findsOneWidget);
-    expect(find.text('Aperte'), findsNothing);
+    expect(find.text('Iscriviti'), findsNothing);
     // The day of the registration, not of the next session.
-    expect(find.text('29/03/2099 · Orale · 2 appelli'), findsOneWidget);
-    expect(find.text('30/03/2099 · Scritto'), findsOneWidget);
+    expect(find.text('29 marzo 2099'), findsOneWidget);
+    expect(find.text('Orale, 2 appelli'), findsOneWidget);
+    expect(find.textContaining('30 marzo 2099'), findsOneWidget);
   });
 
   testWidgets('shows the plan when the other exams cannot be loaded', (
@@ -967,13 +1072,12 @@ void main() {
     await tester.pumpAndSettle();
     await scrollAndTap(tester, find.text('Appelli'));
 
-    expect(find.text('Algoritmi avanzati'), findsOneWidget);
+    await scrollAndTap(tester, find.text('Cerca un altro esame'));
+    expect(find.text('Senza appelli'), findsOneWidget);
     source.degreeExamsError = null;
-    await scrollAndTap(
-      tester,
-      find.text('Altri esami non disponibili, riprova'),
-    );
-    expect(find.text('Esami del corso di laurea (2)'), findsOneWidget);
+    await tester.tap(find.text('Altri esami non disponibili, riprova'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fuori dal tuo piano'), findsOneWidget);
   });
 
   testWidgets('shows study regime and badge in the personal data', (

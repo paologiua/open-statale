@@ -1,0 +1,236 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_statale/features/exam_sessions/exam_format.dart';
+import 'package:open_statale/models/exam_booking.dart';
+import 'package:open_statale/models/exam_result.dart';
+import 'package:open_statale/models/exam_session.dart';
+
+void main() {
+  final now = DateTime(2027, 1, 11, 9);
+
+  test('closingLine writes the day as people say it', () {
+    String line(int day) => closingLine(DateTime(2027, 1, day), now: now);
+    expect(line(18), 'Iscrizioni fino al 18 gennaio');
+    expect(line(11), "Iscrizioni fino all'11 gennaio");
+    expect(line(8), "Iscrizioni fino all'8 gennaio");
+    expect(closingLine(null, now: now), '');
+  });
+
+  test('openingLine says only a day to come', () {
+    String line(int day) => openingLine(DateTime(2027, 1, day), now: now);
+    expect(line(18), 'Iscrizioni dal 18 gennaio');
+    expect(
+      openingLine(DateTime(2027, 2, 8), now: now),
+      "Iscrizioni dall'8 febbraio",
+    );
+    expect(line(11), '');
+    expect(openingLine(null, now: now), '');
+  });
+
+  group('examsToCome', () {
+    const plan = [
+      PlanExam(
+        code: 'A',
+        name: 'ALGORITMI',
+        sessions: [
+          ExamSession(date: '09/01/2027', kind: 'SCRITTO'),
+          ExamSession(
+            date: '09/02/2027',
+            kind: 'SCRITTO',
+            opensOn: '25/01/2027',
+          ),
+          ExamSession(date: '09/03/2027', kind: 'SCRITTO'),
+        ],
+      ),
+      PlanExam(
+        code: 'B',
+        name: 'BASI DI DATI',
+        sessions: [
+          ExamSession(date: '20/01/2027', kind: 'SCRITTO'),
+          ExamSession(date: '22/02/2027', kind: 'ORALE'),
+        ],
+      ),
+      PlanExam(code: 'C', name: 'CRITTOGRAFIA'),
+    ];
+    const bookings = [
+      ExamBooking(
+        course: 'BASI DI DATI',
+        date: '20/01/2027',
+        time: '09:30',
+        place: 'AULA ALFA',
+      ),
+      ExamBooking(course: 'BASI DI DATI', date: '22/02/2027'),
+      ExamBooking(course: 'RETI', date: '11/01/2027'),
+      ExamBooking(course: 'ALGORITMI', date: '10/01/2027'),
+    ];
+
+    test('has every booking and one session per exam, farthest first', () {
+      final steps = examsToCome(plan, bookings, now: now);
+      expect(
+        [for (final s in steps) (s.name, s.day?.day, s.booking != null)],
+        [
+          ('BASI DI DATI', 22, true),
+          ('ALGORITMI', 9, false),
+          ('BASI DI DATI', 20, true),
+          ('RETI', 11, true),
+        ],
+      );
+      expect(toComeLines(steps[1], now: now), [
+        '9 febbraio, iscrizioni dal 25 gennaio',
+        'Scritto, 3 appelli',
+      ]);
+      expect(toComeLines(steps[2], now: now), [
+        '20 gennaio, ore 09:30',
+        'Scritto, Aula Alfa, 2 appelli',
+      ]);
+      expect(toComeLines(steps[3], now: now), ['11 gennaio']);
+    });
+
+    test('says how the registrations are', () {
+      String first(ExamSession session) => toComeLines(
+        examsToCome(
+          [
+            PlanExam(code: 'A', name: 'A', sessions: [session]),
+          ],
+          const [],
+          now: now,
+        ).single,
+        now: now,
+      ).first;
+      expect(
+        first(const ExamSession(date: '09/02/2027', canRegister: true)),
+        '9 febbraio, iscrizioni aperte',
+      );
+      expect(
+        first(
+          const ExamSession(
+            date: '09/02/2027',
+            canRegister: true,
+            closesOn: '08/02/2027',
+          ),
+        ),
+        "9 febbraio, iscrizioni fino all'8 febbraio",
+      );
+      expect(
+        first(const ExamSession(date: '12/01/2027', closesOn: '10/01/2027')),
+        '12 gennaio, iscrizioni chiuse',
+      );
+      expect(first(const ExamSession(date: '12/01/2027')), '12 gennaio');
+    });
+
+    test('keeps an exam whose day is unknown, at the top', () {
+      final steps = examsToCome(plan, const [
+        ExamBooking(course: 'RETI'),
+      ], now: now);
+      expect(steps.first.name, 'RETI');
+      expect(toComeLines(steps.first, now: now), ['Data non disponibile']);
+    });
+  });
+
+  group('examsTaken', () {
+    ExamResult result(
+      String course,
+      String grade,
+      String date, {
+      String published = '',
+      String status = '',
+    }) => ExamResult(
+      code: course,
+      course: course,
+      grade: grade,
+      date: date,
+      publishedOn: published,
+      status: status,
+    );
+
+    test('mixes finals and intermediate tests, the last taken first', () {
+      final taken = examsTaken(
+        (
+          exams: [result('A', '30', '10/12/2026'), result('B', '24', '')],
+          intermediate: [result('C', '27', '18/12/2026')],
+        ),
+        const [],
+        now: now,
+      );
+      expect([for (final t in taken) t.result.course], ['C', 'A', 'B']);
+      expect(
+        takenLine(taken.first, now: now),
+        '18 dicembre 2026, prova in itinere',
+      );
+    });
+
+    test('says by when to accept, once per result', () {
+      final taken = examsTaken(
+        (
+          exams: [
+            result('ANALISI', '28', '07/01/2027', published: '08/01/2027'),
+            result('ANALISI', '19', '07/09/2026', published: '08/09/2026'),
+          ],
+          intermediate: const [],
+        ),
+        const [(course: 'Analisi', grade: '28')],
+        now: now,
+      );
+      expect([for (final t in taken) t.pending], [true, false]);
+      expect(
+        takenLine(taken.first, now: now),
+        '7 gennaio, accetta entro il 18 gennaio',
+      );
+    });
+
+    test('shows a result to accept also when the others are missing', () {
+      final taken = examsTaken(null, const [
+        (course: 'Analisi', grade: '28'),
+      ], now: now);
+      expect(taken.single.pending, isTrue);
+      expect(takenLine(taken.single, now: now), 'Da accettare entro 10 giorni');
+    });
+
+    test('tells everything the portal says of a result', () {
+      const accepted = ExamResult(
+        code: 'A',
+        course: 'A',
+        credits: '6',
+        date: '07/01/2027',
+        grade: '28',
+        president: 'NERI GIULIA',
+        status: 'Accettato il 11/01/2027 18:30',
+        publishedOn: '08/01/2027',
+      );
+      expect(
+        takenLine((
+          result: accepted,
+          pending: false,
+          intermediate: false,
+        ), now: now),
+        "7 gennaio, accettato l'11 gennaio alle 18:30",
+      );
+      expect(
+        takenDetails(accepted, now: now),
+        "6 CFU, presidente Neri Giulia, pubblicato l'8 gennaio",
+      );
+      expect(
+        takenLine((
+          result: result('A', 'ASSENTE', '07/01/2027'),
+          pending: false,
+          intermediate: false,
+        ), now: now),
+        '7 gennaio, assente',
+      );
+    });
+  });
+
+  test('otherExamsLine counts what the search adds', () {
+    expect(
+      otherExamsLine(withoutSessions: 3, outside: 12),
+      '3 senza appelli, 12 fuori dal tuo piano',
+    );
+    expect(
+      otherExamsLine(withoutSessions: 3, outside: null),
+      '3 senza appelli',
+    );
+    expect(
+      otherExamsLine(withoutSessions: 0, outside: null),
+      'Anche fuori dal tuo piano di studi',
+    );
+  });
+}

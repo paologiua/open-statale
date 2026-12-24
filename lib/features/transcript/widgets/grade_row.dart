@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/shared/grade_tile.dart';
 import 'package:open_statale/features/shared/text_case.dart';
 
 /// A recorded exam: the grade in a big tile, yellow with honours, then the
@@ -23,21 +24,11 @@ class GradeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final grade = RegExp(r'^\d+').firstMatch(vote.trim())?.group(0);
-    final honours = RegExp(
-      r'^30\s*(L|e\s*lode)',
-      caseSensitive: false,
-    ).hasMatch(vote.trim());
+    final hasGrade = vote.trim().startsWith(RegExp(r'\d'));
     final row = MergeSemantics(
       child: Row(
         children: [
-          if (honours)
-            ValueTile('30L', tint: colors.sun)
-          else if (grade != null)
-            ValueTile(grade)
-          else
-            ValueTile.icon(AppIcons.certificate, tint: colors.mint),
+          GradeTile(vote),
           const SizedBox(width: AppSpacing.lg),
           Expanded(
             child: Column(
@@ -49,7 +40,7 @@ class GradeRow extends StatelessWidget {
                 ),
                 AppText(
                   [
-                    if (grade == null && vote.isNotEmpty) sentenceCase(vote),
+                    if (!hasGrade && vote.isNotEmpty) sentenceCase(vote),
                     ...details,
                   ].where((d) => d.isNotEmpty).join(', '),
                   variant: AppTextVariant.bodySmall,

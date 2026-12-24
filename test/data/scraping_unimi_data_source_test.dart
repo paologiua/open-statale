@@ -375,10 +375,12 @@ void main() {
         ['F1X01', 2, true],
         ['F1X03', 0, false],
       ]);
+      // Only of the session shown, to say until when one can register.
       expect(
-        adapter.requested.map((u) => u.toString()),
-        isNot(contains(contains('detailLink'))),
+        adapter.requested.where((u) => '$u'.contains('detailLink')),
+        hasLength(1),
       );
+      expect(list.first.sessions.map((s) => s.closesOn), ['01/01/2027', '']);
     });
 
     test('reads asked for together run one after the other', () async {

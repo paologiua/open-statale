@@ -1,10 +1,11 @@
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/exam_sessions/exam_format.dart';
-import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/exam_booking.dart';
+import 'package:open_statale/models/exam_result.dart';
 import 'package:open_statale/models/exam_session.dart';
+import 'package:open_statale/models/student_status.dart';
 import 'package:open_statale/models/timetable.dart';
 
 /// The bookings by day, nearest first, those without a readable day last.
@@ -86,22 +87,6 @@ typedef ExamToTake = ({PlanExam exam, ExamSession session});
   return (open: open.isNotEmpty, exams: shown.take(max).toList());
 }
 
-/// "Iscrizioni fino al 18 gennaio", "" if the day isn't known.
-String closingLine(DateTime? day, {required DateTime now}) =>
-    day == null ? '' : 'Iscrizioni fino ${_withArticle('al', day, now: now)}';
-
-/// "Iscrizioni dal 7 gennaio", "" if the day isn't known or isn't to come.
-String openingLine(DateTime? day, {required DateTime now}) =>
-    day == null || !day.isAfter(now)
-    ? ''
-    : 'Iscrizioni ${_withArticle('dal', day, now: now)}';
-
-/// "al 18 gennaio", "all'11 gennaio".
-String _withArticle(String article, DateTime day, {required DateTime now}) {
-  final elided = day.day == 8 || day.day == 11;
-  return "$article${elided ? "l'" : ' '}${formatMonthDay(day, now: now)}";
-}
-
 /// The drawing of an exam by how near it is: calm when far, studying when
 /// near, running at the last moment.
 AppDrawing examDrawing(DateTime? day, {required DateTime now}) {
@@ -135,7 +120,106 @@ AppDrawing examDrawing(DateTime? day, {required DateTime now}) {
   );
 }
 
-/// "28", "28 e 25", "28, 25 e 30".
-String joinWords(List<String> words) => words.length < 2
-    ? words.join()
-    : '${words.sublist(0, words.length - 1).join(', ')} e ${words.last}';
+/// A result to show on top of Home.
+typedef HomeResult = ({
+  /// "" when the portal doesn't say which exam it is.
+  String course,
+
+  /// "" when it isn't known.
+  String grade,
+
+  /// It waits to be accepted or rejected.
+  bool pending,
+
+  /// Not passed, or not taken.
+  bool failed,
+
+  /// Null for the [pending] ones: the portal doesn't say it.
+  DateTime? publishedDay,
+});
+
+/// The results for the top of Home: those to accept, then those published
+/// today or yesterday, latest first. The portal gives the day, not the hour.
+///
+/// [published] is null while it isn't loaded.
+List<HomeResult> resultsToShow(
+  StudentStatus status,
+  ExamResults? published, {
+  required DateTime now,
+}) {
+  final pending = <HomeResult>[
+    for (final line in status.pendingResults)
+      if (pendingResultParts(line) case (:final course, :final grade))
+        (
+          course: course,
+          grade: grade,
+          pending: true,
+          failed: false,
+          publishedDay: null,
+        ),
+  ];
+  if (status.hasPendingResults && pending.isEmpty) {
+    // Which ones isn't known: the new ones could be the same.
+    return const [
+      (course: '', grade: '', pending: true, failed: false, publishedDay: null),
+    ];
+  }
+  final waiting = {for (final r in pending) normalizeName(r.course)};
+  final fresh = <HomeResult>[
+    if (published != null)
+      for (final r in [
+        ...published.exams.where(
+          (r) => !waiting.contains(normalizeName(courseTitle(r.course))),
+        ),
+        ...published.intermediate,
+      ])
+        if (r.publishedDay case final day?
+            when const {0, 1}.contains(_daysAgo(day, now)))
+          (
+            course: courseTitle(r.course),
+            grade: r.hasMark ? r.grade : sentenceCase(r.grade),
+            pending: false,
+            failed: isFailed(r.grade),
+            publishedDay: day,
+          ),
+  ];
+  return [
+    ...pending,
+    for (final ago in [0, 1])
+      ...fresh.where((r) => _daysAgo(r.publishedDay!, now) == ago),
+  ];
+}
+
+int _daysAgo(DateTime day, DateTime now) => DateTime.utc(
+  now.year,
+  now.month,
+  now.day,
+).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
+
+/// What the [results] are: "Esito da accettare", "2 nuovi esiti".
+String resultsLabel(List<HomeResult> results) {
+  final pending = results.where((r) => r.pending).length;
+  if (results.first.course.isEmpty) return 'Esiti da accettare';
+  if (pending > 1) return '$pending esiti da accettare';
+  if (pending == 1) return 'Esito da accettare';
+  return results.length == 1 ? 'Nuovo esito' : '${results.length} nuovi esiti';
+}
+
+/// Below the first of the [results]: the others, else by when to accept it or
+/// when it came out.
+String resultsLine(List<HomeResult> results, {required DateTime now}) {
+  final first = results.first;
+  if (results.length > 2) return 'E altri ${results.length - 1} esiti';
+  if (results.length == 2) {
+    final grade = results.last.grade;
+    return [
+      'E un altro esito',
+      // "30L" stays as it is, "Respinto" doesn't.
+      if (grade.isNotEmpty)
+        grade.startsWith(RegExp(r'\d')) ? grade : grade.toLowerCase(),
+    ].join(', ');
+  }
+  if (first.pending) return 'Entro 10 giorni';
+  final when = _daysAgo(first.publishedDay!, now) == 0 ? 'oggi' : 'ieri';
+  return first.failed ? '${first.grade}, pubblicato $when' : 'Pubblicato $when';
+}

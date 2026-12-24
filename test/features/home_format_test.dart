@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/models/exam_booking.dart';
+import 'package:open_statale/models/exam_result.dart';
 import 'package:open_statale/models/exam_session.dart';
+import 'package:open_statale/models/student_status.dart';
 import 'package:open_statale/models/timetable.dart';
 
 void main() {
@@ -43,25 +45,6 @@ void main() {
       expect(names(exams), ['11', '12', '13']);
       expect(examsToTake(exams, const [], now: now).open, isFalse);
     });
-  });
-
-  test('closingLine writes the day as people say it', () {
-    String line(int day) => closingLine(DateTime(2027, 1, day), now: now);
-    expect(line(18), 'Iscrizioni fino al 18 gennaio');
-    expect(line(11), "Iscrizioni fino all'11 gennaio");
-    expect(line(8), "Iscrizioni fino all'8 gennaio");
-    expect(closingLine(null, now: now), '');
-  });
-
-  test('openingLine says only a day to come', () {
-    String line(int day) => openingLine(DateTime(2027, 1, day), now: now);
-    expect(line(18), 'Iscrizioni dal 18 gennaio');
-    expect(
-      openingLine(DateTime(2027, 2, 8), now: now),
-      "Iscrizioni dall'8 febbraio",
-    );
-    expect(line(11), '');
-    expect(openingLine(null, now: now), '');
   });
 
   test('nextLessons are those left today, else those of the next day', () {
@@ -148,5 +131,71 @@ void main() {
     ));
     expect(pendingResultParts('CRITTOGRAFIA · IDONEO').grade, 'Idoneo');
     expect(pendingResultParts('CRITTOGRAFIA · Assente').grade, '');
+  });
+
+  group('resultsToShow', () {
+    ExamResult result(String course, String grade, String day) => ExamResult(
+      code: course,
+      course: course,
+      grade: grade,
+      publishedOn: day,
+    );
+    const pending = StudentStatus(
+      hasPendingResults: true,
+      pendingResults: ['ALGORITMI AVANZATI · 28'],
+    );
+
+    test('those of today and yesterday, latest first', () {
+      final results = resultsToShow(StudentStatus.empty, (
+        exams: [
+          result('A', '24', '10/01/2027'),
+          result('B', '30', '09/01/2027'),
+          result('C', '30', '12/01/2027'),
+          result('D', '30', ''),
+        ],
+        intermediate: [result('E', 'RESPINTO', '11/01/2027')],
+      ), now: now);
+      expect([for (final r in results) r.course], ['E', 'A']);
+      expect([for (final r in results) r.failed], [true, false]);
+      expect(resultsLabel(results), '2 nuovi esiti');
+      expect(resultsLine(results, now: now), 'E un altro esito, 24');
+      expect(
+        resultsLine([results.first], now: now),
+        'Respinto, pubblicato oggi',
+      );
+      expect(resultsLine([results.last], now: now), 'Pubblicato ieri');
+    });
+
+    test('one to accept comes first and is not repeated as new', () {
+      final results = resultsToShow(pending, (
+        exams: [
+          result('ALGORITMI AVANZATI', '28', '11/01/2027'),
+          result('CRITTOGRAFIA', '30', '11/01/2027'),
+        ],
+        intermediate: const [],
+      ), now: now);
+      expect(
+        [for (final r in results) r.course],
+        ['Algoritmi avanzati', 'Crittografia'],
+      );
+      expect(resultsLabel(results), 'Esito da accettare');
+      expect(resultsLine(results, now: now), 'E un altro esito, 30');
+    });
+
+    test('only that some wait, when the portal does not say which', () {
+      final results = resultsToShow(
+        const StudentStatus(hasPendingResults: true),
+        (exams: [result('A', '30', '11/01/2027')], intermediate: const []),
+        now: now,
+      );
+      expect(results, hasLength(1));
+      expect(resultsLabel(results), 'Esiti da accettare');
+      expect(resultsLine(results, now: now), 'Entro 10 giorni');
+    });
+
+    test('while they load, those to accept', () {
+      expect(resultsToShow(pending, null, now: now), hasLength(1));
+      expect(resultsToShow(StudentStatus.empty, null, now: now), isEmpty);
+    });
   });
 }

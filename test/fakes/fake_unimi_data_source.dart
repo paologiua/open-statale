@@ -140,8 +140,27 @@ class FakeUnimiDataSource implements UnimiDataSource {
   @override
   Future<List<PlanExam>> fetchPlanExams() async {
     if (sessionExpired) throw const SessionExpiredException();
-    return planExams;
+    return [
+      for (final exam in planExams)
+        exam.withSessions([
+          for (final session in exam.sessions)
+            identical(session, exam.sessionToTake())
+                ? _withDetail(session)
+                : session,
+        ]),
+    ];
   }
+
+  ExamSession _withDetail(ExamSession session) => session.withDetail(
+    opensOn: opensOn,
+    closesOn: '01/01/2027',
+    time: '14:30',
+    place: 'Aula Magna',
+    type: 'Appello',
+    closedReason: session.canRegister
+        ? ''
+        : "L'appello non è aperto alle iscrizioni in questo momento.",
+  );
 
   @override
   Future<List<ExamSession>> fetchExamSessions(String examCode) async {
@@ -149,16 +168,7 @@ class FakeUnimiDataSource implements UnimiDataSource {
     final exam = planExams.where((e) => e.code == examCode).firstOrNull;
     return [
       for (final session in exam?.sessions ?? const <ExamSession>[])
-        session.withDetail(
-          opensOn: opensOn,
-          closesOn: '01/01/2027',
-          time: '14:30',
-          place: 'Aula Magna',
-          type: 'Appello',
-          closedReason: session.canRegister
-              ? ''
-              : "L'appello non è aperto alle iscrizioni in questo momento.",
-        ),
+        _withDetail(session),
     ];
   }
 
@@ -174,9 +184,13 @@ class FakeUnimiDataSource implements UnimiDataSource {
   /// What [fetchExamResults] returns.
   ExamResults examResults = sampleExamResults;
 
+  /// When set, [fetchExamResults] fails with it.
+  Object? examResultsError;
+
   @override
   Future<ExamResults> fetchExamResults() async {
     if (sessionExpired) throw const SessionExpiredException();
+    if (examResultsError case final error?) throw error;
     return examResults;
   }
 

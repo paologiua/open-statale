@@ -58,9 +58,10 @@ Names from the university systems come all in capitals or all in small letters: 
 ## Surfaces
 
 - **`AppCard`**: flat, 1px `border`, radius 20; or a pastel `tint` without border.
-- **`FigureCard`**: what waits for the student (results, fees), flat on a pastel tint with its figure in 34. Alone it is
-  wide, figure on the left; two are `FigureCard.half` side by side, or wide and stacked with large text. One card per
-  kind: results are counted, installments summed.
+- **`SheetCard`** and **`StubCard`**: what the student should know first, on top of Home (`TodoCards`). One card per kind, each with
+  a shape of its own, both 148 tall: results are a sheet with a folded corner and the grade in 68 on the left, fees a ticket on
+  its side with the amount in 50 and a stub to tear. Alone a card fills the row; with two, the second peeks in. The sheet is
+  violet to accept, sky when new, peach with the two-tone arrow to try again when failed; more results are a second sheet below it.
 - No shadows on cards: only dialogs have one.
 - **`AppCard.solid`**: one per page, for its most important thing.
 - **`IllustratedHero`**: the yellow band, about half of the screen, with a panel (28px top corners) below it. It
@@ -109,7 +110,7 @@ violet can't be used. The app isn't official: never the university's logo or cre
 ## Icons (`AppIcons`, `SubjectIcons`)
 
 Phosphor, only through these two classes, forui's icons too: regular by default, fill for the selected tab, bold
-for arrows, two-tone for subjects. `courseIcon` picks a subject from the words of the name, then from the
+for arrows, two-tone for subjects and large on a `SheetCard`. `courseIcon` picks a subject from the words of the name, then from the
 scientific sector, else a book; `courseTint` gives each course its own stable colour.
 
 ## Motion (`AppMotion`)
@@ -120,10 +121,13 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
 ## Screens
 
 - **Home**: what changes or has a deadline. Greeting with the next exam, then the sections bar: it stays
-  under the status bar while the page scrolls and switches in place between Oggi, Appelli, Esiti, Avvisi and
-  Laboratori. Oggi has results to accept, fees (only when due), upcoming exams and today's lessons, or a
-  message when there is nothing. Appelli has every exam still to take, only here: a search, the plan by how soon
-  ("Iscritto" when booked) and the other exams of the course, closed. No links out of the app.
+  under the status bar while the page scrolls and switches in place between Oggi, Appelli, Avvisi and
+  Laboratori. Oggi has results to accept or published today or yesterday, fees (only when due), upcoming exams and today's lessons, or a
+  message when there is nothing. Appelli is one line over time (`ExamsSection`), the farthest at the top: the
+  sessions to come, in a dashed outline or in the colour of the subject when booked, with when registration opens or closes; "Oggi"
+  on mint; then the results with everything the portal says of them, violet when to accept. One row per exam, with how many
+  sessions it has. At the end "Cerca un altro esame" opens a page with a yellow band (`/other-exams`) with the exams without sessions and those outside the plan;
+  its search finds every exam. No links out of the app.
 - **Career**: a mint band with `meditating`, a few words on how far the degree is (`careerTitle`) and the
   credits, as tall as the band of Home. Below, the same sticky tabs as Home (`SectionedPage`): Panoramica
   and Libretto. Libretto is also the study plan, as a path down to "Laurea":

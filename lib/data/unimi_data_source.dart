@@ -33,7 +33,9 @@ abstract interface class UnimiDataSource {
   /// Throws [ArgumentError] for any other URL.
   Future<NoticeDetail> fetchNotice(String url);
 
-  /// The exams of the study plan not passed yet, with their sessions.
+  /// The exams of the study plan not passed yet, with their sessions. Only
+  /// [PlanExam.sessionToTake] has its details (registration window, time,
+  /// place), if they can be loaded.
   /// Read only: never registers for a session.
   /// Throws [SessionExpiredException] if the user must log in again.
   Future<List<PlanExam>> fetchPlanExams();

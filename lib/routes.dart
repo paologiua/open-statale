@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/features/course_info/course_info_screen.dart';
 import 'package:open_statale/features/exam_sessions/exam_sessions_screen.dart';
+import 'package:open_statale/features/exam_sessions/other_exams_screen.dart';
 import 'package:open_statale/features/exam_sessions/receipt_screen.dart';
 import 'package:open_statale/features/exam_sessions/registrations_screen.dart';
 import 'package:open_statale/features/library/library_pdf_screen.dart';
@@ -19,6 +20,7 @@ final Map<String, WidgetBuilder> routes = {
   '/fees': (context) => const ProfileScreen(initial: ProfileSection.fees),
   '/notice': (context) => const NoticeDetailScreen(),
   '/exam-sessions': (context) => const ExamSessionsScreen(),
+  '/other-exams': (context) => const OtherExamsScreen(),
   '/registrations': (context) => const RegistrationsScreen(),
   '/receipt': (context) => const ReceiptScreen(),
   '/library-room': (context) => const LibraryRoomScreen(),

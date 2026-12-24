@@ -288,10 +288,20 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     // One page at a time: the site serves the pages of a session in order.
     for (final (exam, link) in UnimiHtmlParser.parsePlanExams(list.html)) {
       final page = await _getExamPage(list.uri.resolve(link));
-      final (:sessions, detailLinks: _) = UnimiHtmlParser.parseExamSessions(
+      final (:sessions, :detailLinks) = UnimiHtmlParser.parseExamSessions(
         page.html,
       );
-      exams.add(exam.withSessions(sessions));
+      // When registration opens and closes: one small request while the page
+      // is open, for the only session shown.
+      final shown = exam.withSessions(sessions).sessionToTake();
+      exams.add(
+        exam.withSessions([
+          for (final (i, session) in sessions.indexed)
+            identical(session, shown)
+                ? await _withDetail(session, page.uri, detailLinks[i])
+                : session,
+        ]),
+      );
     }
     return exams;
   });

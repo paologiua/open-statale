@@ -1,6 +1,13 @@
+import 'package:open_statale/features/library/library_format.dart';
+import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/exam_booking.dart';
+import 'package:open_statale/models/exam_result.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/timetable.dart';
+
+/// Whether the day of [booking] is before today. Not when it isn't known.
+bool _isOver(ExamBooking booking, DateTime now) =>
+    booking.day?.isBefore(DateTime(now.year, now.month, now.day)) ?? false;
 
 /// The registration of the student for [exam], unless it is over.
 ExamBooking? bookingOf(
@@ -9,12 +16,265 @@ ExamBooking? bookingOf(
   required DateTime now,
 }) {
   final name = normalizeName(exam.name);
-  final today = DateTime(now.year, now.month, now.day);
   return bookings
-      .where(
-        (b) =>
-            normalizeName(b.course) == name &&
-            !(b.day?.isBefore(today) ?? false),
-      )
+      .where((b) => normalizeName(b.course) == name && !_isOver(b, now))
       .firstOrNull;
+}
+
+/// "Iscrizioni fino al 18 gennaio", "" if the day isn't known.
+String closingLine(DateTime? day, {required DateTime now}) =>
+    day == null ? '' : 'Iscrizioni fino ${_withArticle('al', day, now: now)}';
+
+/// "Iscrizioni dal 7 gennaio", "" if the day isn't known or isn't to come.
+String openingLine(DateTime? day, {required DateTime now}) =>
+    day == null || !day.isAfter(now)
+    ? ''
+    : 'Iscrizioni ${_withArticle('dal', day, now: now)}';
+
+/// "al 18 gennaio", "all'11 gennaio", "l'8 gennaio".
+String _withArticle(String article, DateTime day, {required DateTime now}) {
+  final date = formatMonthDay(day, now: now);
+  if (day.day != 8 && day.day != 11) return '$article $date';
+  return article == 'il' ? "l'$date" : "${article}l'$date";
+}
+
+String _lowerFirst(String text) =>
+    text.isEmpty ? text : text[0].toLowerCase() + text.substring(1);
+
+String _upperFirst(String text) =>
+    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+String _joined(List<String> parts) =>
+    _upperFirst(parts.where((p) => p.isNotEmpty).join(', '));
+
+/// An exam to come: one the student has registered for, or the session to
+/// take of one of the plan.
+typedef ExamToCome = ({
+  String name,
+
+  /// Null when it can't be read.
+  DateTime? day,
+
+  /// Null when the student hasn't registered.
+  ExamBooking? booking,
+
+  /// Null for a booking of an exam that isn't in the plan.
+  PlanExam? exam,
+
+  /// Null when it isn't known which one the [booking] is for.
+  ExamSession? session,
+});
+
+/// Every registration that isn't over and, for the other exams of the plan,
+/// the session to take. The farthest first, after those without a day.
+List<ExamToCome> examsToCome(
+  List<PlanExam> exams,
+  List<ExamBooking> bookings, {
+  required DateTime now,
+}) {
+  final byName = {for (final exam in exams) normalizeName(exam.name): exam};
+  final steps = <ExamToCome>[
+    for (final booking in bookings)
+      if (!_isOver(booking, now))
+        if (byName[normalizeName(booking.course)] case final exam)
+          (
+            name: booking.course,
+            day: booking.day,
+            booking: booking,
+            exam: exam,
+            session: exam?.sessions
+                .where((s) => s.date == booking.date)
+                .firstOrNull,
+          ),
+    for (final exam in exams)
+      if (bookingOf(exam, bookings, now: now) == null)
+        if (exam.sessionToTake(today: now) case final session?)
+          (
+            name: exam.name,
+            day: session.day,
+            booking: null,
+            exam: exam,
+            session: session,
+          ),
+  ];
+  return _latestFirst(steps, (s) => s.day, undatedFirst: true);
+}
+
+/// Also keeps the order of those of the same day.
+List<T> _latestFirst<T>(
+  List<T> items,
+  DateTime? Function(T) dayOf, {
+  required bool undatedFirst,
+}) {
+  final dated = items.indexed.where((e) => dayOf(e.$2) != null).toList()
+    ..sort((a, b) {
+      final byDay = dayOf(b.$2)!.compareTo(dayOf(a.$2)!);
+      return byDay != 0 ? byDay : a.$1.compareTo(b.$1);
+    });
+  final undated = items.where((i) => dayOf(i) == null);
+  return [
+    if (undatedFirst) ...undated,
+    for (final (_, item) in dated) item,
+    if (!undatedFirst) ...undated,
+  ];
+}
+
+/// Under the name of an exam to come: when it is, with the registrations, then
+/// how it is taken, where, and how many sessions there are.
+List<String> toComeLines(ExamToCome step, {required DateTime now}) {
+  final (:name, :day, :booking, :exam, :session) = step;
+  final date = day != null
+      ? formatMonthDay(day, now: now)
+      : booking?.date ?? session?.date ?? '';
+  final time = booking?.time ?? '';
+  final sessions = exam?.sessions.length ?? 0;
+  return [
+    _joined([
+      date.isEmpty ? 'Data non disponibile' : date,
+      if (time.isNotEmpty) 'ore $time',
+      if (booking == null && session != null)
+        _lowerFirst(_registrations(session, now: now)),
+    ]),
+    _joined([
+      sentenceCase(session?.kind ?? ''),
+      placeName(booking?.place ?? ''),
+      if (sessions > 1) '$sessions appelli',
+    ]),
+  ].where((l) => l.isNotEmpty).toList();
+}
+
+String _registrations(ExamSession session, {required DateTime now}) {
+  if (session.canRegister) {
+    final until = closingLine(session.closesDay, now: now);
+    return until.isEmpty ? 'Iscrizioni aperte' : until;
+  }
+  final from = openingLine(session.opensDay, now: now);
+  if (from.isNotEmpty) return from;
+  final today = DateTime(now.year, now.month, now.day);
+  return session.closesDay?.isBefore(today) ?? false ? 'Iscrizioni chiuse' : '';
+}
+
+/// Not passed, or not taken.
+bool isFailed(String grade) => RegExp(
+  r'^(respint|insufficient|ritirat|assent|non )',
+  caseSensitive: false,
+).hasMatch(grade.trim());
+
+/// A result on the line of the exams.
+typedef ExamTaken = ({
+  ExamResult result,
+
+  /// It waits to be accepted or rejected.
+  bool pending,
+  bool intermediate,
+});
+
+/// The results, the last exam taken first. Those in [pending], as unimia lists
+/// them, wait for an answer; the ones not [published] yet come before all.
+List<ExamTaken> examsTaken(
+  ExamResults? published,
+  List<({String course, String grade})> pending, {
+  required DateTime now,
+}) {
+  final waiting = [...pending];
+  // The latest published first: an older result of the same exam isn't it.
+  bool isWaiting(ExamResult result) {
+    final i = waiting.indexWhere(
+      (p) =>
+          normalizeName(p.course) ==
+              normalizeName(courseTitle(result.course)) &&
+          (p.grade.isEmpty ||
+              p.grade.replaceAll(' ', '').toUpperCase() ==
+                  result.grade.replaceAll(' ', '').toUpperCase()),
+    );
+    if (i < 0) return false;
+    waiting.removeAt(i);
+    return true;
+  }
+
+  final taken = <ExamTaken>[
+    for (final r in published?.exams ?? const <ExamResult>[])
+      (result: r, pending: isWaiting(r), intermediate: false),
+    for (final r in published?.intermediate ?? const <ExamResult>[])
+      (result: r, pending: false, intermediate: true),
+  ];
+  return [
+    for (final p in waiting)
+      (
+        result: ExamResult(code: '', course: p.course, grade: p.grade),
+        pending: true,
+        intermediate: false,
+      ),
+    ..._latestFirst(taken, (t) => t.result.day, undatedFirst: false),
+  ];
+}
+
+/// Days to accept or reject a result once it is published.
+const _daysToAccept = 10;
+
+/// Under the name of an exam taken: when, and what became of the result.
+String takenLine(ExamTaken taken, {required DateTime now}) {
+  final (result: r, :pending, :intermediate) = taken;
+  final day = r.day;
+  return _joined([
+    day == null ? r.date : formatMonthDay(day, now: now),
+    if (intermediate) 'prova in itinere',
+    if (!r.hasMark) _lowerFirst(sentenceCase(r.grade)),
+    pending
+        ? _toAccept(r.publishedDay, now: now)
+        : _lowerFirst(_outcome(r.status, now: now)),
+  ]);
+}
+
+/// The portal doesn't say by when: it is counted from the publication.
+String _toAccept(DateTime? published, {required DateTime now}) {
+  if (published == null) return 'da accettare entro 10 giorni';
+  final last = DateTime(
+    published.year,
+    published.month,
+    published.day + _daysToAccept,
+  );
+  return last.isBefore(DateTime(now.year, now.month, now.day))
+      ? 'da accettare'
+      : 'accetta entro ${_withArticle('il', last, now: now)}';
+}
+
+/// "Accettato il 13/02/2026 18:30" → "Accettato il 13 febbraio alle 18:30".
+String _outcome(String status, {required DateTime now}) => sentenceCase(status)
+    .replaceFirstMapped(
+      RegExp(r'\bil (\d{2})/(\d{2})/(\d{4})(?: (\d{1,2}:\d{2}))?'),
+      (m) {
+        final day = DateTime(
+          int.parse(m[3]!),
+          int.parse(m[2]!),
+          int.parse(m[1]!),
+        );
+        final time = m[4] == null ? '' : ' alle ${m[4]}';
+        return '${_withArticle('il', day, now: now)}$time';
+      },
+    );
+
+/// The rest of what the portal says of a result: "6 CFU, presidente Neri
+/// Giulia, pubblicato il 12 febbraio".
+String takenDetails(ExamResult result, {required DateTime now}) {
+  final published = result.publishedDay;
+  return _joined([
+    if (result.credits.isNotEmpty) '${result.credits} CFU',
+    if (result.president.isNotEmpty)
+      'presidente ${personName(result.president)}',
+    if (published != null)
+      'pubblicato ${_withArticle('il', published, now: now)}'
+    else if (result.publishedOn.isNotEmpty)
+      'pubblicato il ${result.publishedOn}',
+  ]);
+}
+
+/// "3 senza appelli, 12 fuori dal tuo piano": what the search has more than
+/// the line. [outside] is null while it isn't known.
+String otherExamsLine({required int withoutSessions, required int? outside}) {
+  final line = _joined([
+    if (withoutSessions > 0) '$withoutSessions senza appelli',
+    if ((outside ?? 0) > 0) '$outside fuori dal tuo piano',
+  ]);
+  return line.isEmpty ? 'Anche fuori dal tuo piano di studi' : line;
 }

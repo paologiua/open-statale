@@ -30,6 +30,20 @@ class ExamResult {
   /// dd/MM/yyyy.
   final String publishedOn;
 
+  /// The day of [date].
+  DateTime? get day => _parseDate(date);
+  DateTime? get publishedDay => _parseDate(publishedOn);
+
+  static DateTime? _parseDate(String text) {
+    final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text);
+    if (match == null) return null;
+    return DateTime(
+      int.parse(match.group(3)!),
+      int.parse(match.group(2)!),
+      int.parse(match.group(1)!),
+    );
+  }
+
   bool get hasMark => RegExp(r'^\d').hasMatch(grade);
 }
 

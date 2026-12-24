@@ -82,9 +82,15 @@ abstract final class AppIcons {
   static const IconData theme = PhosphorIconsRegular.circleHalf;
   static const IconData logout = PhosphorIconsRegular.signOut;
   static const IconData check = PhosphorIconsBold.check;
+  static const IconData none = PhosphorIconsBold.minus;
   static const IconData copy = PhosphorIconsRegular.copy;
   static const IconData refresh = PhosphorIconsRegular.arrowClockwise;
   static const IconData error = PhosphorIconsRegular.warningCircle;
+
+  // Two-tone, large on a card of their own
+  static const AppDuotoneIcon results = PhosphorIconsDuotone.listChecks;
+  static const AppDuotoneIcon retake =
+      PhosphorIconsDuotone.arrowCounterClockwise;
 
   /// The icons forui draws inside its own widgets, also from Phosphor.
   static const FIcons forui = FIcons(

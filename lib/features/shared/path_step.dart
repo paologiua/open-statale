@@ -15,8 +15,9 @@ Color _faint(BuildContext context) => Color.lerp(
   0.36,
 )!;
 
-/// A step of the path to the degree, with the lines to the ones [above] and
-/// [below], through the middle of the tile that opens the row.
+/// A step of a path, such as the one to the degree or the exams over time,
+/// with the lines to the ones [above] and [below], through the middle of the
+/// tile that opens the row.
 class PathStep extends StatelessWidget {
   const PathStep({
     super.key,

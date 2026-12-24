@@ -1,0 +1,401 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:open_statale/controllers/exam_sessions_controller.dart';
+import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/exam_sessions/exam_format.dart';
+import 'package:open_statale/features/exam_sessions/other_exams_screen.dart';
+import 'package:open_statale/features/library/library_format.dart';
+import 'package:open_statale/features/shared/course_look.dart';
+import 'package:open_statale/features/shared/grade_tile.dart';
+import 'package:open_statale/features/shared/path_step.dart';
+import 'package:open_statale/features/shared/text_case.dart';
+import 'package:open_statale/features/timetable/course_icon.dart';
+import 'package:open_statale/features/timetable/timetable_format.dart';
+import 'package:open_statale/models/exam_booking.dart';
+
+/// The exams over time, on one line: the sessions to come with the farthest at
+/// the top, today, then the results. The exams without a place on it are in
+/// the search at the end. A section of Home.
+///
+/// Read only: results are accepted or rejected on unimia.
+class ExamsSection extends ConsumerStatefulWidget {
+  const ExamsSection({
+    super.key,
+    required this.bookings,
+    required this.pendingResults,
+    required this.now,
+    this.fromToday = false,
+  });
+
+  /// The sessions the student has registered for.
+  final List<ExamBooking> bookings;
+
+  /// The results to accept, as unimia lists them.
+  final List<({String course, String grade})> pendingResults;
+  final DateTime now;
+
+  /// Opens at today, for who comes to see a result.
+  final bool fromToday;
+
+  @override
+  ConsumerState<ExamsSection> createState() => _ExamsSectionState();
+}
+
+class _ExamsSectionState extends ConsumerState<ExamsSection> {
+  final _today = GlobalKey();
+  late bool _reachToday = widget.fromToday;
+
+  /// Once what is above today is there, or it would be pushed down.
+  void _goToToday() {
+    _reachToday = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final today = _today.currentContext;
+      if (today == null || !today.mounted) return;
+      Scrollable.ensureVisible(
+        today,
+        duration: AppMotion.reduced(today) ? Duration.zero : AppMotion.medium,
+        curve: AppMotion.enter,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = widget.now;
+    final plan = ref.watch(planExamsProvider);
+    final results = ref.watch(examResultsProvider);
+    final planLoading = plan.isLoading && !plan.hasValue;
+    final resultsLoading = results.isLoading && !results.hasValue;
+    if (_reachToday && !planLoading && !resultsLoading) _goToToday();
+
+    final exams = plan.value ?? const [];
+    final toCome = examsToCome(exams, widget.bookings, now: now);
+    final taken = examsTaken(results.value, widget.pendingResults, now: now);
+    final empty =
+        toCome.isEmpty && taken.isEmpty && plan.hasValue && results.hasValue;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (empty)
+          const EmptyState(
+            title: 'Ancora niente',
+            message: 'Non ci sono appelli in arrivo né esiti pubblicati.',
+          )
+        else ...[
+          if (planLoading)
+            const _Loading()
+          else if (!plan.hasValue)
+            _Retry(
+              'Appelli non disponibili, riprova',
+              onPress: () => ref.invalidate(planExamsProvider),
+            ),
+          Appear(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!planLoading)
+                  for (final (i, step) in toCome.indexed)
+                    PathStep(
+                      above: i > 0 ? PathLine.toDo : null,
+                      below: PathLine.toDo,
+                      child: _ToComeRow(step: step, now: now),
+                    ),
+                PathStep(
+                  key: _today,
+                  above: !planLoading && toCome.isNotEmpty
+                      ? PathLine.toDo
+                      : null,
+                  below: taken.isNotEmpty ? PathLine.done : null,
+                  wide: true,
+                  child: _Today(now: now),
+                ),
+                for (final (i, step) in taken.indexed)
+                  PathStep(
+                    above: PathLine.done,
+                    below: i < taken.length - 1 ? PathLine.done : null,
+                    child: _TakenRow(taken: step, now: now),
+                  ),
+              ],
+            ),
+          ),
+          if (resultsLoading)
+            const Padding(
+              padding: EdgeInsets.only(top: AppSpacing.lg),
+              child: _Loading(),
+            )
+          else if (!results.hasValue)
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.lg),
+              child: _Retry(
+                'Esiti non disponibili, riprova',
+                onPress: () => ref.invalidate(examResultsProvider),
+              ),
+            ),
+        ],
+        const SizedBox(height: AppSpacing.xl),
+        _SearchRow(
+          line: otherExamsLine(
+            withoutSessions: exams.where((e) => e.sessions.isEmpty).length,
+            outside: ref.watch(degreeExamsProvider).value?.others.length,
+          ),
+          onPress: () => Navigator.of(context).pushNamed(
+            '/other-exams',
+            arguments: OtherExamsArgs(bookings: widget.bookings, now: now),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (var i = 0; i < 3; i++)
+        const Padding(
+          padding: EdgeInsets.only(bottom: AppSpacing.lg),
+          child: AppSkeleton(height: ValueTile.size, radius: AppRadii.md),
+        ),
+    ],
+  );
+}
+
+class _Retry extends StatelessWidget {
+  const _Retry(this.label, {required this.onPress});
+
+  final String label;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+    child: AppButton(
+      label: label,
+      icon: AppIcons.refresh,
+      variant: AppButtonVariant.ghost,
+      size: AppButtonSize.sm,
+      onPress: onPress,
+    ),
+  );
+}
+
+/// Where the line passes from the sessions to the results.
+class _Today extends StatelessWidget {
+  const _Today({required this.now});
+
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = context.colors.mint;
+    return MergeSemantics(
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          color: tint.background,
+          borderRadius: AppRadii.mdAll,
+        ),
+        // On two lines when the text is large.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.lg,
+          children: [
+            const AppText('Oggi', variant: AppTextVariant.bodyStrong),
+            AppText(
+              formatLongDay(now, now: now),
+              variant: AppTextVariant.bodySmall,
+              color: tint.foreground,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A tile, the name and the lines below it.
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.tile,
+    required this.name,
+    required this.lines,
+    this.trailing,
+  });
+
+  final Widget tile;
+  final String name;
+  final List<Widget> lines;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      children: [
+        tile,
+        const SizedBox(width: AppSpacing.lg),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppText(courseTitle(name), variant: AppTextVariant.bodyStrong),
+              ...lines,
+            ],
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: AppSpacing.md),
+          trailing!,
+        ],
+      ],
+    ),
+  );
+}
+
+/// In colour when the student has registered, else in a dashed outline. Opens
+/// the sessions of the exam.
+class _ToComeRow extends StatelessWidget {
+  const _ToComeRow({required this.step, required this.now});
+
+  final ExamToCome step;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final exam = step.exam;
+    final booked = step.booking != null;
+    final (status, tint) = booked
+        ? ('Iscritto', colors.violet)
+        : step.session?.canRegister ?? false
+        ? (
+            'Iscriviti',
+            AppTint(background: colors.primary, foreground: colors.onPrimary),
+          )
+        : ('', colors.violet);
+    // Beside large text the badge would leave no room for the name.
+    final badge = status.isNotEmpty && !context.largeText;
+    return AppPressable(
+      onPress: () => exam == null
+          ? Navigator.of(context).pushNamed('/registrations')
+          : Navigator.of(context).pushNamed(
+              '/exam-sessions',
+              arguments: ExamSessionsArgs(
+                exam,
+                look: CourseLook.row(context, exam.name, exam.code),
+              ),
+            ),
+      child: _Row(
+        tile: booked
+            ? AppDuotoneTile(
+                courseIcon(step.name),
+                tint: courseTint(context, exam?.code ?? step.name),
+                boxSize: ValueTile.size,
+              )
+            : EmptyGradeTile(course: step.name),
+        name: step.name,
+        lines: [
+          if (!badge && status.isNotEmpty)
+            AppText(
+              status,
+              variant: AppTextVariant.label,
+              tone: AppTextTone.primary,
+            ),
+          for (final line in toComeLines(step, now: now))
+            AppText(
+              line,
+              variant: AppTextVariant.bodySmall,
+              tone: AppTextTone.muted,
+            ),
+        ],
+        trailing: badge ? AppBadge(label: status, tint: tint) : null,
+      ),
+    );
+  }
+}
+
+class _TakenRow extends StatelessWidget {
+  const _TakenRow({required this.taken, required this.now});
+
+  final ExamTaken taken;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final result = taken.result;
+    final line = takenLine(taken, now: now);
+    final details = takenDetails(result, now: now);
+    return _Row(
+      tile: result.grade.isEmpty
+          ? const ValueTile.icon(AppIcons.exam)
+          : GradeTile(result.grade, failed: isFailed(result.grade)),
+      name: result.course,
+      lines: [
+        if (line.isNotEmpty)
+          AppText(
+            line,
+            variant: AppTextVariant.bodySmall,
+            tone: taken.pending ? null : AppTextTone.muted,
+            color: taken.pending ? context.colors.violet.foreground : null,
+          ),
+        if (details.isNotEmpty)
+          AppText(
+            details,
+            variant: AppTextVariant.bodySmall,
+            tone: AppTextTone.muted,
+          ),
+      ],
+    );
+  }
+}
+
+class _SearchRow extends StatelessWidget {
+  const _SearchRow({required this.line, required this.onPress});
+
+  final String line;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) => AppPressable(
+    onPress: onPress,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
+      padding: const EdgeInsets.only(top: AppSpacing.lg),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.colors.border)),
+      ),
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AppText(
+                    'Cerca un altro esame',
+                    variant: AppTextVariant.bodyStrong,
+                  ),
+                  AppText(
+                    line,
+                    variant: AppTextVariant.bodySmall,
+                    tone: AppTextTone.muted,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            const AppIcon(AppIcons.chevronRight, size: 18),
+          ],
+        ),
+      ),
+    ),
+  );
+}

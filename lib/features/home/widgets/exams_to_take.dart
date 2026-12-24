@@ -1,18 +1,16 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/exam_sessions/exam_format.dart';
 import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/exam_cards.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/text_case.dart';
-import 'package:open_statale/models/exam_session.dart';
 
 /// The exams open to registration, or the next sessions when none is. A card
 /// opens the sessions of its exam.
-class ExamsToTake extends ConsumerWidget {
+class ExamsToTake extends StatelessWidget {
   const ExamsToTake({
     super.key,
     required this.exams,
@@ -40,7 +38,7 @@ class ExamsToTake extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final colors = context.colors;
     final surfaces = [colors.artLilac, colors.artPeach, colors.artMint];
     return ExamCards(
@@ -53,11 +51,9 @@ class ExamsToTake extends ConsumerWidget {
             countdown: daysUntil(session.day!, today: now),
             lines: [
               formatLongDay(session.day!, now: now),
-              // The day comes from another page, later or not at all.
-              if (_details(ref, exam, session) case final details)
-                open
-                    ? closingLine(details?.closesDay, now: now)
-                    : openingLine(details?.opensDay, now: now),
+              open
+                  ? closingLine(session.closesDay, now: now)
+                  : openingLine(session.opensDay, now: now),
             ],
             drawing: _drawings[i % _drawings.length],
             surface: surfaces[i % surfaces.length],
@@ -72,15 +68,4 @@ class ExamsToTake extends ConsumerWidget {
       ],
     );
   }
-
-  /// [session] with its registration window, null until it is known.
-  ExamSession? _details(WidgetRef ref, PlanExam exam, ExamSession session) =>
-      ref
-          .watch(examSessionsProvider(exam.code))
-          .value
-          ?.where(
-            (s) =>
-                s.canRegister == session.canRegister && s.date == session.date,
-          )
-          .firstOrNull;
 }
