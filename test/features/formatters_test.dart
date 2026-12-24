@@ -40,6 +40,17 @@ void main() {
     expect(plain.code, isEmpty);
   });
 
+  test('shortDegreeType is a word or two', () {
+    expect(shortDegreeType('Corso di Laurea Magistrale'), 'Magistrale');
+    expect(shortDegreeType('Corso di Laurea'), 'Triennale');
+    expect(
+      shortDegreeType('Corso di Laurea Magistrale a Ciclo Unico'),
+      'Ciclo unico',
+    );
+    expect(shortDegreeType('Dottorato di ricerca'), '');
+    expect(shortDegreeType(''), '');
+  });
+
   test('degreeTypeLabel drops "Corso di"', () {
     expect(degreeTypeLabel('Corso di Laurea Magistrale'), 'Laurea magistrale');
     expect(

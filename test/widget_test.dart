@@ -224,10 +224,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Profilo'));
     await tester.pumpAndSettle();
     expect(find.text('Matricola'), findsOneWidget);
-    expect(
-      find.text('Informatica\nLaurea magistrale · 2° anno'),
-      findsOneWidget,
-    );
+    expect(find.text('Informatica\nMagistrale\n2° anno'), findsOneWidget);
     await tester.ensureVisible(find.text('Esci'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Esci'));

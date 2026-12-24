@@ -65,6 +65,17 @@ String degreeTypeLabel(String degreeType) {
   return type[0].toUpperCase() + type.substring(1).toLowerCase();
 }
 
+/// unimia's "Tipo di corso" in a word or two: "Magistrale", "Triennale",
+/// "Ciclo unico". "" for the others.
+String shortDegreeType(String degreeType) {
+  final type = degreeType.toLowerCase();
+  if (type.contains('ciclo unico')) return 'Ciclo unico';
+  if (type.contains('magistrale') || type.contains('specialistica')) {
+    return 'Magistrale';
+  }
+  return type.contains('laurea') ? 'Triennale' : '';
+}
+
 /// The parts of unimia's "Corso": "Informatica (classe lm-18) (codice F94,
 /// classe LM-18 - Informatica)" → name "Informatica", class "LM-18", code
 /// "F94". Parts it doesn't say are "".
