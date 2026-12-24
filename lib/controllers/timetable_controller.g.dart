@@ -146,7 +146,7 @@ final class TimetableCoursesProvider
   TimetableCourses create() => TimetableCourses();
 }
 
-String _$timetableCoursesHash() => r'b8d37a5c9ec03998f71d31f91ade9b215e78e0db';
+String _$timetableCoursesHash() => r'22c9a4e76a7d7ac1ff6a49d8531d702067754d0e';
 
 /// The courses the student added to or hid from the timetable. They stay on
 /// the device after a logout, each student's apart: another one who logs in

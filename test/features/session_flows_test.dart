@@ -75,6 +75,30 @@ void main() {
     expect(find.text(FakeUnimiDataSource.validUsername), findsOneWidget);
   });
 
+  testWidgets(
+    'without the student the courses cannot be changed, but retried',
+    (tester) async {
+      final source = FakeUnimiDataSource(hasSavedSession: true)
+        ..studentError = StateError('down');
+      await tester.pumpWidget(app(source));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lezioni').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Corsi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Corsi non disponibili'), findsOneWidget);
+      expect(find.text('Dal piano di studi'), findsNothing);
+
+      source.studentError = null;
+      await tester.ensureVisible(find.text('Riprova'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Riprova'));
+      await tester.pumpAndSettle();
+      expect(find.text('Corsi non disponibili'), findsNothing);
+      expect(find.text('Dal piano di studi'), findsOneWidget);
+    },
+  );
+
   testWidgets('a web page is not opened if its cookies cannot be cleared', (
     tester,
   ) async {

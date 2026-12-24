@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/main.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
+import 'package:open_statale/controllers/student_controller.dart';
 import 'package:open_statale/controllers/timetable_controller.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/models/exam_session.dart';
@@ -170,6 +171,46 @@ void main() {
 
     await logInAs('1');
     expect(await extra(), [sampleVision]);
+  });
+
+  test('the choices do not need unimia once the student is known', () async {
+    final container = createContainer()
+      ..listen(timetableCoursesProvider, (_, _) {});
+    final courses = container.read(timetableCoursesProvider.notifier);
+    await courses.add(sampleVision);
+
+    source.studentError = StateError('down');
+    await expectLater(
+      container.read(studentControllerProvider.notifier).refresh(),
+      throwsA(anything),
+    );
+    await pumpEventQueue();
+    await courses.setVisible(sampleAlgorithms, false);
+    expect(store.selection.extra, [sampleVision]);
+    expect(store.selection.hidden, {sampleAlgorithms.id});
+
+    // The app opened again.
+    final again = await createContainer().read(timetableCoursesProvider.future);
+    expect(again.extra, [sampleVision]);
+  });
+
+  test('a page without the matriculation number changes nothing', () async {
+    final student = source.student;
+    source.student = StudentData(
+      profile: ProfileData.fromMap({}),
+      curriculum: student.curriculum,
+      career: student.career,
+    );
+    store.selections['123456'] = const TimetableSelection(
+      extra: [sampleVision],
+    );
+    await expectLater(
+      createContainer().read(timetableCoursesProvider.future),
+      throwsA(anything),
+    );
+    store.student = '123456';
+    final known = await createContainer().read(timetableCoursesProvider.future);
+    expect(known.extra, [sampleVision]);
   });
 
   test('uses the saved catalog while it is recent', () async {

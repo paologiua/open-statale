@@ -13,6 +13,7 @@ class FakeTimetableStore implements TimetableStore {
       selections['123456'] ?? const TimetableSelection();
   ({List<TimetableCourse> courses, DateTime savedAt})? catalog;
   List<Lesson>? lessons;
+  String? student;
 
   @override
   Future<TimetableSelection> loadSelection(String student) async =>
@@ -40,5 +41,14 @@ class FakeTimetableStore implements TimetableStore {
       this.lessons = lessons;
 
   @override
-  Future<void> clearLessons() async => lessons = null;
+  Future<String?> loadStudent() async => student;
+
+  @override
+  Future<void> saveStudent(String student) async => this.student = student;
+
+  @override
+  Future<void> forgetStudent() async {
+    student = null;
+    lessons = null;
+  }
 }

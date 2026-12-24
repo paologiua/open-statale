@@ -60,7 +60,7 @@ final class AuthControllerProvider
   AuthController create() => AuthController();
 }
 
-String _$authControllerHash() => r'd6d092b4289468822dc68f2689d73b1be35da897';
+String _$authControllerHash() => r'94335c32858b36505f948453a0518460283d99e4';
 
 /// Session state. While a login runs the state is loading but keeps its
 /// previous value; a failed login becomes an error that still carries

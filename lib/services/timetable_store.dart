@@ -17,7 +17,13 @@ abstract interface class TimetableStore {
   /// The last lessons downloaded, null if none.
   Future<List<Lesson>?> loadLessons();
   Future<void> saveLessons(List<Lesson> lessons);
-  Future<void> clearLessons();
+
+  /// The matriculation number of the student logged in, null if not known.
+  Future<String?> loadStudent();
+  Future<void> saveStudent(String student);
+
+  /// Forgets who is logged in and their lessons. The selections stay.
+  Future<void> forgetStudent();
 }
 
 class HiveTimetableStore implements TimetableStore {
@@ -30,6 +36,7 @@ class HiveTimetableStore implements TimetableStore {
   static const _selectionKey = 'timetable_selection';
   static const _catalogKey = 'timetable_catalog';
   static const _lessonsKey = 'timetable_lessons';
+  static const _studentKey = 'timetable_student';
 
   Future<Box<dynamic>> _open() => Hive.openBox(_box);
 
@@ -109,7 +116,18 @@ class HiveTimetableStore implements TimetableStore {
       (await _open()).put(_lessonsKey, [for (final l in lessons) l.toJson()]);
 
   @override
-  Future<void> clearLessons() async => (await _open()).delete(_lessonsKey);
+  Future<String?> loadStudent() async {
+    final value = (await _open()).get(_studentKey);
+    return value is String && value.isNotEmpty ? value : null;
+  }
+
+  @override
+  Future<void> saveStudent(String student) async =>
+      (await _open()).put(_studentKey, student);
+
+  @override
+  Future<void> forgetStudent() async =>
+      (await _open()).deleteAll([_studentKey, _lessonsKey]);
 }
 
 // Declared by hand like favoriteLibrariesStoreProvider.

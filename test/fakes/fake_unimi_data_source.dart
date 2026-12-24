@@ -70,9 +70,13 @@ class FakeUnimiDataSource implements UnimiDataSource {
   @override
   Future<StudentData> fetchStudentData() async {
     fetchCount++;
+    if (studentError case final error?) throw error;
     if (sessionExpired) throw const SessionExpiredException();
     return student;
   }
+
+  /// What [fetchStudentData] fails with, if anything.
+  Object? studentError;
 
   /// URLs passed to [fetchNotice].
   final fetchedNotices = <String>[];

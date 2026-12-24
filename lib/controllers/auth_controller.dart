@@ -45,7 +45,7 @@ class AuthController extends _$AuthController {
     _credentialsNotSaved = false;
     try {
       await ref.read(unimiDataSourceProvider).login(username, password);
-      await _forgetLessons();
+      await _forgetStudent();
       final store = ref.read(credentialStoreProvider);
       if (remember) {
         try {
@@ -68,17 +68,17 @@ class AuthController extends _$AuthController {
   Future<void> logout() async {
     state = const AsyncLoading<AuthStatus>();
     await ref.read(credentialStoreProvider).clear();
-    await _forgetLessons();
+    await _forgetStudent();
     await ref.read(unimiDataSourceProvider).logout();
     await ref.read(unimiWebOpenerProvider).clearSession();
     state = const AsyncData(AuthStatus.loggedOut);
   }
 
-  /// The lessons kept for when they can't be downloaded: the next student on
-  /// this device must not see them.
-  Future<void> _forgetLessons() async {
+  /// Whose timetable it is, and the lessons kept for when they can't be
+  /// downloaded: the next student on this device must not see them.
+  Future<void> _forgetStudent() async {
     try {
-      await ref.read(timetableStoreProvider).clearLessons();
+      await ref.read(timetableStoreProvider).forgetStudent();
     } catch (_) {
       // Not a reason to keep the student in, or out.
     }

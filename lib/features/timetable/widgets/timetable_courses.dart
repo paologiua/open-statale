@@ -27,9 +27,21 @@ class _TimetableCoursesSectionState
 
   @override
   Widget build(BuildContext context) {
-    final selection =
-        loadedSelection(ref.watch(timetableCoursesProvider)) ??
-        const TimetableSelection();
+    final value = ref.watch(timetableCoursesProvider);
+    final selection = loadedSelection(value);
+    // Until it is known, nothing here could be changed.
+    if (selection == null) {
+      return value.isLoading
+          ? const AppSkeleton(height: 240, radius: AppRadii.lg)
+          : ErrorState(
+              title: 'Corsi non disponibili',
+              message:
+                  'Per ritrovare i corsi che hai scelto serve la tua '
+                  'matricola, ma unimia non risponde come dovrebbe. Riprova '
+                  'tra poco.',
+              onRetry: () => reloadTimetable(ref),
+            );
+    }
     final query = _query.trim();
 
     return Column(

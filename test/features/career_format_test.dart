@@ -188,17 +188,19 @@ void main() {
     expect(AverageForecast(data).missing, 12);
   });
 
-  test('without the recorded exams the credits are those of unimia', () {
-    final data = StudentData(
+  test('missing recorded exams count as unimia says, none count as 0', () {
+    StudentData data({required int recorded}) => StudentData(
       profile: sampleStudent.profile,
       curriculum: [CurriculumData(code: 'X', course: 'RETI', cfu: '120')],
       career: CareerData(
-        recordedExamsNumber: 0,
+        recordedExamsNumber: recorded,
         votesAverage: 0,
         lastRecordedExam: LastRecordedExam(course: '', date: '', vote: ''),
-        totalCfu: 90,
+        totalCfu: 12,
       ),
     );
-    expect(data.earnedCfu, 90);
+    expect(data(recorded: 2).earnedCfu, 12);
+    // Credits outside the plan only.
+    expect(data(recorded: 0).earnedCfu, 0);
   });
 }

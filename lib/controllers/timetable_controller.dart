@@ -88,12 +88,22 @@ class TimetableCourses extends _$TimetableCourses {
   Future<TimetableSelection> build() async {
     // Again at every login: it may be another student.
     await ref.watch(authControllerProvider.future);
-    _student = await ref.watch(
+    final store = ref.read(timetableStoreProvider);
+    // Kept until the logout: unimia is only needed the first time.
+    final student = await store.loadStudent() ?? await _askStudent(store);
+    _student = student;
+    return store.loadSelection(student);
+  }
+
+  Future<String> _askStudent(TimetableStore store) async {
+    final student = await ref.watch(
       studentControllerProvider.selectAsync((s) => s.profile.serialNumber),
     );
     // Without a number it can't be told whose they are.
-    if (_student.isEmpty) return const TimetableSelection();
-    return ref.read(timetableStoreProvider).loadSelection(_student);
+    if (student.isEmpty) throw StateError('No matriculation number');
+    // Not after a logout, which has just forgotten it.
+    if (ref.mounted) await store.saveStudent(student);
+    return student;
   }
 
   Future<void> add(TimetableCourse course) => _update(
@@ -125,7 +135,6 @@ class TimetableCourses extends _$TimetableCourses {
     // Not state.value: while loading it is still the previous student's.
     final next = change(await future);
     state = AsyncData(next);
-    if (_student.isEmpty) return;
     await ref.read(timetableStoreProvider).saveSelection(_student, next);
   }
 }
@@ -166,12 +175,11 @@ void reloadTimetable(WidgetRef ref) {
   if (ref.read(timetableCatalogProvider).hasError) {
     ref.invalidate(timetableCatalogProvider);
   }
-  // The selection is the student's: without their data it isn't known.
+  // It failed for want of the matriculation number, which unimia gives.
   if (ref.read(timetableCoursesProvider).hasError) {
-    if (ref.read(studentControllerProvider).hasError) {
-      ref.invalidate(studentControllerProvider);
-    }
-    ref.invalidate(timetableCoursesProvider);
+    ref
+      ..invalidate(studentControllerProvider)
+      ..invalidate(timetableCoursesProvider);
   }
   ref
     ..invalidate(degreeExamsProvider)

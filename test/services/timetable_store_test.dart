@@ -38,10 +38,15 @@ void main() {
     expect((await store.loadSelection('1')).hidden, {'a'});
   });
 
-  test('deletes the saved lessons', () async {
+  test('forgets the student and the lessons, not the choices', () async {
+    await store.saveSelection('1', const TimetableSelection(hidden: {'a'}));
+    await store.saveStudent('1');
+    expect(await store.loadStudent(), '1');
     await store.saveLessons([]);
     expect(await store.loadLessons(), isNotNull);
-    await store.clearLessons();
+    await store.forgetStudent();
     expect(await store.loadLessons(), isNull);
+    expect(await store.loadStudent(), isNull);
+    expect((await store.loadSelection('1')).hidden, {'a'});
   });
 }
