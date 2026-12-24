@@ -859,9 +859,9 @@ void main() {
 
     // Closed at first.
     expect(find.text('Computer vision'), findsNothing);
-    await scrollAndTap(tester, find.text('Altri esami del corso (2)'));
+    await scrollAndTap(tester, find.text('Esami del corso di laurea (2)'));
     expect(find.text('Computer vision'), findsOneWidget);
-    await scrollAndTap(tester, find.text('Altri esami del corso (2)'));
+    await scrollAndTap(tester, find.text('Esami del corso di laurea (2)'));
     expect(find.text('Computer vision'), findsNothing);
 
     // A name in the plan, then a code outside it.
@@ -871,7 +871,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nel tuo piano di studi (1)'), findsOneWidget);
     expect(find.text('Crittografia'), findsOneWidget);
-    expect(find.textContaining('Altri esami'), findsNothing);
+    expect(find.textContaining('Esami del corso'), findsNothing);
 
     await tester.enterText(field, 'nessuno così');
     await tester.pumpAndSettle();
@@ -879,7 +879,7 @@ void main() {
 
     await tester.enterText(field, 'f1x09');
     await tester.pumpAndSettle();
-    expect(find.text('Altri esami del corso (1)'), findsOneWidget);
+    expect(find.text('Esami del corso di laurea (1)'), findsOneWidget);
     expect(find.textContaining('Nel tuo piano'), findsNothing);
     await scrollAndTap(tester, find.text('Computer vision'));
     // The first is for the card on Home.
@@ -926,7 +926,7 @@ void main() {
       tester,
       find.text('Altri esami non disponibili, riprova'),
     );
-    expect(find.text('Altri esami del corso (2)'), findsOneWidget);
+    expect(find.text('Esami del corso di laurea (2)'), findsOneWidget);
   });
 
   testWidgets('shows study regime and badge in the personal data', (

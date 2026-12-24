@@ -132,7 +132,7 @@ class _PlanExamsSectionState extends ConsumerState<PlanExamsSection> {
           description: 'Fuori dal tuo piano di studi.',
           children: [
             AppTile(
-              title: 'Altri esami del corso (${others.length})',
+              title: 'Esami del corso di laurea (${others.length})',
               expanded: _othersOpen,
               onPress: () => setState(() => _othersOpen = !_othersOpen),
             ),
@@ -171,7 +171,7 @@ class _PlanExamsSectionState extends ConsumerState<PlanExamsSection> {
         ),
       if (outside.isNotEmpty)
         AppTileGroup(
-          label: 'Altri esami del corso (${outside.length})',
+          label: 'Esami del corso di laurea (${outside.length})',
           children: [for (final exam in outside) _otherTile(exam)],
         ),
     ];
