@@ -8,6 +8,8 @@ import 'package:open_statale/features/events/events_section.dart';
 import 'package:open_statale/features/exam_sessions/exam_results_section.dart';
 import 'package:open_statale/features/exam_sessions/plan_exams_section.dart';
 import 'package:open_statale/features/home/home_format.dart';
+import 'package:open_statale/features/home/widgets/exams_to_take.dart';
+import 'package:open_statale/features/home/widgets/latest_notices.dart';
 import 'package:open_statale/features/home/widgets/today_lessons.dart';
 import 'package:open_statale/features/home/widgets/todo_cards.dart';
 import 'package:open_statale/features/home/widgets/upcoming_exams.dart';
@@ -69,11 +71,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _open(HomeSection section) => setState(() => _section = section);
 
   Future<void> _refresh() => switch (_section) {
-    HomeSection.today || HomeSection.notices => refreshStudent(ref),
+    HomeSection.today => _refreshToday(),
+    HomeSection.notices => refreshStudent(ref),
     HomeSection.sessions => _refreshSessions(),
     HomeSection.results => ref.refresh(examResultsProvider.future),
     HomeSection.events => ref.refresh(eventsProvider.future),
   };
+
+  Future<void> _refreshToday() async {
+    await refreshStudent(ref);
+    // After: the exam service answers one request at a time, and is slow.
+    if (mounted) ref.invalidate(planExamsProvider);
+  }
 
   Future<void> _refreshSessions() {
     ref.invalidate(degreeExamsProvider);
@@ -87,6 +96,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _content(BuildContext context, StudentData data) {
     final now = widget.now ?? DateTime.now();
     final name = firstName(data.profile.name);
+    // Also from the other sections, or it would be loaded again on each
+    // return to the first one.
+    final planExams = ref.watch(planExamsProvider);
+    final toTake = examsToTake(
+      planExams.value ?? const [],
+      data.bookings,
+      now: now,
+    );
+    for (final (:exam, session: _) in toTake.exams) {
+      ref.watch(examSessionsProvider(exam.code));
+    }
     return SectionedPage(
       band: IllustratedHero(
         title: name.isEmpty ? 'Ciao!' : 'Ciao,\n$name!',
@@ -114,7 +134,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onChange: (i) => _open(HomeSection.values[i]),
       onRefresh: _refresh,
       child: _section == HomeSection.today
-          ? _today(data, now)
+          ? _today(
+              data,
+              now,
+              toTake: toTake,
+              // Hidden if they can't be loaded: their section says it.
+              examsLoading: planExams.isLoading && !planExams.hasValue,
+            )
           : Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,
@@ -135,32 +161,66 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _today(StudentData data, DateTime now) {
+  Widget _today(
+    StudentData data,
+    DateTime now, {
+    required ({bool open, List<ExamToTake> exams}) toTake,
+    required bool examsLoading,
+  }) {
     Widget inset(Widget child) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
       child: child,
     );
     final lessons = ref.watch(lessonsProvider);
-    // While the lessons load their skeleton is there.
-    if (!TodoCards.isNeeded(data.status, data.fees) &&
-        data.bookings.isEmpty &&
-        !lessons.isLoading &&
-        (lessons.value ?? const []).isEmpty) {
-      return Appear(
-        child: StateMessage(
-          title: 'Niente in programma',
-          message: lessons.hasError
-              ? 'Non hai scadenze o esami prenotati.'
-              : 'Non hai scadenze, esami prenotati o lezioni in arrivo.',
-          actionLabel: 'Vedi gli appelli',
-          actionIcon: AppIcons.examSessions,
-          onAction: () => _open(HomeSection.sessions),
+    final lessonsLoading = lessons.isLoading && !lessons.hasValue;
+    final next = nextLessons(lessons.value ?? const [], now);
+    final examsBlock = [
+      if (examsLoading) ...[
+        const SizedBox(height: AppSpacing.xl),
+        inset(const AppSkeleton(height: 280, radius: AppRadii.lg)),
+      ] else if (toTake.exams.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.xl),
+        Appear(
+          index: 1,
+          child: ExamsToTake(
+            exams: toTake.exams,
+            open: toTake.open,
+            now: now,
+            onOpen: () => _open(HomeSection.sessions),
+          ),
         ),
-      );
-    }
+      ],
+    ];
+    // What is due today comes before what can wait.
+    // While they load the saved ones tell, or the two would swap places.
+    final lessonsFirst = lessonsLeft(
+      lessonsLoading
+          ? ref.watch(savedLessonsProvider).value ?? const []
+          : lessons.value ?? const [],
+      now,
+    ).isNotEmpty;
+    // While something loads its skeleton is there.
+    final nothing =
+        !TodoCards.isNeeded(data.status, data.fees) &&
+        data.bookings.isEmpty &&
+        !lessonsLoading &&
+        next.isEmpty &&
+        examsBlock.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (nothing)
+          Appear(
+            child: StateMessage(
+              title: 'Niente in programma',
+              message: lessons.hasError
+                  ? 'Non hai scadenze o esami prenotati.'
+                  : 'Non hai scadenze, esami prenotati o lezioni in arrivo.',
+              actionLabel: 'Vedi gli appelli',
+              actionIcon: AppIcons.examSessions,
+              onAction: () => _open(HomeSection.sessions),
+            ),
+          ),
         if (TodoCards.isNeeded(data.status, data.fees)) ...[
           const SizedBox(height: AppSpacing.xl),
           Appear(
@@ -180,7 +240,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: UpcomingExams(bookings: data.bookings, now: now),
           ),
         ],
+        if (!lessonsFirst) ...examsBlock,
         inset(TodayLessons(onOpen: widget.onOpenTimetable, now: now)),
+        if (lessonsFirst) ...examsBlock,
+        if (data.notices.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xl),
+          Appear(
+            index: 2,
+            child: inset(
+              LatestNotices(
+                notices: data.notices,
+                onOpen: () => _open(HomeSection.notices),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: AppSpacing.xxl),
       ],
     );

@@ -2,10 +2,90 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/models/exam_booking.dart';
+import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/timetable.dart';
 
 void main() {
   final now = DateTime(2027, 1, 11, 9);
+
+  group('examsToTake', () {
+    PlanExam exam(String name, String date, {bool open = false}) => PlanExam(
+      code: name,
+      name: name,
+      sessions: [ExamSession(date: date, canRegister: open)],
+    );
+    List<String> names(
+      List<PlanExam> exams, [
+      List<ExamBooking> bookings = const [],
+    ]) => [
+      for (final e in examsToTake(exams, bookings, now: now).exams) e.exam.name,
+    ];
+
+    test('the open ones first by day, without those booked', () {
+      final exams = [
+        exam('A', '20/02/2027', open: true),
+        exam('B', '10/02/2027', open: true),
+        exam('C', '01/02/2027'),
+        exam('D', '05/02/2027', open: true),
+      ];
+      expect(names(exams), ['D', 'B', 'A']);
+      expect(
+        names(exams, const [ExamBooking(course: 'D', date: '05/02/2027')]),
+        ['B', 'A'],
+      );
+      expect(examsToTake(exams, const [], now: now).open, isTrue);
+    });
+
+    test('else the next three, never those over', () {
+      final exams = [
+        for (var day = 14; day > 9; day--) exam('$day', '$day/01/2027'),
+      ];
+      expect(names(exams), ['11', '12', '13']);
+      expect(examsToTake(exams, const [], now: now).open, isFalse);
+    });
+  });
+
+  test('closingLine writes the day as people say it', () {
+    String line(int day) => closingLine(DateTime(2027, 1, day), now: now);
+    expect(line(18), 'Iscrizioni fino al 18 gennaio');
+    expect(line(11), "Iscrizioni fino all'11 gennaio");
+    expect(line(8), "Iscrizioni fino all'8 gennaio");
+    expect(closingLine(null, now: now), '');
+  });
+
+  test('openingLine says only a day to come', () {
+    String line(int day) => openingLine(DateTime(2027, 1, day), now: now);
+    expect(line(18), 'Iscrizioni dal 18 gennaio');
+    expect(
+      openingLine(DateTime(2027, 2, 8), now: now),
+      "Iscrizioni dall'8 febbraio",
+    );
+    expect(line(11), '');
+    expect(openingLine(null, now: now), '');
+  });
+
+  test('nextLessons are those left today, else those of the next day', () {
+    Lesson lesson(int day, int hour, {bool cancelled = false}) => Lesson(
+      courseId: '1',
+      courseCode: 'X',
+      courseName: '$day-$hour',
+      start: DateTime(2027, 1, day, hour),
+      end: DateTime(2027, 1, day, hour + 1),
+      cancelled: cancelled,
+    );
+    List<String> names(List<Lesson> lessons) => [
+      for (final l in nextLessons(lessons, now)) l.courseName,
+    ];
+    final later = [
+      lesson(12, 10, cancelled: true),
+      lesson(14, 14),
+      lesson(13, 14),
+      lesson(13, 9),
+    ];
+    expect(names([lesson(11, 15), ...later]), ['11-15']);
+    expect(names([lesson(11, 7), ...later]), ['13-9', '13-14']);
+    expect(names([lesson(11, 7)]), isEmpty);
+  });
 
   group('homeMessage', () {
     String message(

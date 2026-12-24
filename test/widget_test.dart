@@ -56,6 +56,25 @@ import 'fakes/fake_timetable_store.dart';
 import 'fakes/fake_unimi_data_source.dart';
 import 'fakes/fake_unimi_web_opener.dart';
 
+/// Lessons and exams to take wait for [gate].
+class _SlowSource extends FakeUnimiDataSource {
+  _SlowSource() : super(hasSavedSession: true);
+
+  final gate = Completer<void>();
+
+  @override
+  Future<List<Lesson>> fetchLessons(List<String> courseIds) async {
+    await gate.future;
+    return super.fetchLessons(courseIds);
+  }
+
+  @override
+  Future<List<PlanExam>> fetchPlanExams() async {
+    await gate.future;
+    return super.fetchPlanExams();
+  }
+}
+
 Widget app(
   FakeUnimiDataSource source, {
   FakeLinkOpener? links,
@@ -410,13 +429,129 @@ void main() {
     career: CareerData.fromMap(const {}),
   );
 
+  testWidgets('Home without lessons today shows what comes next', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final source = FakeUnimiDataSource(hasSavedSession: true)
+      ..allLessons = [
+        for (final l in sampleLessons())
+          if (!l.isOn(now)) l,
+      ];
+    await tester.pumpWidget(app(source));
+    await tester.pumpAndSettle();
+    double top(String text) =>
+        tester.getTopLeft(find.text(text, skipOffstage: false)).dy;
+
+    // Open to registration, with the day it closes. The other exam of the
+    // plan with a session isn't open: it is not shown.
+    await scrollHomeTo(tester, find.text('Iscrizioni aperte'));
+    expect(
+      find.textContaining('Iscrizioni fino al 1 gennaio', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(top('Iscrizioni aperte'), lessThan(top('Prossime lezioni')));
+    expect(top('Prossime lezioni'), lessThan(top('Ultimi avvisi')));
+    expect(find.text('Oggi a lezione', skipOffstage: false), findsNothing);
+
+    // A card opens its sessions.
+    await scrollAndTap(tester, find.text('Algoritmi avanzati').first);
+    expect(find.text('6 CFU · F1X01'), findsOneWidget);
+    expect(source.fetchedSessions, ['F1X01']);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+
+    // The notices are whole. One with nothing more to read isn't a button.
+    await scrollHomeTo(
+      tester,
+      find.text('Le biblioteche resteranno chiuse il 24 dicembre.'),
+    );
+    await tester.tap(find.text('Chiusura biblioteche'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ultimi avvisi'), findsOneWidget);
+    await scrollAndTap(tester, find.text('Graduatoria borse'));
+    expect(source.fetchedNotices, hasLength(1));
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+
+    // The heading opens all the notices.
+    await scrollAndTap(tester, find.text('Ultimi avvisi'));
+    expect(find.text('Ultimi avvisi'), findsNothing);
+  });
+
+  for (final today in [true, false]) {
+    testWidgets('Home keeps its order while loading, lessons today: $today', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      final day = DateTime(now.year, now.month, now.day + (today ? 0 : 1));
+      final lessons = [
+        Lesson(
+          courseId: sampleAlgorithms.id,
+          courseCode: 'F1X-01',
+          courseName: 'ALGORITMI AVANZATI',
+          start: day,
+          end: DateTime(day.year, day.month, day.day, 23, 59, 59),
+        ),
+      ];
+      final source = _SlowSource()..allLessons = lessons;
+      await tester.pumpWidget(
+        app(source, timetable: FakeTimetableStore(lessons: lessons)),
+      );
+      // The skeletons never settle.
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      double skeleton(double height) => tester
+          .getTopLeft(
+            find.byWidgetPredicate(
+              (w) => w is AppSkeleton && w.height == height,
+              skipOffstage: false,
+            ),
+          )
+          .dy;
+      expect(skeleton(120) < skeleton(280), today);
+
+      source.gate.complete();
+      await tester.pumpAndSettle();
+      double top(String text) =>
+          tester.getTopLeft(find.text(text, skipOffstage: false)).dy;
+      expect(
+        top(today ? 'Oggi a lezione' : 'Prossime lezioni') <
+            top('Iscrizioni aperte'),
+        today,
+      );
+    });
+  }
+
+  testWidgets('Home shows the next sessions when no exam is open', (
+    tester,
+  ) async {
+    final source = FakeUnimiDataSource(hasSavedSession: true)
+      ..planExams = [
+        for (final e in samplePlanExams)
+          if (!e.canRegister) e,
+      ]
+      ..opensOn = '01/03/2099';
+    await tester.pumpWidget(app(source));
+    await tester.pumpAndSettle();
+    await scrollHomeTo(tester, find.text('Prossimi appelli'));
+    expect(find.text('Sistemi distribuiti'), findsWidgets);
+    expect(
+      find.text('Iscrizioni dal 1 marzo 2099', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(source.fetchedSessions, ['F1X02']);
+  });
+
   testWidgets('Home says when nothing is planned and leads to the sessions', (
     tester,
   ) async {
     await tester.pumpWidget(
       app(
         FakeUnimiDataSource(hasSavedSession: true, student: idleStudent)
-          ..allLessons = [],
+          ..allLessons = []
+          ..planExams = [],
       ),
     );
     await tester.pumpAndSettle();
@@ -747,7 +882,8 @@ void main() {
     expect(find.text('Altri esami del corso (1)'), findsOneWidget);
     expect(find.textContaining('Nel tuo piano'), findsNothing);
     await scrollAndTap(tester, find.text('Computer vision'));
-    expect(source.fetchedSessions, ['F1X09']);
+    // The first is for the card on Home.
+    expect(source.fetchedSessions, ['F1X01', 'F1X09']);
     expect(find.text('Nessun appello disponibile.'), findsOneWidget);
   });
 
@@ -1067,7 +1203,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.bySemanticsLabel(RegExp('Prenotazione in corso')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Prenotazione in corso')),
+        findsOneWidget,
+      );
       await tester.tap(find.text('11:00 – 12:00'), warnIfMissed: false);
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Prenoti un posto?'), findsNothing);

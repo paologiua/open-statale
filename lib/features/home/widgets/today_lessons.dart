@@ -10,8 +10,8 @@ import 'package:open_statale/features/timetable/course_icon.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/timetable.dart';
 
-/// The lessons still to come today, or the next one, on Home. Hidden when
-/// the timetable has no lessons or can't be loaded.
+/// The lessons still to come today, or those of the next day with any, on
+/// Home. Hidden when there are none or they can't be loaded.
 class TodayLessons extends ConsumerWidget {
   const TodayLessons({super.key, this.onOpen, required this.now});
 
@@ -34,56 +34,53 @@ class TodayLessons extends ConsumerWidget {
     final all = value.value ?? const <Lesson>[];
     if (all.isEmpty) return const SizedBox.shrink();
 
-    final today = lessonsLeft(all, now);
-    final next = all
-        .where((l) => !l.cancelled && l.end.isAfter(now) && !l.isOn(now))
-        .firstOrNull;
+    final next = nextLessons(all, now);
+    if (next.isEmpty) return const SizedBox.shrink();
+    final today = next.first.isOn(now);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader('Oggi a lezione', onPress: onOpen),
+          SectionHeader(
+            today ? 'Oggi a lezione' : 'Prossime lezioni',
+            onPress: onOpen,
+          ),
           const SizedBox(height: AppSpacing.sm),
-          if (today.isEmpty)
+          if (!today) ...[
+            AppText(
+              formatLongDay(next.first.start, now: now),
+              variant: AppTextVariant.bodySmall,
+              tone: AppTextTone.muted,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          for (final (i, lesson) in next.take(_max).indexed) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.lg),
             _LessonRow(
-              leading: const ValueTile.icon(AppIcons.timetable),
-              title: "Nessun'altra lezione oggi",
+              leading: AppDuotoneTile(
+                courseIcon(lesson.courseName),
+                tint: courseTint(context, lesson.courseCode),
+                boxSize: 80,
+              ),
+              title: courseTitle(lesson.courseName),
               lines: [
-                if (next != null)
-                  'Prossima: ${formatShortDay(next.start)} '
-                      '${formatTime(next.start)}, '
-                      '${courseTitle(next.courseName)}',
+                formatTimeRange(lesson.start, lesson.end),
+                lessonPlace(lesson),
               ],
-              onPress: onOpen,
-            )
-          else
-            for (final (i, lesson) in today.take(_max).indexed) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.lg),
-              _LessonRow(
-                leading: AppDuotoneTile(
-                  courseIcon(lesson.courseName),
-                  tint: courseTint(context, lesson.courseCode),
-                  boxSize: 80,
-                ),
-                title: courseTitle(lesson.courseName),
-                lines: [
-                  formatTimeRange(lesson.start, lesson.end),
-                  lessonPlace(lesson),
-                ],
-                onPress: () => Navigator.of(context).pushNamed(
-                  '/lesson',
-                  arguments: LessonArgs(
-                    lesson,
-                    look: CourseLook.row(
-                      context,
-                      lesson.courseName,
-                      lesson.courseCode,
-                    ),
+              onPress: () => Navigator.of(context).pushNamed(
+                '/lesson',
+                arguments: LessonArgs(
+                  lesson,
+                  look: CourseLook.row(
+                    context,
+                    lesson.courseName,
+                    lesson.courseCode,
                   ),
                 ),
               ),
-            ],
+            ),
+          ],
         ],
       ),
     );

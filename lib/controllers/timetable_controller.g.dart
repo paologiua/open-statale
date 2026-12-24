@@ -217,3 +217,50 @@ final class LessonsProvider
 }
 
 String _$lessonsHash() => r'9dcb3e9b25ca049f74e1afc72a387523d3133b5b';
+
+/// The last lessons downloaded, at once: what to expect while [lessons]
+/// loads. Empty if there are none.
+
+@ProviderFor(savedLessons)
+final savedLessonsProvider = SavedLessonsProvider._();
+
+/// The last lessons downloaded, at once: what to expect while [lessons]
+/// loads. Empty if there are none.
+
+final class SavedLessonsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Lesson>>,
+          List<Lesson>,
+          FutureOr<List<Lesson>>
+        >
+    with $FutureModifier<List<Lesson>>, $FutureProvider<List<Lesson>> {
+  /// The last lessons downloaded, at once: what to expect while [lessons]
+  /// loads. Empty if there are none.
+  SavedLessonsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'savedLessonsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$savedLessonsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Lesson>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Lesson>> create(Ref ref) {
+    return savedLessons(ref);
+  }
+}
+
+String _$savedLessonsHash() => r'edf377cf2e041b47a09302729d7b3bffd4ef26b7';

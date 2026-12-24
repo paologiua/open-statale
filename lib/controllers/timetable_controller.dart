@@ -169,6 +169,12 @@ Future<List<Lesson>> lessons(Ref ref) async {
   }
 }
 
+/// The last lessons downloaded, at once: what to expect while [lessons]
+/// loads. Empty if there are none.
+@riverpod
+Future<List<Lesson>> savedLessons(Ref ref) async =>
+    await ref.read(timetableStoreProvider).loadLessons() ?? const [];
+
 /// Loads the lessons again and what they are worked out from. The catalog is
 /// downloaded again only if it failed: it is large and changes rarely.
 void reloadTimetable(WidgetRef ref) {

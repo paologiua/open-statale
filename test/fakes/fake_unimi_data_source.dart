@@ -134,6 +134,9 @@ class FakeUnimiDataSource implements UnimiDataSource {
   /// Codes passed to [fetchExamSessions].
   final fetchedSessions = <String>[];
 
+  /// When registration opens, for every session.
+  String opensOn = '01/12/2026';
+
   @override
   Future<List<PlanExam>> fetchPlanExams() async {
     if (sessionExpired) throw const SessionExpiredException();
@@ -147,7 +150,7 @@ class FakeUnimiDataSource implements UnimiDataSource {
     return [
       for (final session in exam?.sessions ?? const <ExamSession>[])
         session.withDetail(
-          opensOn: '01/12/2026',
+          opensOn: opensOn,
           closesOn: '01/01/2027',
           time: '14:30',
           place: 'Aula Magna',

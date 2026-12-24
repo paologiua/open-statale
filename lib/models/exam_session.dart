@@ -91,6 +91,7 @@ class ExamSession {
 
   DateTime? get day => _parseDate(date);
   DateTime? get opensDay => _parseDate(opensOn);
+  DateTime? get closesDay => _parseDate(closesOn);
 
   ExamSession withDetail({
     String? kind,

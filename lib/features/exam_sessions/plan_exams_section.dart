@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/features/exam_sessions/exam_format.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/list_skeleton.dart';
 import 'package:open_statale/features/shared/text_case.dart';
@@ -176,19 +177,8 @@ class _PlanExamsSectionState extends ConsumerState<PlanExamsSection> {
     ];
   }
 
-  /// The registration of the student for [exam], unless it is over.
-  ExamBooking? _bookingOf(PlanExam exam) {
-    final name = normalizeName(exam.name);
-    final now = widget.now;
-    final today = DateTime(now.year, now.month, now.day);
-    return widget.bookings
-        .where(
-          (b) =>
-              normalizeName(b.course) == name &&
-              !(b.day?.isBefore(today) ?? false),
-        )
-        .firstOrNull;
-  }
+  ExamBooking? _bookingOf(PlanExam exam) =>
+      bookingOf(exam, widget.bookings, now: widget.now);
 
   /// The day of the session the student has registered for, else of the next
   /// one. Null without sessions; far away when the day can't be read.
