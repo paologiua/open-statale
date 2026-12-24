@@ -28,7 +28,8 @@ class _TimetableCoursesSectionState
   @override
   Widget build(BuildContext context) {
     final selection =
-        ref.watch(timetableCoursesProvider).value ?? const TimetableSelection();
+        loadedSelection(ref.watch(timetableCoursesProvider)) ??
+        const TimetableSelection();
     final query = _query.trim();
 
     return Column(

@@ -3,22 +3,26 @@ import 'package:open_statale/services/timetable_store.dart';
 
 /// Keeps the timetable choices and caches in memory.
 class FakeTimetableStore implements TimetableStore {
-  FakeTimetableStore({
-    this.selection = const TimetableSelection(),
-    this.catalog,
-    this.lessons,
-  });
+  FakeTimetableStore({this.catalog, this.lessons});
 
-  TimetableSelection selection;
+  /// The selections by matriculation number.
+  final selections = <String, TimetableSelection>{};
+
+  /// That of the sample student.
+  TimetableSelection get selection =>
+      selections['123456'] ?? const TimetableSelection();
   ({List<TimetableCourse> courses, DateTime savedAt})? catalog;
   List<Lesson>? lessons;
 
   @override
-  Future<TimetableSelection> loadSelection() async => selection;
+  Future<TimetableSelection> loadSelection(String student) async =>
+      selections[student] ?? const TimetableSelection();
 
   @override
-  Future<void> saveSelection(TimetableSelection selection) async =>
-      this.selection = selection;
+  Future<void> saveSelection(
+    String student,
+    TimetableSelection selection,
+  ) async => selections[student] = selection;
 
   @override
   Future<({List<TimetableCourse> courses, DateTime savedAt})?>

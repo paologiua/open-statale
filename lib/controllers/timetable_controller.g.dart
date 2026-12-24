@@ -112,18 +112,21 @@ final class PlanTimetableProvider
 
 String _$planTimetableHash() => r'c4f4460c86042222400d538606e211dbdf288bd7';
 
-/// The courses the student added to or hid from the timetable. They stay
-/// on the device after a logout: they are a preference, not personal data.
+/// The courses the student added to or hid from the timetable. They stay on
+/// the device after a logout, each student's apart: another one who logs in
+/// has their own.
 
 @ProviderFor(TimetableCourses)
 final timetableCoursesProvider = TimetableCoursesProvider._();
 
-/// The courses the student added to or hid from the timetable. They stay
-/// on the device after a logout: they are a preference, not personal data.
+/// The courses the student added to or hid from the timetable. They stay on
+/// the device after a logout, each student's apart: another one who logs in
+/// has their own.
 final class TimetableCoursesProvider
     extends $AsyncNotifierProvider<TimetableCourses, TimetableSelection> {
-  /// The courses the student added to or hid from the timetable. They stay
-  /// on the device after a logout: they are a preference, not personal data.
+  /// The courses the student added to or hid from the timetable. They stay on
+  /// the device after a logout, each student's apart: another one who logs in
+  /// has their own.
   TimetableCoursesProvider._()
     : super(
         from: null,
@@ -143,10 +146,11 @@ final class TimetableCoursesProvider
   TimetableCourses create() => TimetableCourses();
 }
 
-String _$timetableCoursesHash() => r'464f7cab9946c0789ed5fabc0eefff1b6896c178';
+String _$timetableCoursesHash() => r'b8d37a5c9ec03998f71d31f91ade9b215e78e0db';
 
-/// The courses the student added to or hid from the timetable. They stay
-/// on the device after a logout: they are a preference, not personal data.
+/// The courses the student added to or hid from the timetable. They stay on
+/// the device after a logout, each student's apart: another one who logs in
+/// has their own.
 
 abstract class _$TimetableCourses extends $AsyncNotifier<TimetableSelection> {
   FutureOr<TimetableSelection> build();
@@ -212,4 +216,4 @@ final class LessonsProvider
   }
 }
 
-String _$lessonsHash() => r'a4d0fd325385ec35852633f22d797800cca8a783';
+String _$lessonsHash() => r'9dcb3e9b25ca049f74e1afc72a387523d3133b5b';

@@ -1,16 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/main.dart';
+import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/controllers/timetable_controller.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/timetable.dart';
+import 'package:open_statale/models/profile_data.dart';
+import 'package:open_statale/models/student_data.dart';
+import 'package:open_statale/services/credential_store.dart';
 import 'package:open_statale/services/degree_course_store.dart';
 import 'package:open_statale/services/timetable_store.dart';
+import 'package:open_statale/services/unimi_web_opener.dart';
 
+import '../fakes/fake_credential_store.dart';
 import '../fakes/fake_degree_course_store.dart';
 import '../fakes/fake_timetable_store.dart';
 import '../fakes/fake_unimi_data_source.dart';
+import '../fakes/fake_unimi_web_opener.dart';
 
 void main() {
   late FakeUnimiDataSource source;
@@ -23,6 +30,8 @@ void main() {
       overrides: [
         unimiDataSourceProvider.overrideWithValue(source),
         timetableStoreProvider.overrideWithValue(store),
+        credentialStoreProvider.overrideWithValue(FakeCredentialStore()),
+        unimiWebOpenerProvider.overrideWithValue(FakeUnimiWebOpener()),
         degreeCourseStoreProvider.overrideWithValue(degrees),
       ],
     );
@@ -123,6 +132,44 @@ void main() {
     await courses.remove(sampleVision);
     expect(store.selection.hidden, isEmpty);
     expect(store.selection.extra, isEmpty);
+  });
+
+  test('each student has their own courses', () async {
+    StudentData student(String number) => StudentData(
+      profile: ProfileData.fromMap({'serialNumber': number}),
+      curriculum: sampleStudent.curriculum,
+      career: sampleStudent.career,
+    );
+    final container = createContainer();
+    final auth = container.read(authControllerProvider.notifier);
+    Future<void> logInAs(String number) async {
+      await auth.logout();
+      source.student = student(number);
+      await auth.login(
+        FakeUnimiDataSource.validUsername,
+        FakeUnimiDataSource.validPassword,
+      );
+    }
+
+    Future<List<TimetableCourse>> extra() async =>
+        (await container.read(timetableCoursesProvider.future)).extra;
+
+    await logInAs('1');
+    await container.read(timetableCoursesProvider.notifier).add(sampleVision);
+    expect(await extra(), [sampleVision]);
+
+    await logInAs('2');
+    // Changed before the choices of the second student are loaded.
+    await container
+        .read(timetableCoursesProvider.notifier)
+        .setVisible(sampleAlgorithms, false);
+    expect(await extra(), isEmpty);
+    expect(store.selections['1']?.extra, [sampleVision]);
+    expect(store.selections['1']?.hidden, isEmpty);
+    expect(store.selections['2']?.hidden, {sampleAlgorithms.id});
+
+    await logInAs('1');
+    expect(await extra(), [sampleVision]);
   });
 
   test('uses the saved catalog while it is recent', () async {

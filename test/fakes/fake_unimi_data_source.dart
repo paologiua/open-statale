@@ -27,7 +27,7 @@ class FakeUnimiDataSource implements UnimiDataSource {
     : student = student ?? sampleStudent;
 
   /// What [fetchStudentData] returns.
-  final StudentData student;
+  StudentData student;
 
   static const validUsername = 'mario.rossi@studenti.unimi.it';
   static const validPassword = 'password123';

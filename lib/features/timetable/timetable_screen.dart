@@ -84,7 +84,7 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> {
   Widget build(BuildContext context) {
     final lessons = ref.watch(lessonsProvider);
     final plan = ref.watch(planTimetableProvider).value;
-    final selection = ref.watch(timetableCoursesProvider).value;
+    final selection = loadedSelection(ref.watch(timetableCoursesProvider));
     final hasCourses = plan == null || selection == null
         ? null
         : selection.visibleIds(plan).isNotEmpty;

@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import 'package:open_statale/models/timetable.dart';
 
-/// Keeps on the device the courses the student added to or hid from the
+/// Keeps on the device the courses each student added to or hid from the
 /// timetable, and the last catalog and lessons downloaded. Replaceable in
 /// tests.
 abstract interface class TimetableStore {
-  Future<TimetableSelection> loadSelection();
-  Future<void> saveSelection(TimetableSelection selection);
+  /// The choices of the student with matriculation number [student].
+  Future<TimetableSelection> loadSelection(String student);
+  Future<void> saveSelection(String student, TimetableSelection selection);
 
   /// The catalog of courses and when it was saved, null if never saved.
   Future<({List<TimetableCourse> courses, DateTime savedAt})?> loadCatalog();
@@ -23,6 +24,9 @@ class HiveTimetableStore implements TimetableStore {
   const HiveTimetableStore();
 
   static const _box = 'app_data';
+
+  /// Followed by the student. Alone it is the selection saved when there was
+  /// one for the whole device.
   static const _selectionKey = 'timetable_selection';
   static const _catalogKey = 'timetable_catalog';
   static const _lessonsKey = 'timetable_lessons';
@@ -30,8 +34,16 @@ class HiveTimetableStore implements TimetableStore {
   Future<Box<dynamic>> _open() => Hive.openBox(_box);
 
   @override
-  Future<TimetableSelection> loadSelection() async {
-    final value = (await _open()).get(_selectionKey);
+  Future<TimetableSelection> loadSelection(String student) async {
+    final box = await _open();
+    final key = '${_selectionKey}_$student';
+    final old = box.get(_selectionKey);
+    if (old != null) {
+      // It goes to the first student who opens the timetable.
+      if (!box.containsKey(key)) await box.put(key, old);
+      await box.delete(_selectionKey);
+    }
+    final value = box.get(key);
     if (value is! Map) return const TimetableSelection();
     final extra = value['extra'];
     final hidden = value['hidden'];
@@ -50,11 +62,13 @@ class HiveTimetableStore implements TimetableStore {
   }
 
   @override
-  Future<void> saveSelection(TimetableSelection selection) async =>
-      (await _open()).put(_selectionKey, {
-        'extra': [for (final c in selection.extra) c.toJson()],
-        'hidden': selection.hidden.toList()..sort(),
-      });
+  Future<void> saveSelection(
+    String student,
+    TimetableSelection selection,
+  ) async => (await _open()).put('${_selectionKey}_$student', {
+    'extra': [for (final c in selection.extra) c.toJson()],
+    'hidden': selection.hidden.toList()..sort(),
+  });
 
   @override
   Future<({List<TimetableCourse> courses, DateTime savedAt})?>

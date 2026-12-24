@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart' show WidgetRef;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/controllers/degree_courses_controller.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/controllers/source_loader.dart';
@@ -75,13 +76,25 @@ Future<PlanTimetable> planTimetable(Ref ref) async {
   }
 }
 
-/// The courses the student added to or hid from the timetable. They stay
-/// on the device after a logout: they are a preference, not personal data.
+/// The courses the student added to or hid from the timetable. They stay on
+/// the device after a logout, each student's apart: another one who logs in
+/// has their own.
 @Riverpod(keepAlive: true)
 class TimetableCourses extends _$TimetableCourses {
+  /// The matriculation number the selection is kept under.
+  String _student = '';
+
   @override
-  Future<TimetableSelection> build() =>
-      ref.read(timetableStoreProvider).loadSelection();
+  Future<TimetableSelection> build() async {
+    // Again at every login: it may be another student.
+    await ref.watch(authControllerProvider.future);
+    _student = await ref.watch(
+      studentControllerProvider.selectAsync((s) => s.profile.serialNumber),
+    );
+    // Without a number it can't be told whose they are.
+    if (_student.isEmpty) return const TimetableSelection();
+    return ref.read(timetableStoreProvider).loadSelection(_student);
+  }
 
   Future<void> add(TimetableCourse course) => _update(
     (s) => s.extra.contains(course)
@@ -109,11 +122,18 @@ class TimetableCourses extends _$TimetableCourses {
   Future<void> _update(
     TimetableSelection Function(TimetableSelection current) change,
   ) async {
-    final next = change(state.value ?? await future);
+    // Not state.value: while loading it is still the previous student's.
+    final next = change(await future);
     state = AsyncData(next);
-    await ref.read(timetableStoreProvider).saveSelection(next);
+    if (_student.isEmpty) return;
+    await ref.read(timetableStoreProvider).saveSelection(_student, next);
   }
 }
+
+/// The selection once loaded, null until then: the value kept while loading
+/// or after an error may be of the student who was logged in before.
+TimetableSelection? loadedSelection(AsyncValue<TimetableSelection> value) =>
+    value.isLoading || value.hasError ? null : value.value;
 
 /// The lessons of the courses shown in the timetable, by start. When they
 /// can't be downloaded, the last ones downloaded.
@@ -145,6 +165,13 @@ Future<List<Lesson>> lessons(Ref ref) async {
 void reloadTimetable(WidgetRef ref) {
   if (ref.read(timetableCatalogProvider).hasError) {
     ref.invalidate(timetableCatalogProvider);
+  }
+  // The selection is the student's: without their data it isn't known.
+  if (ref.read(timetableCoursesProvider).hasError) {
+    if (ref.read(studentControllerProvider).hasError) {
+      ref.invalidate(studentControllerProvider);
+    }
+    ref.invalidate(timetableCoursesProvider);
   }
   ref
     ..invalidate(degreeExamsProvider)
