@@ -479,7 +479,7 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     Uri pageUri,
     String? link,
   ) async {
-    if (link == null) return session;
+    if (link == null) return session.withDetail();
     final uri = pageUri.resolve(link);
     _checkReadOnly(uri);
     try {

@@ -131,6 +131,9 @@ class FakeUnimiDataSource implements UnimiDataSource {
         planExams.where((e) => e.name == name).firstOrNull;
   }
 
+  /// When set, [fetchExamSessions] waits for it.
+  Future<void>? sessionsGate;
+
   /// Codes passed to [fetchExamSessions].
   final fetchedSessions = <String>[];
 
@@ -165,6 +168,7 @@ class FakeUnimiDataSource implements UnimiDataSource {
   @override
   Future<List<ExamSession>> fetchExamSessions(String examCode) async {
     fetchedSessions.add(examCode);
+    await sessionsGate;
     final exam = planExams.where((e) => e.code == examCode).firstOrNull;
     return [
       for (final session in exam?.sessions ?? const <ExamSession>[])

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
+import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shell/main_shell.dart';
 import 'package:open_statale/features/web/unimi_web_screen.dart';
@@ -154,6 +157,113 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Iscriviti sul sito'), findsOneWidget);
+  });
+
+  testWidgets('an exam with only past sessions can still be opened', (
+    tester,
+  ) async {
+    final source = FakeUnimiDataSource(hasSavedSession: true)
+      ..planExams = const [
+        PlanExam(
+          code: 'F1X20',
+          name: 'PROGRAMMAZIONE AVANZATA',
+          sessions: [ExamSession(date: '10/01/2020', kind: 'SCRITTO')],
+        ),
+        PlanExam(code: 'F1X21', name: 'RETI'),
+      ];
+    await tester.pumpWidget(app(source));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Appelli'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Cerca un altro esame'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 senza appelli'), findsOneWidget);
+    await tester.tap(find.text('Cerca un altro esame'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Programmazione avanzata'));
+    await tester.pumpAndSettle();
+    expect(find.text('10/01/2020'), findsOneWidget);
+
+    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reti'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nessun appello disponibile.'), findsOneWidget);
+    expect(find.text('Informazioni sul corso'), findsOneWidget);
+  });
+
+  group('the sessions of an exam', () {
+    const whole = ExamSession(
+      date: '08/01/2099',
+      kind: 'ORALE',
+      time: '14:30',
+      hasDetail: true,
+    );
+    const partial = ExamSession(date: '29/03/2099', kind: 'ORALE');
+
+    Future<void> open(WidgetTester tester, List<ExamSession> sessions) async {
+      tester
+          .state<NavigatorState>(find.byType(Navigator).last)
+          .pushNamed(
+            '/exam-sessions',
+            arguments: ExamSessionsArgs(
+              PlanExam(code: 'F1X01', name: 'ALGORITMI', sessions: sessions),
+            ),
+          );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('are not loaded again when whole, unless asked', (
+      tester,
+    ) async {
+      final source = FakeUnimiDataSource(hasSavedSession: true);
+      await tester.pumpWidget(app(source));
+      await tester.pumpAndSettle();
+      await open(tester, const [whole]);
+      expect(find.text('Orale · ore 14:30'), findsOneWidget);
+      expect(source.fetchedSessions, isEmpty);
+
+      await tester.drag(find.text('08/01/2099'), const Offset(0, 400));
+      await tester.pumpAndSettle();
+      expect(source.fetchedSessions, ['F1X01']);
+      expect(find.text('Orale · ore 14:30 · Aula Magna'), findsNWidgets(2));
+    });
+
+    testWidgets('wait in the card that lacks its details, only once', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final source = FakeUnimiDataSource(hasSavedSession: true)
+        ..sessionsGate = gate.future;
+      await tester.pumpWidget(app(source));
+      await tester.pumpAndSettle();
+      await open(tester, const [whole, partial]);
+      expect(find.byType(AppSkeleton), findsOneWidget);
+      expect(find.byType(AppSpinner), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(AppSkeleton), findsNothing);
+      expect(find.text('Orale · ore 14:30 · Aula Magna'), findsNWidgets(2));
+
+      tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+      await tester.pumpAndSettle();
+      await open(tester, const [whole, partial]);
+      expect(find.byType(AppSkeleton), findsNothing);
+      expect(find.text('Orale · ore 14:30 · Aula Magna'), findsNWidgets(2));
+      expect(source.fetchedSessions, ['F1X01']);
+
+      // The next student must not find them.
+      final container = ProviderScope.containerOf(
+        tester.element(find.text('08/01/2099')),
+      );
+      container.read(authControllerProvider.notifier).sessionExpired();
+      await tester.pumpAndSettle();
+      // ignore: deprecated_member_use
+      expect(container.exists(examSessionsProvider('F1X01')), isFalse);
+    });
   });
 
   testWidgets('Lezioni loads again after the catalog failed', (tester) async {

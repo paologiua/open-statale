@@ -69,24 +69,37 @@ class _OtherExamsScreenState extends ConsumerState<OtherExamsScreen> {
       ],
     ];
     return AppScaffold(
-      body: BandDetailPage(
-        color: context.colors.hero,
-        title: 'Altri esami',
+      header: const BandHeader(title: 'Altri esami'),
+      body: AppRefresh(
         onRefresh: _refresh,
-        children: [
-          AppSearchField(
-            label: 'Cerca un esame',
-            showLabel: false,
-            hint: 'Cerca per nome o codice',
-            onChange: (text) => setState(() => _search = text),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.xxl + MediaQuery.paddingOf(context).bottom,
           ),
-          if (sections.isEmpty)
-            const EmptyState(
-              title: 'Nessun altro esame',
-              message: 'Gli esami ancora da sostenere hanno tutti un appello.',
+          children: [
+            AppSearchField(
+              label: 'Cerca un esame',
+              showLabel: false,
+              hint: 'Cerca per nome o codice',
+              onChange: (text) => setState(() => _search = text),
             ),
-          ...sections,
-        ],
+            if (sections.isEmpty)
+              const EmptyState(
+                title: 'Nessun altro esame',
+                message:
+                    'Gli esami ancora da sostenere hanno tutti un appello.',
+              ),
+            for (final section in sections) ...[
+              const SizedBox(height: AppSpacing.xl),
+              section,
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -94,6 +107,7 @@ class _OtherExamsScreenState extends ConsumerState<OtherExamsScreen> {
   Future<void> _refresh() async {
     ref
       ..invalidate(planExamsProvider)
+      ..invalidate(examSessionsProvider)
       ..invalidate(degreeExamsProvider);
     await ref.read(planExamsProvider.future);
     await ref.read(degreeExamsProvider.future);
@@ -108,8 +122,8 @@ class _OtherExamsScreenState extends ConsumerState<OtherExamsScreen> {
   );
 
   List<Widget> _all(List<PlanExam> exams, List<PlanExam> others) => [
-    if (exams.where((e) => e.sessions.isEmpty).toList() case final none
-        when none.isNotEmpty)
+    if (examsWithoutSessions(exams, _args.bookings, now: _args.now)
+        case final none when none.isNotEmpty)
       AppTileGroup(
         label: 'Senza appelli',
         children: [for (final exam in none) _planTile(exam)],
@@ -169,30 +183,18 @@ class _OtherExamsScreenState extends ConsumerState<OtherExamsScreen> {
   );
 
   AppTile _planTile(PlanExam exam) {
-    final colors = context.colors;
     final step = examsToCome(
       [exam],
       _args.bookings,
       now: _args.now,
     ).where((s) => s.exam != null).firstOrNull;
-    final (status, tint) = step?.booking != null
-        ? ('Iscritto', colors.violet)
-        : exam.canRegister
-        ? ('Aperte', colors.mint)
-        : ('', colors.mint);
-    // Beside large text the badge would leave no room for the name.
-    final badge = status.isNotEmpty && !context.largeText;
     return AppTile(
       leading: _icon(exam),
       title: courseTitle(exam.name),
       subtitle: step == null
           ? 'Nessun appello disponibile'
-          : [
-              if (!badge && status.isNotEmpty) status,
-              ...toComeLines(step, now: _args.now),
-            ].join('\n'),
-      trailing: badge ? AppBadge(label: status, tint: tint) : null,
-      onPress: exam.sessions.isEmpty ? null : () => _open(exam),
+          : toComeLines(step, now: _args.now).join('\n'),
+      onPress: () => _open(exam),
     );
   }
 

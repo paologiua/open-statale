@@ -124,9 +124,9 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
   under the status bar while the page scrolls and switches in place between Oggi, Appelli, Avvisi and
   Laboratori. Oggi has results to accept or published today or yesterday, fees (only when due), upcoming exams and today's lessons, or a
   message when there is nothing. Appelli is one line over time (`ExamsSection`), the farthest at the top: the
-  sessions to come, in a dashed outline or in the colour of the subject when booked, with when registration opens or closes; "Oggi"
+  sessions to come, in a dashed outline ("Iscrizioni dal 7 gennaio >", in grey), in a whole violet one when open to registration ("Iscriviti entro il 2 febbraio >") or in the colour of the subject when booked ("✓ Iscritto, Aula Alfa >"), never with a badge on the right; "Oggi"
   on mint; then the results with everything the portal says of them, violet when to accept. One row per exam, with how many
-  sessions it has. At the end "Cerca un altro esame" opens a page with a yellow band (`/other-exams`) with the exams without sessions and those outside the plan;
+  sessions it has. At the end "Cerca un altro esame" opens a page (`/other-exams`), without a band (`BandHeader` with no colour), with the exams without sessions and those outside the plan;
   its search finds every exam. No links out of the app.
 - **Career**: a mint band with `meditating`, a few words on how far the degree is (`careerTitle`) and the
   credits, as tall as the band of Home. Below, the same sticky tabs as Home (`SectionedPage`): Panoramica
@@ -148,7 +148,7 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
 - **Libraries**: a sky band with the next seat, then Prenotazioni (the next booking as a violet ticket, the
   others, the QR access pass as a ticket, Minerva and BiblioHELP, the past ones) and Sale. The QR code is black on white in dark too.
   In a room, free access is plain text with violet links, then the pass; booking and closed rooms have a tinted card.
-- **Profile**: a lilac band with the name, then Panoramica (student number to copy, mailbox, card, help, theme, logout),
+- **Profile**: a lilac band with the name, then Panoramica (student number to copy, mailbox, card, help, theme, lock, logout),
   Dati, Tasse (the receipt of what is due, the count on its tab) and Servizi. `/fees` opens it at Tasse.
 - **Splash**: the native screen is the yellow with the drawing of the icon; in the app the drawing grows and the
   logo comes in, then the page slides up. It stays a second even when the

@@ -109,25 +109,31 @@ class _Lines extends CustomPainter {
       old.toDo != toDo;
 }
 
-/// Where the grade of a [course] will be: its icon, in a dashed outline.
+/// Where the grade of a [course] will be: its icon, in a dashed outline. In
+/// the brand colour and with a whole outline when it is [open] to registration.
 class EmptyGradeTile extends StatelessWidget {
-  const EmptyGradeTile({super.key, required this.course});
+  const EmptyGradeTile({super.key, required this.course, this.open = false});
 
   final String course;
+  final bool open;
 
   @override
   Widget build(BuildContext context) {
-    final grey = context.colors.mutedForeground;
+    final colors = context.colors;
+    final ink = open ? colors.primary : colors.mutedForeground;
     return CustomPaint(
-      painter: AppOutline(color: _faint(context), dashed: true),
+      painter: AppOutline(
+        color: open ? colors.primary : _faint(context),
+        dashed: !open,
+      ),
       child: SizedBox.square(
         dimension: ValueTile.size,
         child: Center(
           child: AppDuotoneGlyph(
             courseIcon(course),
-            tint: AppTint(background: context.colors.muted, foreground: grey),
+            tint: AppTint(background: colors.muted, foreground: ink),
             size: 28,
-            color: grey,
+            color: ink,
           ),
         ),
       ),

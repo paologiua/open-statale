@@ -546,6 +546,7 @@ class UnimiHtmlParser {
       if (value.isEmpty && next != null && !label.hasMatch(next)) value = next;
       fields[match.group(1)!.trim()] = value;
     }
+    if (fields.isEmpty) return session;
     return session.withDetail(
       kind: fields['Sostenimento'],
       president: fields['Presidente'],

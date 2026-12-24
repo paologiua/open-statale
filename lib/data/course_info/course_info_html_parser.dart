@@ -8,14 +8,19 @@ class CourseInfoHtmlParser {
 
   static final _site = Uri.parse('https://www.unimi.it/');
 
-  /// The academic years of the teaching catalog, by their last year, most
-  /// recent first.
+  /// The first year with teaching pages, 2021/22: the site still links the
+  /// catalog of 2020/21, but it answers 403 and its pages 404.
+  static const _firstYear = 2022;
+
+  /// The academic years of the teaching catalog that can be opened, by
+  /// their last year, most recent first.
   static List<int> parseYears(String html) {
     final years = {
       for (final m in RegExp(
         r'insegnamenti-dei-corsi-di-laurea-(\d{4})-(\d{4})',
       ).allMatches(html))
-        int.parse(m.group(2)!),
+        if (int.parse(m.group(2)!) case final year when year >= _firstYear)
+          year,
     }.toList()..sort((a, b) => b.compareTo(a));
     return years;
   }

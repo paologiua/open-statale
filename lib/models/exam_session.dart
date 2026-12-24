@@ -70,6 +70,7 @@ class ExamSession {
     this.place = '',
     this.type = '',
     this.closedReason = '',
+    this.hasDetail = false,
   });
 
   /// dd/MM/yyyy.
@@ -96,6 +97,9 @@ class ExamSession {
   /// Why registration isn't possible, as explained by the site.
   final String closedReason;
 
+  /// Its box has been read, or it has none: there is nothing more to load.
+  final bool hasDetail;
+
   DateTime? get day => _parseDate(date);
   DateTime? get opensDay => _parseDate(opensOn);
   DateTime? get closesDay => _parseDate(closesOn);
@@ -112,6 +116,7 @@ class ExamSession {
   }) => ExamSession(
     date: date,
     canRegister: canRegister,
+    hasDetail: true,
     kind: _or(kind, this.kind),
     president: _or(president, this.president),
     opensOn: _or(opensOn, this.opensOn),

@@ -663,9 +663,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text(
-        '6 CFU, presidente Neri Giulia, pubblicato il ${day(2, 12)}',
-      ),
+      find.text('6 CFU, presidente Neri Giulia, pubblicato il ${day(2, 12)}'),
       findsOneWidget,
     );
     expect(
@@ -812,12 +810,8 @@ void main() {
 
     await scrollAndTap(tester, find.text('Appelli'));
 
-    expect(find.text('Iscriviti'), findsOneWidget);
-    expect(
-      find.textContaining('8 gennaio 2099, iscrizioni fino al 1 gennaio'),
-      findsOneWidget,
-    );
-    expect(find.text('Orale, 2 appelli'), findsOneWidget);
+    expect(find.textContaining('Iscriviti entro il 1 gennaio'), findsOneWidget);
+    expect(find.text('8 gennaio 2099, orale, 2 appelli'), findsOneWidget);
     // In the line only when it has a session.
     expect(find.text('Sistemi distribuiti'), findsOneWidget);
     expect(find.text('Crittografia'), findsOneWidget);
@@ -998,10 +992,7 @@ void main() {
 
     expect(find.text('Computer vision'), findsNothing);
     expect(
-      find.text(
-        '1 senza appelli, 2 fuori dal tuo piano',
-        skipOffstage: false,
-      ),
+      find.text('1 senza appelli, 2 fuori dal tuo piano', skipOffstage: false),
       findsOneWidget,
     );
     await scrollAndTap(tester, find.text('Cerca un altro esame'));
@@ -1016,7 +1007,7 @@ void main() {
     await tester.enterText(field, 'algoritmi');
     await tester.pumpAndSettle();
     expect(find.text('Nel tuo piano di studi (1)'), findsOneWidget);
-    expect(find.text('Aperte'), findsOneWidget);
+    expect(find.textContaining('Iscriviti entro'), findsOneWidget);
     expect(find.textContaining('Fuori dal tuo piano'), findsNothing);
 
     await tester.enterText(field, 'nessuno così');
@@ -1055,11 +1046,10 @@ void main() {
     await tester.pumpAndSettle();
     await scrollAndTap(tester, find.text('Appelli'));
 
-    expect(find.text('Iscritto'), findsOneWidget);
-    expect(find.text('Iscriviti'), findsNothing);
+    expect(find.textContaining('Iscritto, 2 appelli'), findsOneWidget);
+    expect(find.textContaining('Iscriviti'), findsNothing);
     // The day of the registration, not of the next session.
-    expect(find.text('29 marzo 2099'), findsOneWidget);
-    expect(find.text('Orale, 2 appelli'), findsOneWidget);
+    expect(find.text('29 marzo 2099, orale'), findsOneWidget);
     expect(find.textContaining('30 marzo 2099'), findsOneWidget);
   });
 

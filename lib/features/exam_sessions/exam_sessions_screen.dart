@@ -13,129 +13,168 @@ import 'package:open_statale/services/unimi_web_opener.dart';
 
 /// The sessions of an exam with registration window, time and place.
 /// Opened with [ExamSessionsArgs] as route argument: its sessions are shown
-/// right away, their details as soon as they are loaded.
-class ExamSessionsScreen extends ConsumerWidget {
+/// right away. Only the details they lack are loaded, each in its card.
+class ExamSessionsScreen extends ConsumerStatefulWidget {
   const ExamSessionsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ExamSessionsScreen> createState() => _ExamSessionsScreenState();
+}
+
+class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
+  /// Asked for by the student, even if nothing was missing.
+  bool _refreshed = false;
+
+  Future<void> _refresh(ExamSessionsProvider provider) async {
+    setState(() => _refreshed = true);
+    try {
+      ref.invalidate(provider);
+      await ref.read(provider.future);
+    } catch (_) {
+      // The page says it.
+    }
+  }
+
+  /// The student may have registered there.
+  Future<void> _openSite(ExamSessionsProvider provider) async {
+    await ref
+        .read(unimiWebOpenerProvider)
+        .open(context, UnimiWebPage.examRegistration);
+    if (mounted) await _refresh(provider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final args =
         ModalRoute.of(context)!.settings.arguments! as ExamSessionsArgs;
     final exam = args.exam;
     final provider = examSessionsProvider(exam.code);
-    final value = ref.watch(provider);
-    final loaded = value.value ?? const [];
+    final whole =
+        exam.sessions.isNotEmpty && exam.sessions.every((s) => s.hasDetail);
+    // What was loaded before is at least as recent as what the page is given.
+    // As in course_info_controller: Riverpod 3.5 has no replacement yet.
+    // ignore: deprecated_member_use
+    final kept = ref.exists(provider);
+    final value = whole && !_refreshed && !kept
+        ? AsyncData(exam.sessions)
+        : ref.watch(provider);
+    final loaded = value.value ?? const <ExamSession>[];
     final sessions = loaded.isNotEmpty ? loaded : exam.sessions;
 
     return AppScaffold(
       header: const AppDetailHeader(title: 'Appelli'),
-      body: ListView(
-        padding: listPagePadding,
-        children: [
-          Appear(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText.caption(
-                  [
-                    if (exam.credits.isNotEmpty) '${exam.credits} CFU',
-                    exam.code,
-                  ].join(' · '),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                AppText.headline(courseTitle(exam.name)),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Appear(
-            child: AppTileGroup(
-              children: [
-                AppTile(
-                  leading: AppIcon(
-                    AppIcons.courseInfo,
-                    color: context.colors.primaryText,
-                  ),
-                  title: 'Informazioni sul corso',
-                  subtitle: 'Programma, docenti, MyAriel e gruppo Telegram',
-                  onPress: () => Navigator.of(context).pushNamed(
-                    '/course-info',
-                    arguments: CourseInfoArgs(
-                      CourseRef(
-                        name: exam.name,
-                        code: exam.code,
-                        teacher: exam
-                            .withSessions(sessions)
-                            .presidents
-                            .join(', '),
-                      ),
-                      look: args.look,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (value.isLoading)
-            const Padding(
-              padding: EdgeInsets.only(bottom: AppSpacing.md),
-              child: Row(
+      body: AppRefresh(
+        onRefresh: () => _refresh(provider),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: listPagePadding,
+          children: [
+            Appear(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppSpinner(size: AppSpinnerSize.sm),
-                  SizedBox(width: AppSpacing.sm),
-                  AppText(
-                    'Carico i dettagli…',
-                    variant: AppTextVariant.bodySmall,
-                    tone: AppTextTone.muted,
+                  AppText.caption(
+                    [
+                      if (exam.credits.isNotEmpty) '${exam.credits} CFU',
+                      exam.code,
+                    ].join(' · '),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  AppText.headline(courseTitle(exam.name)),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            Appear(
+              child: AppTileGroup(
+                children: [
+                  AppTile(
+                    leading: AppIcon(
+                      AppIcons.courseInfo,
+                      color: context.colors.primaryText,
+                    ),
+                    title: 'Informazioni sul corso',
+                    subtitle: 'Programma, docenti, MyAriel e gruppo Telegram',
+                    onPress: () => Navigator.of(context).pushNamed(
+                      '/course-info',
+                      arguments: CourseInfoArgs(
+                        CourseRef(
+                          name: exam.name,
+                          code: exam.code,
+                          teacher: exam
+                              .withSessions(sessions)
+                              .presidents
+                              .join(', '),
+                        ),
+                        look: args.look,
+                      ),
+                    ),
                   ),
                 ],
               ),
-            )
-          else if (value.hasError)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.md),
-              child: AppButton(
-                label: 'Dettagli non disponibili, riprova',
-                icon: AppIcons.refresh,
-                variant: AppButtonVariant.ghost,
-                size: AppButtonSize.sm,
-                onPress: () => ref.invalidate(provider),
-              ),
             ),
-          if (sessions.isEmpty && value.hasValue)
-            const AppText(
-              'Nessun appello disponibile.',
-              tone: AppTextTone.muted,
-            ),
-          for (final (i, session) in sessions.indexed)
-            Appear(
-              index: i + 1,
-              child: Padding(
+            const SizedBox(height: AppSpacing.lg),
+            if (value.isLoading && sessions.isEmpty)
+              const Padding(
+                padding: EdgeInsets.only(bottom: AppSpacing.md),
+                child: Row(
+                  children: [
+                    AppSpinner(size: AppSpinnerSize.sm),
+                    SizedBox(width: AppSpacing.sm),
+                    AppText(
+                      'Carico gli appelli…',
+                      variant: AppTextVariant.bodySmall,
+                      tone: AppTextTone.muted,
+                    ),
+                  ],
+                ),
+              )
+            else if (value.hasError && !value.isLoading)
+              Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: _SessionCard(session: session),
+                child: AppButton(
+                  label: 'Dettagli non disponibili, riprova',
+                  icon: AppIcons.refresh,
+                  variant: AppButtonVariant.ghost,
+                  size: AppButtonSize.sm,
+                  onPress: () => ref.invalidate(provider),
+                ),
               ),
-            ),
-          if (sessions.any((s) => s.canRegister)) ...[
-            const SizedBox(height: AppSpacing.md),
-            AppButton(
-              label: 'Iscriviti sul sito',
-              icon: AppIcons.link,
-              variant: AppButtonVariant.outline,
-              onPress: () => ref
-                  .read(unimiWebOpenerProvider)
-                  .open(context, UnimiWebPage.examRegistration),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            const AppText(
-              "L'iscrizione si conferma sul sito dell'Ateneo, che si apre "
-              "nell'app.",
-              variant: AppTextVariant.bodySmall,
-              tone: AppTextTone.muted,
-              textAlign: TextAlign.center,
-            ),
+            if (sessions.isEmpty && value.hasValue)
+              const AppText(
+                'Nessun appello disponibile.',
+                tone: AppTextTone.muted,
+              ),
+            for (final (i, session) in sessions.indexed)
+              Appear(
+                index: i + 1,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  child: _SessionCard(
+                    session: session,
+                    loading: value.isLoading && !session.hasDetail,
+                  ),
+                ),
+              ),
+            if (sessions.any((s) => s.canRegister)) ...[
+              const SizedBox(height: AppSpacing.md),
+              AppButton(
+                label: 'Iscriviti sul sito',
+                icon: AppIcons.link,
+                variant: AppButtonVariant.outline,
+                onPress: () => _openSite(provider),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              const AppText(
+                "L'iscrizione si conferma sul sito dell'Ateneo, che si apre "
+                "nell'app.",
+                variant: AppTextVariant.bodySmall,
+                tone: AppTextTone.muted,
+                textAlign: TextAlign.center,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -162,9 +201,12 @@ String registrationStatus(ExamSession session, {DateTime? today}) {
 }
 
 class _SessionCard extends StatelessWidget {
-  const _SessionCard({required this.session});
+  const _SessionCard({required this.session, required this.loading});
 
   final ExamSession session;
+
+  /// Its time, place and registration window are on their way.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +255,14 @@ class _SessionCard extends StatelessWidget {
                 variant: AppTextVariant.bodySmall,
                 tone: AppTextTone.muted,
               ),
-            if (status.isNotEmpty) ...[
+            if (loading) ...[
+              const SizedBox(height: AppSpacing.sm),
+              // As tall as the line that takes its place.
+              Semantics(
+                label: 'Carico i dettagli',
+                child: const AppSkeleton(width: 180, height: 20),
+              ),
+            ] else if (status.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.sm),
               AppText(
                 status,

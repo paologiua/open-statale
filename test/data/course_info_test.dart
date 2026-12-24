@@ -44,7 +44,7 @@ const _page =
 
 void main() {
   group('CourseInfoHtmlParser', () {
-    test('reads the academic years of the catalog, newest first', () {
+    test('reads the years of the catalog, newest first, without 2020/21', () {
       expect(CourseInfoHtmlParser.parseYears(teachingYearsHtml), [
         2027,
         2026,
@@ -52,7 +52,6 @@ void main() {
         2024,
         2023,
         2022,
-        2021,
       ]);
     });
 

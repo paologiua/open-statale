@@ -97,12 +97,16 @@ final class DegreeExamsProvider
 
 String _$degreeExamsHash() => r'930d4c823f4b31cebe75abff0bd3f02a8f8244aa';
 
-/// The sessions of one exam, with registration window, time and place.
+/// The sessions of one exam, with registration window, time and place. Kept
+/// until the logout once they are whole, so that opening the exam again
+/// doesn't ask the site for them.
 
 @ProviderFor(examSessions)
 final examSessionsProvider = ExamSessionsFamily._();
 
-/// The sessions of one exam, with registration window, time and place.
+/// The sessions of one exam, with registration window, time and place. Kept
+/// until the logout once they are whole, so that opening the exam again
+/// doesn't ask the site for them.
 
 final class ExamSessionsProvider
     extends
@@ -114,7 +118,9 @@ final class ExamSessionsProvider
     with
         $FutureModifier<List<ExamSession>>,
         $FutureProvider<List<ExamSession>> {
-  /// The sessions of one exam, with registration window, time and place.
+  /// The sessions of one exam, with registration window, time and place. Kept
+  /// until the logout once they are whole, so that opening the exam again
+  /// doesn't ask the site for them.
   ExamSessionsProvider._({
     required ExamSessionsFamily super.from,
     required String super.argument,
@@ -159,9 +165,11 @@ final class ExamSessionsProvider
   }
 }
 
-String _$examSessionsHash() => r'c67f6c24b1ee453bf6becfb91ecba27611cac2da';
+String _$examSessionsHash() => r'7d55525288faecd12de92754cf9c0fc27bba379f';
 
-/// The sessions of one exam, with registration window, time and place.
+/// The sessions of one exam, with registration window, time and place. Kept
+/// until the logout once they are whole, so that opening the exam again
+/// doesn't ask the site for them.
 
 final class ExamSessionsFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<ExamSession>>, String> {
@@ -174,7 +182,9 @@ final class ExamSessionsFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// The sessions of one exam, with registration window, time and place.
+  /// The sessions of one exam, with registration window, time and place. Kept
+  /// until the logout once they are whole, so that opening the exam again
+  /// doesn't ask the site for them.
 
   ExamSessionsProvider call(String examCode) =>
       ExamSessionsProvider._(argument: examCode, from: this);

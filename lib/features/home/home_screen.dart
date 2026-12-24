@@ -87,6 +87,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (!mounted) return;
     ref
       ..invalidate(planExamsProvider)
+      ..invalidate(examSessionsProvider)
       ..invalidate(examResultsProvider);
   }
 
@@ -95,6 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // The results have their own message when they can't be loaded.
     ref.invalidate(examResultsProvider);
     ref.invalidate(planExamsProvider);
+    ref.invalidate(examSessionsProvider);
     await ref.read(planExamsProvider.future);
   }
 

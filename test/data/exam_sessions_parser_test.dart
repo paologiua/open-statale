@@ -71,6 +71,14 @@ void main() {
     );
     expect([open.place, open.time, open.closedReason], ['', '09:30', '']);
     expect(open.canRegister, isTrue);
+    expect(open.hasDetail, isTrue);
+
+    // An answer without the box: still to be loaded.
+    const session = ExamSession(date: '08/01/2027');
+    expect(
+      UnimiHtmlParser.parseExamSessionDetail('', session).hasDetail,
+      isFalse,
+    );
   });
 
   test('describes where registration stands', () {

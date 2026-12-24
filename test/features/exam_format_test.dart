@@ -75,18 +75,18 @@ void main() {
         ],
       );
       expect(toComeLines(steps[1], now: now), [
-        '9 febbraio, iscrizioni dal 25 gennaio',
-        'Scritto, 3 appelli',
+        '9 febbraio, scritto, 3 appelli',
+        'Iscrizioni dal 25 gennaio',
       ]);
       expect(toComeLines(steps[2], now: now), [
-        '20 gennaio, ore 09:30',
-        'Scritto, Aula Alfa, 2 appelli',
+        '20 gennaio, ore 09:30, scritto',
+        'Iscritto, Aula Alfa, 2 appelli',
       ]);
-      expect(toComeLines(steps[3], now: now), ['11 gennaio']);
+      expect(toComeLines(steps[3], now: now), ['11 gennaio', 'Iscritto']);
     });
 
     test('says how the registrations are', () {
-      String first(ExamSession session) => toComeLines(
+      String lines(ExamSession session) => toComeLines(
         examsToCome(
           [
             PlanExam(code: 'A', name: 'A', sessions: [session]),
@@ -95,26 +95,26 @@ void main() {
           now: now,
         ).single,
         now: now,
-      ).first;
+      ).join('\n');
       expect(
-        first(const ExamSession(date: '09/02/2027', canRegister: true)),
-        '9 febbraio, iscrizioni aperte',
+        lines(const ExamSession(date: '09/02/2027', canRegister: true)),
+        '9 febbraio\nIscriviti',
       );
       expect(
-        first(
+        lines(
           const ExamSession(
             date: '09/02/2027',
             canRegister: true,
             closesOn: '08/02/2027',
           ),
         ),
-        "9 febbraio, iscrizioni fino all'8 febbraio",
+        "9 febbraio\nIscriviti entro l'8 febbraio",
       );
       expect(
-        first(const ExamSession(date: '12/01/2027', closesOn: '10/01/2027')),
-        '12 gennaio, iscrizioni chiuse',
+        lines(const ExamSession(date: '12/01/2027', closesOn: '10/01/2027')),
+        '12 gennaio\nIscrizioni chiuse',
       );
-      expect(first(const ExamSession(date: '12/01/2027')), '12 gennaio');
+      expect(lines(const ExamSession(date: '12/01/2027')), '12 gennaio');
     });
 
     test('keeps an exam whose day is unknown, at the top', () {
@@ -122,8 +122,33 @@ void main() {
         ExamBooking(course: 'RETI'),
       ], now: now);
       expect(steps.first.name, 'RETI');
-      expect(toComeLines(steps.first, now: now), ['Data non disponibile']);
+      expect(toComeLines(steps.first, now: now), [
+        'Data non disponibile',
+        'Iscritto',
+      ]);
     });
+  });
+
+  test('examsWithoutSessions has every exam that is not on the line', () {
+    const exams = [
+      PlanExam(code: 'A', name: 'A'),
+      PlanExam(
+        code: 'B',
+        name: 'B',
+        sessions: [ExamSession(date: '10/01/2027')],
+      ),
+      PlanExam(
+        code: 'C',
+        name: 'C',
+        sessions: [ExamSession(date: '12/01/2027')],
+      ),
+      PlanExam(code: 'D', name: 'D'),
+    ];
+    const bookings = [ExamBooking(course: 'D', date: '20/01/2027')];
+    expect(
+      [for (final e in examsWithoutSessions(exams, bookings, now: now)) e.code],
+      ['A', 'B'],
+    );
   });
 
   group('examsTaken', () {

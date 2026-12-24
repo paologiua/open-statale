@@ -136,7 +136,11 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
         const SizedBox(height: AppSpacing.xl),
         _SearchRow(
           line: otherExamsLine(
-            withoutSessions: exams.where((e) => e.sessions.isEmpty).length,
+            withoutSessions: examsWithoutSessions(
+              exams,
+              widget.bookings,
+              now: now,
+            ).length,
             outside: ref.watch(degreeExamsProvider).value?.others.length,
           ),
           onPress: () => Navigator.of(context).pushNamed(
@@ -222,19 +226,14 @@ class _Today extends StatelessWidget {
   }
 }
 
-/// A tile, the name and the lines below it.
+/// A tile, the name and the lines below it. Nothing on the right: the state is
+/// in the tile and in the last line.
 class _Row extends StatelessWidget {
-  const _Row({
-    required this.tile,
-    required this.name,
-    required this.lines,
-    this.trailing,
-  });
+  const _Row({required this.tile, required this.name, required this.lines});
 
   final Widget tile;
   final String name;
   final List<Widget> lines;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -251,17 +250,13 @@ class _Row extends StatelessWidget {
             ],
           ),
         ),
-        if (trailing != null) ...[
-          const SizedBox(width: AppSpacing.md),
-          trailing!,
-        ],
       ],
     ),
   );
 }
 
-/// In colour when the student has registered, else in a dashed outline. Opens
-/// the sessions of the exam.
+/// In colour when the student has registered, in the brand colour when they
+/// can, else in a dashed outline. Opens the sessions of the exam.
 class _ToComeRow extends StatelessWidget {
   const _ToComeRow({required this.step, required this.now});
 
@@ -270,19 +265,10 @@ class _ToComeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final exam = step.exam;
     final booked = step.booking != null;
-    final (status, tint) = booked
-        ? ('Iscritto', colors.violet)
-        : step.session?.canRegister ?? false
-        ? (
-            'Iscriviti',
-            AppTint(background: colors.primary, foreground: colors.onPrimary),
-          )
-        : ('', colors.violet);
-    // Beside large text the badge would leave no room for the name.
-    final badge = status.isNotEmpty && !context.largeText;
+    final open = !booked && (step.session?.canRegister ?? false);
+    final lines = toComeLines(step, now: now);
     return AppPressable(
       onPress: () => exam == null
           ? Navigator.of(context).pushNamed('/registrations')
@@ -300,23 +286,73 @@ class _ToComeRow extends StatelessWidget {
                 tint: courseTint(context, exam?.code ?? step.name),
                 boxSize: ValueTile.size,
               )
-            : EmptyGradeTile(course: step.name),
+            : EmptyGradeTile(course: step.name, open: open),
         name: step.name,
         lines: [
-          if (!badge && status.isNotEmpty)
-            AppText(
-              status,
-              variant: AppTextVariant.label,
-              tone: AppTextTone.primary,
-            ),
-          for (final line in toComeLines(step, now: now))
-            AppText(
-              line,
-              variant: AppTextVariant.bodySmall,
-              tone: AppTextTone.muted,
-            ),
+          AppText(
+            lines.first,
+            variant: AppTextVariant.bodySmall,
+            tone: AppTextTone.muted,
+          ),
+          _StatusLine(
+            lines.elementAtOrNull(1) ??
+                ((exam?.sessions.length ?? 0) > 1
+                    ? 'Vedi gli appelli'
+                    : "Vedi l'appello"),
+            booked: booked,
+            open: open,
+          ),
         ],
-        trailing: badge ? AppBadge(label: status, tint: tint) : null,
+      ),
+    );
+  }
+}
+
+/// "✓ Iscritto, Aula Alfa >", "Iscriviti entro il 2 febbraio >", or in grey
+/// "Iscrizioni dal 7 gennaio >": the arrow says that every row opens.
+class _StatusLine extends StatelessWidget {
+  const _StatusLine(this.line, {required this.booked, required this.open});
+
+  final String line;
+  final bool booked;
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final style = AppText.styleOf(AppTextVariant.bodySmall)
+        .copyWith(color: colors.mutedForeground);
+    final strong = style.copyWith(
+      fontWeight: FontWeight.w600,
+      color: booked
+          ? colors.foreground
+          : open
+          ? colors.primaryText
+          : null,
+    );
+    // In the text, so that it stays by the word on more than one line.
+    WidgetSpan icon(IconData icon, EdgeInsets padding) => WidgetSpan(
+      alignment: PlaceholderAlignment.middle,
+      child: Padding(
+        padding: padding,
+        child: AppIcon(icon, size: 14, color: strong.color),
+      ),
+    );
+    final comma = booked ? line.indexOf(',') : -1;
+    final end = comma < 0 ? line.length : comma;
+    return Text.rich(
+      TextSpan(
+        style: style,
+        children: [
+          if (booked)
+            icon(AppIcons.check, const EdgeInsets.only(right: AppSpacing.xs)),
+          TextSpan(text: line.substring(0, end), style: strong),
+          TextSpan(text: line.substring(end)),
+          icon(
+            AppIcons.chevronRight,
+            const EdgeInsets.only(left: AppSpacing.xs),
+          ),
+        ],
       ),
     );
   }

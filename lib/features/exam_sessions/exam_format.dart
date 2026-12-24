@@ -100,6 +100,19 @@ List<ExamToCome> examsToCome(
   return _latestFirst(steps, (s) => s.day, undatedFirst: true);
 }
 
+/// The exams of the plan that [examsToCome] leaves out: without sessions, or
+/// with only past ones.
+List<PlanExam> examsWithoutSessions(
+  List<PlanExam> exams,
+  List<ExamBooking> bookings, {
+  required DateTime now,
+}) {
+  final toCome = {
+    for (final step in examsToCome(exams, bookings, now: now)) step.exam,
+  };
+  return exams.where((e) => !toCome.contains(e)).toList();
+}
+
 /// Also keeps the order of those of the same day.
 List<T> _latestFirst<T>(
   List<T> items,
@@ -119,35 +132,41 @@ List<T> _latestFirst<T>(
   ];
 }
 
-/// Under the name of an exam to come: when it is, with the registrations, then
-/// how it is taken, where, and how many sessions there are.
+/// Under the name of an exam to come: when it is, how it is taken and how many
+/// sessions there are, then where the student stands: "Iscritto, Aula Alfa",
+/// "Iscriviti entro il 2 febbraio", "Iscrizioni dal 7 gennaio". Without the
+/// last one when nothing is known of the registrations.
 List<String> toComeLines(ExamToCome step, {required DateTime now}) {
   final (:name, :day, :booking, :exam, :session) = step;
   final date = day != null
       ? formatMonthDay(day, now: now)
       : booking?.date ?? session?.date ?? '';
-  final time = booking?.time ?? '';
-  final sessions = exam?.sessions.length ?? 0;
+  final when = date.isEmpty ? 'Data non disponibile' : date;
+  final kind = _lowerFirst(sentenceCase(session?.kind ?? ''));
+  final count = exam?.sessions.length ?? 0;
+  final sessions = count > 1 ? '$count appelli' : '';
+  if (booking != null) {
+    return [
+      _joined([when, if (booking.time.isNotEmpty) 'ore ${booking.time}', kind]),
+      _joined(['Iscritto', placeName(booking.place), sessions]),
+    ];
+  }
+  if (session?.canRegister ?? false) {
+    final last = session?.closesDay;
+    return [
+      _joined([when, kind, sessions]),
+      last == null
+          ? 'Iscriviti'
+          : 'Iscriviti entro ${_withArticle('il', last, now: now)}',
+    ];
+  }
   return [
-    _joined([
-      date.isEmpty ? 'Data non disponibile' : date,
-      if (time.isNotEmpty) 'ore $time',
-      if (booking == null && session != null)
-        _lowerFirst(_registrations(session, now: now)),
-    ]),
-    _joined([
-      sentenceCase(session?.kind ?? ''),
-      placeName(booking?.place ?? ''),
-      if (sessions > 1) '$sessions appelli',
-    ]),
+    _joined([when, kind, sessions]),
+    if (session != null) _notOpen(session, now: now),
   ].where((l) => l.isNotEmpty).toList();
 }
 
-String _registrations(ExamSession session, {required DateTime now}) {
-  if (session.canRegister) {
-    final until = closingLine(session.closesDay, now: now);
-    return until.isEmpty ? 'Iscrizioni aperte' : until;
-  }
+String _notOpen(ExamSession session, {required DateTime now}) {
   final from = openingLine(session.opensDay, now: now);
   if (from.isNotEmpty) return from;
   final today = DateTime(now.year, now.month, now.day);
