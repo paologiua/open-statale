@@ -70,4 +70,55 @@ void main() {
   test('keeps a long name that is whole', () {
     expect(_name(_whole, passed: [_whole, '$_whole II']), _whole);
   });
+
+  group('coursesLeft', () {
+    List<String> left(List<String> plan, List<String> passed) => [
+      for (final c in coursesLeft(
+        [
+          for (final (i, name) in plan.indexed)
+            CurriculumData(code: 'F$i', course: name, cfu: '6'),
+        ],
+        [
+          for (final name in passed)
+            RecordedExam(
+              course: name,
+              sector: '',
+              vote: '30',
+              date: '15-02-2026',
+              cfu: 6,
+            ),
+        ],
+      ))
+        c.course,
+    ];
+
+    test('leaves out what is passed, however it is written', () {
+      expect(
+        left(
+          ['ALGORITMI E COMPLESSITA', 'BASI DI DATI'],
+          ["Algoritmi e complessità"],
+        ),
+        ['BASI DI DATI'],
+      );
+    });
+
+    test('ignores a passed exam outside the plan', () {
+      expect(left(['BASI DI DATI'], ['FISICA']), ['BASI DI DATI']);
+    });
+
+    test('one exam passes one course', () {
+      expect(left(['LABORATORIO', 'LABORATORIO'], ['LABORATORIO']), [
+        'LABORATORIO',
+      ]);
+    });
+
+    test('knows a cut name, but not a short one', () {
+      expect(left([_cut], [_whole]), isEmpty);
+      expect(left(['ANALISI'], ['ANALISI NUMERICA']), ['ANALISI']);
+    });
+
+    test('a cut name does not take the place of the same one', () {
+      expect(left([_cut, _whole], [_whole]), [_cut]);
+    });
+  });
 }

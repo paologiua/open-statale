@@ -16,6 +16,7 @@ class TicketCard extends StatelessWidget {
     required this.bottom,
     this.onPress,
     this.semanticLabel,
+    this.compact = false,
   });
 
   final AppTint tint;
@@ -24,8 +25,12 @@ class TicketCard extends StatelessWidget {
   final VoidCallback? onPress;
   final String? semanticLabel;
 
+  /// With the padding of a card, for a ticket of a few words.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
+    final side = compact ? AppSpacing.lg : AppSpacing.xl;
     final card = ClipRRect(
       borderRadius: AppRadii.lgAll,
       child: ColoredBox(
@@ -34,11 +39,11 @@ class TicketCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.xl,
-                AppSpacing.md,
+              padding: EdgeInsets.fromLTRB(
+                side,
+                side,
+                side,
+                compact ? AppSpacing.sm : AppSpacing.md,
               ),
               child: top,
             ),
@@ -47,15 +52,11 @@ class TicketCard extends StatelessWidget {
               painter: _TearLine(
                 line: Color.lerp(tint.background, tint.foreground, 0.3)!,
                 notch: context.colors.background,
+                inset: side,
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.sm,
-                AppSpacing.xl,
-                AppSpacing.xl,
-              ),
+              padding: EdgeInsets.fromLTRB(side, AppSpacing.sm, side, side),
               child: bottom,
             ),
           ],
@@ -72,10 +73,15 @@ class TicketCard extends StatelessWidget {
 }
 
 class _TearLine extends CustomPainter {
-  const _TearLine({required this.line, required this.notch});
+  const _TearLine({
+    required this.line,
+    required this.notch,
+    required this.inset,
+  });
 
   final Color line;
   final Color notch;
+  final double inset;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -87,14 +93,15 @@ class _TearLine extends CustomPainter {
     final dash = Paint()
       ..color = line
       ..strokeWidth = 2;
-    for (var x = AppSpacing.xl; x < size.width - AppSpacing.xl; x += 10) {
-      final end = (x + 6).clamp(0.0, size.width - AppSpacing.xl);
+    for (var x = inset; x < size.width - inset; x += 10) {
+      final end = (x + 6).clamp(0.0, size.width - inset);
       canvas.drawLine(Offset(x, y), Offset(end, y), dash);
     }
   }
 
   @override
-  bool shouldRepaint(_TearLine old) => old.line != line || old.notch != notch;
+  bool shouldRepaint(_TearLine old) =>
+      old.line != line || old.notch != notch || old.inset != inset;
 }
 
 /// A line of a [TicketCard]: what it is, and its value at the end.

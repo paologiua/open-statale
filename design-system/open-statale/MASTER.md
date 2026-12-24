@@ -82,9 +82,12 @@ Names from the university systems come all in capitals or all in small letters: 
 - **`FactPair`**: the two facts a page is opened for, in 34, or 21 on two lines when long, in one white card with a
   line between them, never on tints.
 - **`TicketCard`**: ticket or receipt with a line to tear, `TicketRow` and `TicketTotal`; padding 24, rows 8 apart.
+  `compact`, with padding 16, for the QR access pass: its stamp is dashed until the code is there.
 - **`ExpandableGroup`**: `ExpandableSection`s in one card with hairlines.
 - Two boxes next to each other never have the same colour.
 - **`ValueTile`** (56px) opens a row with a grade or an icon; **`AppDuotoneTile`** with the icon of a subject.
+- On a pastel tint nothing sits in a white square: the icon goes straight on the colour (`AppIcon` 28, or
+  **`AppDuotoneGlyph`** 40 at the top right of a lesson and on the band of a `SubjectPage`) and the button is the solid violet one.
 - Radii: 14 tiles and buttons, 20 cards, 28 panels. Page padding 24,
   24 between sections, 12 below a section title, 32 at the bottom. Rows: 12 above and below, 16 at the sides, 12
   after the icon.
@@ -122,8 +125,11 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
   message when there is nothing. Appelli has every exam still to take, only here: a search, the plan by how soon
   ("Iscritto" when booked) and the other exams of the course, closed. No links out of the app.
 - **Career**: a mint band with `meditating`, a few words on how far the degree is (`careerTitle`) and the
-  credits, as tall as the band of Home. Below, the same sticky tabs as Home (`SectionedPage`): Panoramica,
-  Libretto and Piano. Panoramica has no bordered cards: the average with
+  credits, as tall as the band of Home. Below, the same sticky tabs as Home (`SectionedPage`): Panoramica
+  and Libretto. Libretto is also the study plan, as a path down to "Laurea":
+  the recorded exams, latest last, on a solid line, "Sei qui" on mint with
+  credits and average, then the courses still to pass in a dashed outline
+  (`AppOutline`). Panoramica has no bordered cards: the average with
   its line and where it can go with all 30, the same average or all 18 (dashed, always called an estimate; the
   numbers on a violet tint); the grades as blocks (yellow with honours, the latest in `mintStrong` or full yellow, like its box, bars over 10
   for a grade) with the last exam below, on mint or on sun with honours.
@@ -136,7 +142,8 @@ Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade 
   `courseTint` of the name and the book. Panoramica (links out, teachers, details), Programma and, when there are
   any, Obiettivi. Below the band only white, greys and violet icons.
 - **Libraries**: a sky band with the next seat, then Prenotazioni (the next booking as a violet ticket, the
-  others, the QR access pass, Minerva and BiblioHELP, the past ones) and Sale. The QR code is black on white in dark too.
+  others, the QR access pass as a ticket, Minerva and BiblioHELP, the past ones) and Sale. The QR code is black on white in dark too.
+  In a room, free access is plain text with violet links, then the pass; booking and closed rooms have a tinted card.
 - **Profile**: a lilac band with the name, then Panoramica (student number to copy, mailbox, card, logout),
   Dati, Tasse (the receipt of what is due, the count on its tab) and Servizi. `/fees` opens it at Tasse.
 - **Splash**: the native screen is the yellow with the drawing of the icon; in the app the drawing grows and the

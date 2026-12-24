@@ -6,8 +6,8 @@ import 'package:open_statale/features/library/library_flows.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/models/library.dart';
 
-/// Explains free access and generates the QR pass for whoever has no
-/// Carta La Statale, or opens the one already valid today.
+/// The pass for today as a ticket: generates it for whoever has no Carta La
+/// Statale, or opens the one already valid.
 class AccessPassCard extends ConsumerWidget {
   const AccessPassCard({super.key, required this.pass});
 
@@ -20,42 +20,86 @@ class AccessPassCard extends ConsumerWidget {
         .value
         ?.where((r) => r.roomId == pass.id && !r.isOver())
         .firstOrNull;
-    return LibraryCard(
-      tint: context.colors.sky,
-      icon: AppIcons.qrCode,
-      title: 'Accesso con QR code',
-      children: [
-        AppText(
-          valid == null
-              ? 'Nelle sale ad accesso libero entri con la Carta La Statale. '
-                    'Se non ce l\'hai, genera un QR code valido per oggi e '
-                    'mostralo all\'ingresso.'
-              : 'Hai già il QR code di oggi, valido fino alle '
-                    '${formatTime(valid.end)}: mostralo all\'ingresso delle '
-                    'sale ad accesso libero.',
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        if (valid == null)
-          BusyButton(
-            label: 'Genera QR code',
-            icon: AppIcons.qrCode,
-            variant: AppButtonVariant.outline,
-            onPress: () => createAccessPass(context, ref, pass),
-          )
-        else
-          AppButton(
-            label: 'Mostra il QR code',
-            icon: AppIcons.qrCode,
-            onPress: () =>
-                Navigator.of(context)
-                    .pushNamed('/library-reservation', arguments: valid),
+    final tint = context.colors.violet;
+    return TicketCard(
+      tint: tint,
+      compact: true,
+      top: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText.caption(
+                  'Senza Carta La Statale',
+                  color: tint.foreground,
+                ),
+                const SizedBox(height: 2),
+                Semantics(
+                  header: true,
+                  child: AppText.title(
+                    valid == null ? 'Pass per oggi' : 'Pass di oggi',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                AppText(
+                  valid == null
+                      ? 'Un QR code da mostrare all\'ingresso nelle sale ad '
+                            'accesso libero'
+                      : 'Valido fino alle ${formatTime(valid.end)}',
+                  variant: AppTextVariant.bodySmall,
+                  color: tint.foreground,
+                ),
+              ],
+            ),
           ),
-      ],
+          // Only a drawing: large text needs its room.
+          if (!context.largeText) ...[
+            const SizedBox(width: AppSpacing.lg),
+            _PassStamp(tint: tint, ready: valid != null),
+          ],
+        ],
+      ),
+      bottom: valid == null
+          ? BusyButton(
+              label: 'Genera QR code',
+              icon: AppIcons.qrCode,
+              onPress: () => createAccessPass(context, ref, pass),
+            )
+          : AppButton(
+              label: 'Mostra il QR code',
+              icon: AppIcons.qrCode,
+              onPress: () =>
+                  Navigator.of(context)
+                      .pushNamed('/library-reservation', arguments: valid),
+            ),
     );
   }
 }
 
-/// A tinted card with its [icon] on white next to the [title].
+/// Where the QR code goes on the pass: dashed until it is [ready].
+class _PassStamp extends StatelessWidget {
+  const _PassStamp({required this.tint, required this.ready});
+
+  final AppTint tint;
+  final bool ready;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: AppOutline(
+      color: Color.lerp(tint.background, tint.foreground, 0.3)!,
+      dashed: !ready,
+    ),
+    child: SizedBox.square(
+      dimension: 72,
+      child: Center(
+        child: AppIcon(AppIcons.qrCode, size: 36, color: tint.foreground),
+      ),
+    ),
+  );
+}
+
+/// A tinted card with its [icon] next to the [title].
 class LibraryCard extends StatelessWidget {
   const LibraryCard({
     super.key,
@@ -78,13 +122,7 @@ class LibraryCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            AppIcon.tinted(
-              icon,
-              tint: AppTint(
-                background: context.colors.card,
-                foreground: tint.foreground,
-              ),
-            ),
+            AppIcon(icon, size: 28, color: tint.foreground),
             const SizedBox(width: AppSpacing.md),
             Expanded(child: AppText.title(title)),
           ],

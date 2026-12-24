@@ -3,15 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/career/widgets/career_band.dart';
 import 'package:open_statale/features/career/widgets/career_overview.dart';
-import 'package:open_statale/features/curriculum/curriculum_section.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/features/transcript/transcript_section.dart';
 
 /// The sections of the Career tab.
 enum CareerSection {
   overview('Panoramica', AppIcons.services),
-  transcript('Libretto', AppIcons.exam),
-  plan('Piano', AppIcons.curriculum);
+  transcript('Libretto', AppIcons.exam);
 
   const CareerSection(this.label, this.icon);
 
@@ -20,8 +18,8 @@ enum CareerSection {
 }
 
 /// What is about the studies: how far the degree is on a mint band, then
-/// the overview, the transcript and the study plan as sections. The exams
-/// still to take are in Home.
+/// the overview and the transcript with the study plan as sections. The
+/// sessions of the exams still to take are in Home.
 class CareerScreen extends ConsumerStatefulWidget {
   const CareerScreen({super.key});
 
@@ -58,12 +56,7 @@ class _CareerScreenState extends ConsumerState<CareerScreen> {
                 AppSpacing.page,
                 AppSpacing.xxl,
               ),
-              child: switch (_section) {
-                CareerSection.transcript => TranscriptSection(
-                  transcript: data.transcript,
-                ),
-                _ => CurriculumSection(courses: data.curriculum),
-              },
+              child: TranscriptSection(data: data),
             ),
     ),
   );

@@ -66,3 +66,35 @@ List<CurriculumData> withWholeNames(
       ),
   ];
 }
+
+/// The courses of [plan] without a recorded exam among [passed]. The
+/// transcript has no codes, so they are matched by name, one exam to one
+/// course; a name of the plan that may be cut is the start of the whole one.
+List<CurriculumData> coursesLeft(
+  List<CurriculumData> plan,
+  List<RecordedExam> passed,
+) {
+  final left = [...plan];
+  bool take(bool Function(CurriculumData course) isIt) {
+    final i = left.indexWhere(isIt);
+    if (i >= 0) left.removeAt(i);
+    return i >= 0;
+  }
+
+  // The names that are the same go first: a cut one could take their place.
+  final others = [
+    for (final exam in passed)
+      if (nameKey(exam.course) case final key
+          when !take((c) => nameKey(c.course) == key))
+        exam,
+  ];
+  for (final exam in others) {
+    final name = normalizeName(exam.course);
+    take(
+      (c) =>
+          c.course.length >= cutNameLength &&
+          name.startsWith(normalizeName(c.course)),
+    );
+  }
+  return left;
+}

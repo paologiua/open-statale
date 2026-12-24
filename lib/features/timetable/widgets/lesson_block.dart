@@ -138,36 +138,36 @@ class _LessonBlock extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AppDuotoneTile(
-                          courseIcon(lesson.courseName),
-                          tint: AppTint(
-                            background: colors.card,
-                            foreground: surface.foreground,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (off)
+                                AppBadge(label: 'Annullata', tint: colors.sun)
+                              else
+                                AppText(
+                                  sentenceCase(lesson.type),
+                                  variant: AppTextVariant.label,
+                                  color: surface.foreground,
+                                ),
+                              const SizedBox(height: AppSpacing.xs),
+                              AppText(
+                                name,
+                                variant: AppTextVariant.bodyStrong,
+                                color: text,
+                              ),
+                            ],
                           ),
-                          boxSize: 56,
                         ),
                         const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: off
-                                ? AppBadge(label: 'Annullata', tint: colors.sun)
-                                : AppText(
-                                    sentenceCase(lesson.type),
-                                    variant: AppTextVariant.label,
-                                    color: surface.foreground,
-                                    textAlign: TextAlign.end,
-                                  ),
-                          ),
+                        AppDuotoneGlyph(
+                          courseIcon(lesson.courseName),
+                          tint: surface,
+                          size: 40,
                         ),
                       ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    AppText(
-                      name,
-                      variant: AppTextVariant.bodyStrong,
-                      color: text,
                     ),
                     if (lesson.room.isNotEmpty)
                       AppText.title(placeName(lesson.room), color: text),

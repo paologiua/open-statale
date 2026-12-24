@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:open_statale/models/timetable.dart';
+import 'package:open_statale/models/transcript.dart';
 import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/features/library/library_screen.dart';
 import 'package:open_statale/controllers/library_controller.dart';
@@ -235,7 +236,9 @@ void main() {
     expect(web.cleared, 1);
   });
 
-  testWidgets('opens the transcript, most recent exam first', (tester) async {
+  testWidgets('opens the transcript, from the first exam to the degree', (
+    tester,
+  ) async {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
 
@@ -244,13 +247,20 @@ void main() {
     await tester.tap(find.text('Libretto'));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 esami · 15 CFU · media 28,20'), findsOneWidget);
-    expect(find.text('2026'), findsOneWidget);
+    expect(find.text('15 CFU, media 28,20'), findsOneWidget);
+    expect(find.text('15 febbraio 2026, 6 CFU'), findsOneWidget);
     expect(find.text('30L'), findsOneWidget);
     expect(find.text('27'), findsOneWidget);
     final latest = tester.getTopLeft(find.text('Algoritmi avanzati')).dy;
     final older = tester.getTopLeft(find.text('Basi di dati')).dy;
-    expect(latest, lessThan(older));
+    expect(older, lessThan(latest));
+    // The plan is below, down to the degree, without what is passed.
+    final here = tester.getTopLeft(find.text('Sei qui')).dy;
+    final left = tester.getTopLeft(find.text('Prova finale')).dy;
+    expect(latest, lessThan(here));
+    expect(here, lessThan(left));
+    expect(left, lessThan(tester.getTopLeft(find.text('Laurea')).dy));
+    expect(find.text('Algoritmi avanzati'), findsOneWidget);
   });
 
   /// Scrolls the Home list until [finder] is built and on screen.
@@ -840,7 +850,32 @@ void main() {
 
     await tester.tap(find.text('Libretto'));
     await tester.pumpAndSettle();
-    expect(find.text('Libretto vuoto'), findsOneWidget);
+    // The new content comes in after a frame.
+    await tester.pump(AppMotion.stagger);
+    await tester.pumpAndSettle();
+    expect(find.text('0 CFU'), findsOneWidget);
+    expect(find.text('Algoritmi avanzati'), findsOneWidget);
+    expect(find.textContaining('ora non sono disponibili'), findsNothing);
+  });
+
+  testWidgets('says when the recorded exams are missing', (tester) async {
+    final student = StudentData(
+      profile: sampleStudent.profile,
+      curriculum: sampleStudent.curriculum,
+      career: sampleStudent.career,
+    );
+    await tester.pumpWidget(
+      app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Carriera').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Libretto'));
+    await tester.pumpAndSettle();
+    await tester.pump(AppMotion.stagger);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ora non sono disponibili'), findsOneWidget);
+    expect(find.text('Algoritmi avanzati'), findsOneWidget);
   });
 
   testWidgets('Career has no exams to take: they are in Home', (tester) async {
@@ -848,7 +883,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Carriera').last);
     await tester.pumpAndSettle();
-    expect(find.text('Piano'), findsOneWidget);
+    expect(find.text('Libretto'), findsOneWidget);
     expect(find.text('Esami'), findsNothing);
   });
 
@@ -1150,7 +1185,7 @@ void main() {
       await openLibraries(tester);
 
       expect(find.text('Nessuna prenotazione in programma.'), findsOneWidget);
-      expect(find.text('Accesso con QR code'), findsOneWidget);
+      expect(find.text('Pass per oggi'), findsOneWidget);
       await tester.tap(find.text('Sale'));
       await tester.pumpAndSettle();
       expect(find.text(sampleFreeRoom.name), findsOneWidget);
@@ -1362,7 +1397,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Accesso con QR code'), findsNothing);
+      expect(find.text('Pass per oggi'), findsNothing);
       await tapVisible(tester, find.text('Sale'));
       expect(find.text(sampleBookableRoom.name), findsOneWidget);
     });
@@ -1759,10 +1794,21 @@ void main() {
 
   group('course info', () {
     /// A source whose catalog has the current year, not the one before, and
-    /// the one before that, whenever the test runs.
+    /// the one before that, whenever the test runs. The student has still to
+    /// pass "Algoritmi avanzati".
     FakeUnimiDataSource courseSource() {
       final current = academicEndYear(DateTime.now());
-      return FakeUnimiDataSource(hasSavedSession: true)
+      final student = StudentData(
+        profile: sampleStudent.profile,
+        curriculum: sampleStudent.curriculum,
+        career: sampleStudent.career,
+        transcript: Transcript(
+          exams: [sampleStudent.transcript.exams.first],
+          weightedAverage: 27,
+          totalCfu: 9,
+        ),
+      );
+      return FakeUnimiDataSource(hasSavedSession: true, student: student)
         ..teachingYears = [current, current - 1, current - 2]
         ..teachingCatalog = {
           current: sampleTeachingCatalog[2027]!,
@@ -1787,7 +1833,7 @@ void main() {
     Future<void> openStudyPlanCourse(WidgetTester tester) async {
       await tester.tap(find.text('Carriera').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Piano'));
+      await tester.tap(find.text('Libretto'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Algoritmi avanzati').last);
       await tester.pumpAndSettle();
@@ -2292,12 +2338,12 @@ void main() {
       await tester.pumpAndSettle();
       final cards = find.descendant(
         of: find.byType(DayAgenda),
-        matching: find.byType(AppDuotoneTile),
+        matching: find.byType(AppDuotoneGlyph),
       );
       final colors = tester.element(cards.last).colors;
-      final tile = tester.widget<AppDuotoneTile>(cards.last);
+      final glyph = tester.widget<AppDuotoneGlyph>(cards.last);
       final tint = colors.tints.firstWhere(
-        (t) => t.foreground == tile.tint.foreground,
+        (t) => t.foreground == glyph.tint.foreground,
       );
       expect(
         tint,
@@ -2308,7 +2354,7 @@ void main() {
       await tester.pumpAndSettle();
       await scrollAndTapIn(tester, find.text('Informazioni sul corso'));
       expect(subjectPage(tester).tint, same(tint));
-      expect(subjectPage(tester).icon, same(tile.icon));
+      expect(subjectPage(tester).icon, same(glyph.icon));
     });
 
     testWidgets('a row of the study plan gives its colour and icon', (

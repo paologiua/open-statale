@@ -111,15 +111,8 @@ class SubjectPage extends StatelessWidget {
               const SizedBox(width: AppSpacing.lg),
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: AppDuotoneTile(
-                  icon,
-                  // As on the cards of the lessons.
-                  tint: AppTint(
-                    background: context.colors.card,
-                    foreground: tint.foreground,
-                  ),
-                  boxSize: 56,
-                ),
+                // As on the cards of the lessons.
+                child: AppDuotoneGlyph(icon, tint: tint, size: 40),
               ),
             ],
           ),

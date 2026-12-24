@@ -59,6 +59,43 @@ class AppIcon extends StatelessWidget {
   }
 }
 
+/// A two-tone icon of [SubjectIcons] alone, for surfaces that already have
+/// the colour of the [tint].
+class AppDuotoneGlyph extends StatelessWidget {
+  const AppDuotoneGlyph(
+    this.icon, {
+    super.key,
+    required this.tint,
+    required this.size,
+    this.color,
+  });
+
+  final AppDuotoneIcon icon;
+  final AppTint tint;
+  final double size;
+
+  /// Of the lines. Defaults to the one of the text.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Stack(
+      children: [
+        Icon(
+          icon.primary,
+          size: size,
+          color: tint.foreground.withValues(alpha: 0.4),
+        ),
+        Icon(
+          icon.secondary,
+          size: size,
+          color: color ?? context.colors.foreground,
+        ),
+      ],
+    ),
+  );
+}
+
 /// A two-tone icon of [SubjectIcons] centred in a rounded [tint] square.
 class AppDuotoneTile extends StatelessWidget {
   const AppDuotoneTile(
@@ -82,20 +119,7 @@ class AppDuotoneTile extends StatelessWidget {
         color: tint.background,
         borderRadius: boxSize < 40 ? AppRadii.smAll : AppRadii.mdAll,
       ),
-      child: Stack(
-        children: [
-          Icon(
-            icon.primary,
-            size: boxSize * 0.56,
-            color: tint.foreground.withValues(alpha: 0.4),
-          ),
-          Icon(
-            icon.secondary,
-            size: boxSize * 0.56,
-            color: context.colors.foreground,
-          ),
-        ],
-      ),
+      child: AppDuotoneGlyph(icon, tint: tint, size: boxSize * 0.56),
     ),
   );
 }

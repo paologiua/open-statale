@@ -36,6 +36,7 @@ export 'primitives/app_dialog.dart';
 export 'primitives/app_header.dart';
 export 'primitives/app_icon.dart';
 export 'primitives/app_illustration.dart';
+export 'primitives/app_outline.dart';
 export 'primitives/app_pressable.dart';
 export 'primitives/app_progress_bar.dart';
 export 'primitives/app_refresh.dart';

@@ -6,6 +6,7 @@ import 'package:open_statale/features/library/library_flows.dart';
 import 'package:open_statale/features/library/library_format.dart';
 import 'package:open_statale/features/library/widgets/access_pass_card.dart';
 import 'package:open_statale/models/library.dart';
+import 'package:open_statale/models/notice.dart';
 import 'package:open_statale/models/rome_time.dart';
 import 'package:open_statale/services/link_opener.dart';
 
@@ -105,14 +106,37 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
   }
 }
 
-/// The notice of the room on the portal, with its links.
-class _Notice extends ConsumerWidget {
+/// The notice of the room on the portal, with its links. Free access is
+/// plain text, so that the pass below stands out; else a coloured card.
+class _Notice extends StatelessWidget {
   const _Notice({required this.room});
 
   final LibraryRoom room;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    if (room.access == RoomAccess.free) {
+      final color = context.colors.primaryText;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(header: true, child: AppText.title(accessLabel(room))),
+          if (room.description.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            AppText(room.description),
+          ],
+          for (final link in room.links)
+            _NoticeLink(
+              link,
+              children: [
+                Expanded(child: AppText(link.label, color: color)),
+                const SizedBox(width: AppSpacing.md),
+                AppIcon(AppIcons.link, size: 18, color: color),
+              ],
+            ),
+        ],
+      );
+    }
     final (icon, tint) = accessLook(context, room.access);
     return LibraryCard(
       tint: tint,
@@ -121,33 +145,42 @@ class _Notice extends ConsumerWidget {
       children: [
         if (room.description.isNotEmpty) AppText(room.description),
         for (final link in room.links)
-          // A row rather than a button: library names are long and must
-          // wrap instead of overflowing.
-          AppPressable(
-            semanticLabel: link.label,
-            onPress: () => ref.read(linkOpenerProvider).open(link.url),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSpacing.touchTarget,
+          _NoticeLink(
+            link,
+            children: [
+              AppIcon(AppIcons.link, size: 18, color: tint.foreground),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: AppText(
+                  link.label,
+                  variant: AppTextVariant.label,
+                  color: tint.foreground,
+                ),
               ),
-              child: Row(
-                children: [
-                  AppIcon(AppIcons.link, size: 18, color: tint.foreground),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: AppText(
-                      link.label,
-                      variant: AppTextVariant.label,
-                      color: tint.foreground,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            ],
           ),
       ],
     );
   }
+}
+
+/// A link of the notice. A row rather than a button: library names are long
+/// and must wrap instead of overflowing.
+class _NoticeLink extends ConsumerWidget {
+  const _NoticeLink(this.link, {required this.children});
+
+  final NoticeLink link;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AppPressable(
+    semanticLabel: link.label,
+    onPress: () => ref.read(linkOpenerProvider).open(link.url),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
+      child: Row(children: children),
+    ),
+  );
 }
 
 class _Slots extends ConsumerStatefulWidget {
