@@ -120,6 +120,16 @@ Widget app(
   child: const OpenStataleApp(),
 );
 
+/// A lesson that lasts the whole [day]: whatever the time when the test runs,
+/// it is not over.
+Lesson wholeDayLesson(DateTime day) => Lesson(
+  courseId: sampleAlgorithms.id,
+  courseCode: 'F1X-01',
+  courseName: 'ALGORITMI AVANZATI',
+  start: DateTime(day.year, day.month, day.day),
+  end: DateTime(day.year, day.month, day.day, 23, 59, 59),
+);
+
 void main() {
   testWidgets('shows the login form without a saved session', (tester) async {
     await tester.pumpWidget(app(FakeUnimiDataSource()));
@@ -189,7 +199,9 @@ void main() {
   });
 
   testWidgets('opens the home page with a saved session', (tester) async {
-    await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
+    final source = FakeUnimiDataSource(hasSavedSession: true)
+      ..allLessons = [wholeDayLesson(DateTime.now())];
+    await tester.pumpWidget(app(source));
     await tester.pumpAndSettle();
 
     expect(find.text('Ciao,\nMario!'), findsOneWidget);
@@ -499,14 +511,9 @@ void main() {
       tester,
     ) async {
       final now = DateTime.now();
-      final day = DateTime(now.year, now.month, now.day + (today ? 0 : 1));
       final lessons = [
-        Lesson(
-          courseId: sampleAlgorithms.id,
-          courseCode: 'F1X-01',
-          courseName: 'ALGORITMI AVANZATI',
-          start: day,
-          end: DateTime(day.year, day.month, day.day, 23, 59, 59),
+        wholeDayLesson(
+          DateTime(now.year, now.month, now.day + (today ? 0 : 1)),
         ),
       ];
       final source = _SlowSource()..allLessons = lessons;
@@ -1837,7 +1844,9 @@ void main() {
     });
 
     testWidgets('shows today\'s lessons on Home', (tester) async {
-      await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
+      final source = FakeUnimiDataSource(hasSavedSession: true)
+        ..allLessons = [wholeDayLesson(DateTime.now())];
+      await tester.pumpWidget(app(source));
       await tester.pumpAndSettle();
 
       // The title leads to the timetable.
