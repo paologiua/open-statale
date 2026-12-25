@@ -1,0 +1,575 @@
+[
+ {
+  "id": "copertina",
+  "name": "Copertina",
+  "static": 1,
+  "sections": [
+   [
+    "Da dove partire",
+    [
+     [
+      "Main",
+      "Copertina"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "design-system",
+  "name": "Design system",
+  "static": 1,
+  "sections": [
+   [
+    "Marchio",
+    [
+     [
+      "Icone",
+      "Marchio · Icona dell'app"
+     ],
+     [
+      "LogoColori",
+      "Marchio · Logo"
+     ]
+    ]
+   ],
+   [
+    "Fondamenta",
+    [
+     [
+      "DsColori",
+      "Fondamenta · Colori"
+     ],
+     [
+      "DsTipografia",
+      "Fondamenta · Tipografia"
+     ],
+     [
+      "DsMisure",
+      "Fondamenta · Spazi, raggi, ombra, movimento"
+     ],
+     [
+      "DsIcone",
+      "Fondamenta · Icone e disegni"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "componenti",
+  "name": "Componenti",
+  "sections": [
+   [
+    "Azioni e campi",
+    [
+     [
+      "CompPulsanti",
+      "Pulsanti"
+     ],
+     [
+      "CompCampi",
+      "Campi e interruttori"
+     ],
+     [
+      "CompEtichette",
+      "Etichette e riquadri"
+     ]
+    ]
+   ],
+   [
+    "Contenuti",
+    [
+     [
+      "CompRighe",
+      "Righe e gruppi"
+     ],
+     [
+      "CompSchede",
+      "Schede"
+     ],
+     [
+      "CompAttesa",
+      "Attesa e stati"
+     ]
+    ]
+   ],
+   [
+    "Navigazione e finestre",
+    [
+     [
+      "CompNavigazione",
+      "Navigazione"
+     ],
+     [
+      "CompFinestraAvviso",
+      "Finestra di avviso"
+     ],
+     [
+      "CompFinestraConferma",
+      "Finestra di conferma"
+     ],
+     [
+      "CompFoglioScelta",
+      "Foglio di scelta"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "accesso",
+  "name": "Accesso",
+  "sections": [
+   [
+    "Avvio e login",
+    [
+     [
+      "AccessoSplash",
+      "Avvio"
+     ],
+     [
+      "AccessoSplashAttesa",
+      "Avvio, in attesa"
+     ],
+     [
+      "AccessoLogin",
+      "Login"
+     ],
+     [
+      "AccessoLoginErrore",
+      "Login, credenziali non valide"
+     ]
+    ]
+   ],
+   [
+    "Blocco all'ingresso",
+    [
+     [
+      "AccessoBlocco",
+      "Blocco"
+     ],
+     [
+      "AccessoNonVerificato",
+      "Accesso non verificato"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "home",
+  "name": "Home",
+  "sections": [
+   [
+    "Oggi",
+    [
+     [
+      "HomeOggi",
+      "Oggi"
+     ],
+     [
+      "HomeScorrimento",
+      "Oggi, pagina scorsa"
+     ]
+    ]
+   ],
+   [
+    "Oggi: esiti e giorni diversi",
+    [
+     [
+      "HomeEsitoNuovo",
+      "Nuovo esito"
+     ],
+     [
+      "HomeEsitoRespinto",
+      "Esito respinto"
+     ],
+     [
+      "HomeEsitiInsieme",
+      "Più esiti insieme"
+     ],
+     [
+      "HomeSenzaLezioni",
+      "Giorno senza lezioni"
+     ],
+     [
+      "HomeVuota",
+      "Niente in programma"
+     ]
+    ]
+   ],
+   [
+    "Avvisi",
+    [
+     [
+      "HomeAvvisi",
+      "Avvisi"
+     ],
+     [
+      "HomeAvviso",
+      "Un avviso"
+     ],
+     [
+      "HomeAvvisiVuoto",
+      "Nessun avviso"
+     ]
+    ]
+   ],
+   [
+    "Laboratori",
+    [
+     [
+      "HomeLaboratori",
+      "Laboratori"
+     ],
+     [
+      "HomeLaboratoriVuoto",
+      "Nessun laboratorio"
+     ]
+    ]
+   ],
+   [
+    "Attesa ed errore",
+    [
+     [
+      "HomeCaricamento",
+      "Caricamento"
+     ],
+     [
+      "HomeErrore",
+      "Errore"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "esami",
+  "name": "Esami",
+  "sections": [
+   [
+    "Appelli e iscrizione",
+    [
+     [
+      "HomeAppelli",
+      "Tab Appelli"
+     ],
+     [
+      "EsamiAppelliAperti",
+      "Iscrizioni aperte"
+     ],
+     [
+      "EsamiAppelliInArrivo",
+      "Iscrizioni in arrivo"
+     ],
+     [
+      "EsamiAppelliIscritto",
+      "Già iscritto"
+     ],
+     [
+      "HomeAppelliVuoto",
+      "Nessun appello"
+     ]
+    ]
+   ],
+   [
+    "Altri esami",
+    [
+     [
+      "EsamiAltri",
+      "Altri esami"
+     ],
+     [
+      "EsamiAltriRicerca",
+      "Ricerca"
+     ],
+     [
+      "EsamiAltriNessuno",
+      "Nessun risultato"
+     ]
+    ]
+   ],
+   [
+    "Iscrizioni ed esiti",
+    [
+     [
+      "EsamiIscrizioni",
+      "Iscrizioni ed esiti"
+     ],
+     [
+      "EsamiRicevuta",
+      "Ricevuta"
+     ],
+     [
+      "EsamiIscrizioniVuoto",
+      "Nessuna iscrizione"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "lezioni",
+  "name": "Lezioni",
+  "sections": [
+   [
+    "Orario",
+    [
+     [
+      "LezioniGiorno",
+      "Giorno"
+     ],
+     [
+      "LezioniGiornoAnnullata",
+      "Giorno con lezione annullata"
+     ],
+     [
+      "LezioniGiornoLibero",
+      "Giorno libero"
+     ],
+     [
+      "LezioniSettimana",
+      "Settimana"
+     ],
+     [
+      "LezioniVuoto",
+      "Nessun corso scelto"
+     ]
+    ]
+   ],
+   [
+    "I tuoi corsi",
+    [
+     [
+      "LezioniCorsi",
+      "Corsi"
+     ],
+     [
+      "LezioniCorsiRicerca",
+      "Ricerca di un corso"
+     ]
+    ]
+   ],
+   [
+    "Una lezione",
+    [
+     [
+      "LezioniDettaglio",
+      "Lezione"
+     ],
+     [
+      "LezioniDettaglioAnnullata",
+      "Lezione annullata"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "corso",
+  "name": "Corso",
+  "sections": [
+   [
+    "Pagina del corso",
+    [
+     [
+      "CorsoPanoramica",
+      "Panoramica"
+     ],
+     [
+      "CorsoProgramma",
+      "Programma"
+     ],
+     [
+      "CorsoObiettivi",
+      "Obiettivi"
+     ]
+    ]
+   ],
+   [
+    "Anno accademico",
+    [
+     [
+      "CorsoAnno",
+      "Scelta dell’anno"
+     ],
+     [
+      "CorsoNonTrovato",
+      "Corso non trovato"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "carriera",
+  "name": "Carriera",
+  "sections": [
+   [
+    "Carriera avviata",
+    [
+     [
+      "CarrieraPanoramica",
+      "Panoramica"
+     ],
+     [
+      "CarrieraLibretto",
+      "Libretto"
+     ]
+    ]
+   ],
+   [
+    "Primo anno, nessun voto",
+    [
+     [
+      "CarrieraInizio",
+      "Panoramica"
+     ],
+     [
+      "CarrieraLibrettoInizio",
+      "Libretto"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "biblioteche",
+  "name": "Biblioteche",
+  "sections": [
+   [
+    "Prenotare un posto",
+    [
+     [
+      "BibliotecheSale",
+      "Sale"
+     ],
+     [
+      "BibliotecheSala",
+      "Sala su prenotazione"
+     ],
+     [
+      "BibliotecheConferma",
+      "Conferma"
+     ],
+     [
+      "BibliotechePrenotazioni",
+      "Prenotazioni"
+     ]
+    ]
+   ],
+   [
+    "Usare o annullare una prenotazione",
+    [
+     [
+      "BibliotechePrenotazione",
+      "Prenotazione con QR code"
+     ],
+     [
+      "BibliotecheAnnulla",
+      "Annullamento"
+     ],
+     [
+      "BibliotechePrenotazioneSenzaQr",
+      "Prenotazione senza QR code"
+     ],
+     [
+      "BibliotechePdf",
+      "PDF della prenotazione"
+     ],
+     [
+      "BibliotecheSenzaPosti",
+      "Solo prenotazioni passate"
+     ],
+     [
+      "BibliotecheVuoto",
+      "Nessuna prenotazione"
+     ]
+    ]
+   ],
+   [
+    "Accesso libero",
+    [
+     [
+      "BibliotecheSalaLibera",
+      "Sala ad accesso libero"
+     ],
+     [
+      "BibliotechePassAttivo",
+      "Pass attivo"
+     ],
+     [
+      "BibliotechePass",
+      "Pass con QR code"
+     ],
+     [
+      "BibliotecheSalaChiusa",
+      "Sala chiusa"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "id": "profilo",
+  "name": "Profilo",
+  "sections": [
+   [
+    "Panoramica",
+    [
+     [
+      "ProfiloPanoramica",
+      "Panoramica"
+     ],
+     [
+      "ProfiloScorrimento",
+      "Panoramica, pagina scorsa"
+     ],
+     [
+      "ProfiloTema",
+      "Scelta del tema"
+     ],
+     [
+      "ProfiloBloccaCarta",
+      "Bloccare la carta"
+     ]
+    ]
+   ],
+   [
+    "Dati e servizi",
+    [
+     [
+      "ProfiloDati",
+      "Dati"
+     ],
+     [
+      "ProfiloServizi",
+      "Servizi"
+     ]
+    ]
+   ],
+   [
+    "Tasse",
+    [
+     [
+      "ProfiloTasse",
+      "Una rata da pagare"
+     ],
+     [
+      "ProfiloTassePiu",
+      "Più rate"
+     ],
+     [
+      "ProfiloTassePagate",
+      "Tutto pagato"
+     ],
+     [
+      "ProfiloTasseNessuna",
+      "Nessuna tassa"
+     ]
+    ]
+   ]
+  ]
+ }
+]
