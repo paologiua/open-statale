@@ -15,21 +15,26 @@ class Appear extends StatefulWidget {
 }
 
 class _AppearState extends State<Appear> with SingleTickerProviderStateMixin {
+  /// The wait of the stagger is part of the animation: a timer would outlive
+  /// a widget that goes away meanwhile.
+  late final Duration _wait = AppMotion.stagger * widget.index.clamp(0, 8);
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: AppMotion.medium,
+    duration: _wait + AppMotion.medium,
   );
   late final Animation<double> _curve = CurvedAnimation(
     parent: _controller,
-    curve: AppMotion.enter,
+    curve: Interval(
+      _wait.inMilliseconds / (_wait + AppMotion.medium).inMilliseconds,
+      1,
+      curve: AppMotion.enter,
+    ),
   );
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(AppMotion.stagger * widget.index.clamp(0, 8), () {
-      if (mounted) _controller.forward();
-    });
+    _controller.forward();
   }
 
   @override

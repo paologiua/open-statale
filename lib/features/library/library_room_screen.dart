@@ -78,24 +78,28 @@ class _LibraryRoomScreenState extends ConsumerState<LibraryRoomScreen> {
           onRetry: () => ref.invalidate(libraryDaysProvider(room, duration)),
           data: (context, days) {
             if (days.isEmpty) {
-              return const AppText(
-                'Nessun giorno con posti liberi. Si prenota con pochi giorni '
-                'di anticipo: riprova più avanti.',
-                tone: AppTextTone.muted,
+              return const Appear(
+                child: AppText(
+                  'Nessun giorno con posti liberi. Si prenota con pochi giorni '
+                  'di anticipo: riprova più avanti.',
+                  tone: AppTextTone.muted,
+                ),
               );
             }
             final day = days.contains(_day) ? _day! : days.first;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Choices(
-                  options: days,
-                  selected: day,
-                  label: formatShortDay,
-                  onSelect: (d) => setState(() => _day = d),
+                Appear(
+                  child: _Choices(
+                    options: days,
+                    selected: day,
+                    label: formatShortDay,
+                    onSelect: (d) => setState(() => _day = d),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
-                SectionHeader(formatLongDay(day)),
+                Appear(index: 1, child: SectionHeader(formatLongDay(day))),
                 _Slots(room: room, day: day, duration: duration),
               ],
             );
@@ -228,39 +232,43 @@ class _SlotsState extends ConsumerState<_Slots> {
             .where((s) => s.available > 0 && s.end.isAfter(now))
             .toList();
         if (free.isEmpty) {
-          return const AppText(
-            'Nessun posto libero in questo giorno.',
-            tone: AppTextTone.muted,
+          return const Appear(
+            child: AppText(
+              'Nessun posto libero in questo giorno.',
+              tone: AppTextTone.muted,
+            ),
           );
         }
-        return AppTileGroup(
-          children: [
-            for (final slot in free)
-              AppTile(
-                title: formatTimeRange(slot.start, slot.end),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppText(
-                      slot.available == 1
-                          ? '1 posto libero'
-                          : '${slot.available} posti liberi',
-                      variant: AppTextVariant.bodySmall,
-                      tone: AppTextTone.muted,
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    if (slot == _booking)
-                      const AppSpinner(
-                        size: AppSpinnerSize.sm,
-                        semanticLabel: 'Prenotazione in corso',
-                      )
-                    else
-                      const AppIcon(AppIcons.chevronRight, size: 18),
-                  ],
+        return Appear(
+          child: AppTileGroup(
+            children: [
+              for (final slot in free)
+                AppTile(
+                  title: formatTimeRange(slot.start, slot.end),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppText(
+                        slot.available == 1
+                            ? '1 posto libero'
+                            : '${slot.available} posti liberi',
+                        variant: AppTextVariant.bodySmall,
+                        tone: AppTextTone.muted,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      if (slot == _booking)
+                        const AppSpinner(
+                          size: AppSpinnerSize.sm,
+                          semanticLabel: 'Prenotazione in corso',
+                        )
+                      else
+                        const AppIcon(AppIcons.chevronRight, size: 18),
+                    ],
+                  ),
+                  onPress: _booking == null ? () => _book(slot) : null,
                 ),
-                onPress: _booking == null ? () => _book(slot) : null,
-              ),
-          ],
+            ],
+          ),
         );
       },
     );

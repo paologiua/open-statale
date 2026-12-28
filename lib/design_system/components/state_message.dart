@@ -6,9 +6,10 @@ import '../primitives/app_text.dart';
 import '../theme/app_theme.dart';
 import '../tokens/app_radii.dart';
 import '../tokens/app_spacing.dart';
+import 'appear.dart';
 
 /// A centred drawing, title, message and optional action: the base of empty
-/// and error states.
+/// and error states. It comes in by itself: no [Appear] around it.
 class StateMessage extends StatelessWidget {
   const StateMessage({
     super.key,
@@ -33,42 +34,44 @@ class StateMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 220,
-              height: 160,
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              decoration: BoxDecoration(
-                color: surface ?? context.colors.artLilac,
-                borderRadius: AppRadii.lgAll,
+    return Appear(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 220,
+                height: 160,
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                decoration: BoxDecoration(
+                  color: surface ?? context.colors.artLilac,
+                  borderRadius: AppRadii.lgAll,
+                ),
+                child: AppIllustration(drawing),
               ),
-              child: AppIllustration(drawing),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            AppText.title(title, textAlign: TextAlign.center),
-            if (message != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              AppText(
-                message!,
-                tone: AppTextTone.muted,
-                textAlign: TextAlign.center,
-              ),
-            ],
-            if (actionLabel != null) ...[
               const SizedBox(height: AppSpacing.xl),
-              AppButton(
-                label: actionLabel!,
-                icon: actionIcon,
-                onPress: onAction,
-                expand: false,
-              ),
+              AppText.title(title, textAlign: TextAlign.center),
+              if (message != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AppText(
+                  message!,
+                  tone: AppTextTone.muted,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              if (actionLabel != null) ...[
+                const SizedBox(height: AppSpacing.xl),
+                AppButton(
+                  label: actionLabel!,
+                  icon: actionIcon,
+                  onPress: onAction,
+                  expand: false,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

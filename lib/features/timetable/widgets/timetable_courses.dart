@@ -47,10 +47,12 @@ class _TimetableCoursesSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSearchField(
-          label: 'Aggiungi un corso',
-          hint: 'Nome, docente o codice',
-          onChange: (text) => setState(() => _query = text),
+        Appear(
+          child: AppSearchField(
+            label: 'Aggiungi un corso',
+            hint: 'Nome, docente o codice',
+            onChange: (text) => setState(() => _query = text),
+          ),
         ),
         const SizedBox(height: AppSpacing.xl),
         if (query.length >= 3)
@@ -121,7 +123,11 @@ class _PlanCourses extends ConsumerWidget {
       // Also when the plan can't be loaded.
       if (selection.extra.isNotEmpty) ...[
         const SizedBox(height: AppSpacing.xl),
-        _ExtraCourses(courses: selection.extra),
+        Appear(
+          key: const ValueKey('extra'),
+          index: 1,
+          child: _ExtraCourses(courses: selection.extra),
+        ),
       ],
       ..._unmatched(context, ref),
     ],
@@ -132,31 +138,35 @@ class _PlanCourses extends ConsumerWidget {
     loading: (_) => const AppSkeleton(height: 240, radius: AppRadii.lg),
     onRetry: () => reloadTimetable(ref),
     data: (context, plan) => plan.courses.isEmpty
-        ? const AppText(
-            'Nessun esame del piano ancora da sostenere ha un orario '
-            'pubblicato quest\'anno.',
-            tone: AppTextTone.muted,
+        ? const Appear(
+            child: AppText(
+              'Nessun esame del piano ancora da sostenere ha un orario '
+              'pubblicato quest\'anno.',
+              tone: AppTextTone.muted,
+            ),
           )
-        : AppTileGroup(
-            label: 'Dal piano di studi',
-            description:
-                'Gli esami ancora da sostenere. Se un corso ha più edizioni, '
-                'tieni solo la tua.',
-            children: [
-              for (final course in plan.courses)
-                AppTile(
-                  leading: _icon(context, course.name, course.code),
-                  title: courseTitle(course.name),
-                  subtitle: _details(course),
-                  showChevron: false,
-                  onPress: () => _toggle(ref, course),
-                  trailing: AppSwitch(
-                    value: !selection.hidden.contains(course.id),
-                    semanticLabel: 'Mostra ${courseTitle(course.name)}',
-                    onChange: (_) => _toggle(ref, course),
+        : Appear(
+            child: AppTileGroup(
+              label: 'Dal piano di studi',
+              description:
+                  'Gli esami ancora da sostenere. Se un corso ha più edizioni, '
+                  'tieni solo la tua.',
+              children: [
+                for (final course in plan.courses)
+                  AppTile(
+                    leading: _icon(context, course.name, course.code),
+                    title: courseTitle(course.name),
+                    subtitle: _details(course),
+                    showChevron: false,
+                    onPress: () => _toggle(ref, course),
+                    trailing: AppSwitch(
+                      value: !selection.hidden.contains(course.id),
+                      semanticLabel: 'Mostra ${courseTitle(course.name)}',
+                      onChange: (_) => _toggle(ref, course),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
   );
 
@@ -165,19 +175,23 @@ class _PlanCourses extends ConsumerWidget {
     return [
       if (exams.isNotEmpty) ...[
         const SizedBox(height: AppSpacing.xl),
-        AppTileGroup(
-          label: 'Senza orario',
-          description:
-              'Esami del piano senza lezioni pubblicate quest\'anno. Se li '
-              'segui, cercali per nome e aggiungili.',
-          children: [
-            for (final exam in exams)
-              AppTile(
-                leading: _icon(context, exam.name, exam.code),
-                title: courseTitle(exam.name),
-                subtitle: exam.code,
-              ),
-          ],
+        Appear(
+          key: const ValueKey('unmatched'),
+          index: 2,
+          child: AppTileGroup(
+            label: 'Senza orario',
+            description:
+                'Esami del piano senza lezioni pubblicate quest\'anno. Se li '
+                'segui, cercali per nome e aggiungili.',
+            children: [
+              for (final exam in exams)
+                AppTile(
+                  leading: _icon(context, exam.name, exam.code),
+                  title: courseTitle(exam.name),
+                  subtitle: exam.code,
+                ),
+            ],
+          ),
         ),
       ],
     ];

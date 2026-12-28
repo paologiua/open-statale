@@ -71,99 +71,111 @@ class CourseNotFound extends ConsumerWidget {
         ],
         if (renamed != null) ...[
           const SizedBox(height: AppSpacing.xl),
-          AppTileGroup(
-            label: 'Potrebbe essere',
-            children: [
-              AppTile(
-                leading: AppIcon(
-                  AppIcons.search,
-                  color: context.colors.primaryText,
-                ),
-                title: courseTitle(renamed.label),
-                subtitle:
-                    'Stesso docente e obiettivi quasi uguali: chiedi '
-                    'conferma al docente',
-                onPress: () => Navigator.of(context).pushNamed(
-                  '/course-info',
-                  arguments: CourseInfoArgs(
-                    CourseRef(
-                      name: renamed.label,
-                      teacher: teacher?.name ?? '',
+          Appear(
+            key: const ValueKey('renamed'),
+            child: AppTileGroup(
+              label: 'Potrebbe essere',
+              children: [
+                AppTile(
+                  leading: AppIcon(
+                    AppIcons.search,
+                    color: context.colors.primaryText,
+                  ),
+                  title: courseTitle(renamed.label),
+                  subtitle:
+                      'Stesso docente e obiettivi quasi uguali: chiedi '
+                      'conferma al docente',
+                  onPress: () => Navigator.of(context).pushNamed(
+                    '/course-info',
+                    arguments: CourseInfoArgs(
+                      CourseRef(
+                        name: renamed.label,
+                        teacher: teacher?.name ?? '',
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
         if (sessions.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
-          AppTileGroup(
-            label: 'Prossimi appelli',
-            children: [
-              for (final session in sessions)
-                AppTile(
-                  leading: AppIcon(
-                    AppIcons.examSessions,
-                    color: context.colors.primaryText,
+          Appear(
+            key: const ValueKey('sessions'),
+            child: AppTileGroup(
+              label: 'Prossimi appelli',
+              children: [
+                for (final session in sessions)
+                  AppTile(
+                    leading: AppIcon(
+                      AppIcons.examSessions,
+                      color: context.colors.primaryText,
+                    ),
+                    title: _sessionTitle(session),
+                    subtitle: _sessionDetails(session),
+                    showChevron: false,
                   ),
-                  title: _sessionTitle(session),
-                  subtitle: _sessionDetails(session),
-                  showChevron: false,
-                ),
-            ],
+              ],
+            ),
           ),
         ],
         if (teacher != null || telegram.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
-          AppTileGroup(
-            label: 'Contatti',
-            children: [
-              if (teacher != null)
-                AppTile(
-                  leading: AppIcon(
-                    AppIcons.teacher,
-                    color: context.colors.primaryText,
+          Appear(
+            key: const ValueKey('contacts'),
+            child: AppTileGroup(
+              label: 'Contatti',
+              children: [
+                if (teacher != null)
+                  AppTile(
+                    leading: AppIcon(
+                      AppIcons.teacher,
+                      color: context.colors.primaryText,
+                    ),
+                    title: personName(teacher.name),
+                    subtitle: 'Contatti e corsi su unimi.it',
+                    trailing: const ExternalMark(),
+                    onPress: () => openLink(context, ref, teacher.url),
                   ),
-                  title: personName(teacher.name),
-                  subtitle: 'Contatti e corsi su unimi.it',
-                  trailing: const ExternalMark(),
-                  onPress: () => openLink(context, ref, teacher.url),
-                ),
-              if (telegram.isNotEmpty)
-                AppTile(
-                  leading: AppIcon(
-                    AppIcons.telegram,
-                    color: context.colors.primaryText,
+                if (telegram.isNotEmpty)
+                  AppTile(
+                    leading: AppIcon(
+                      AppIcons.telegram,
+                      color: context.colors.primaryText,
+                    ),
+                    title: 'Gruppo Telegram',
+                    subtitle: group!.groupTitle.isEmpty
+                        ? 'Network StudentiUniMi'
+                        : group!.groupTitle,
+                    trailing: const ExternalMark(),
+                    onPress: () => openLink(context, ref, telegram),
                   ),
-                  title: 'Gruppo Telegram',
-                  subtitle: group!.groupTitle.isEmpty
-                      ? 'Network StudentiUniMi'
-                      : group!.groupTitle,
-                  trailing: const ExternalMark(),
-                  onPress: () => openLink(context, ref, telegram),
-                ),
-            ],
+              ],
+            ),
           ),
         ],
         // Sites the students know: the university has no page here.
         if (group?.arielLinks case final sites? when sites.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
-          AppTileGroup(
-            label: 'Siti del corso',
-            children: [
-              for (final site in sites)
-                AppTile(
-                  leading: AppIcon(
-                    AppIcons.teachingSite,
-                    color: context.colors.primaryText,
+          Appear(
+            key: const ValueKey('sites'),
+            child: AppTileGroup(
+              label: 'Siti del corso',
+              children: [
+                for (final site in sites)
+                  AppTile(
+                    leading: AppIcon(
+                      AppIcons.teachingSite,
+                      color: context.colors.primaryText,
+                    ),
+                    title: 'Ariel',
+                    subtitle: '${Uri.parse(site.url).host} · da StudentiUniMi',
+                    trailing: const ExternalMark(),
+                    onPress: () => openLink(context, ref, site.url),
                   ),
-                  title: 'Ariel',
-                  subtitle: '${Uri.parse(site.url).host} · da StudentiUniMi',
-                  trailing: const ExternalMark(),
-                  onPress: () => openLink(context, ref, site.url),
-                ),
-            ],
+              ],
+            ),
           ),
         ],
       ],

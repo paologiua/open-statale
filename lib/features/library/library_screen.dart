@@ -92,19 +92,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 }
 
-/// The sections of a tab one after the other, coming in in turn.
+/// The sections of a tab one after the other, coming in in turn. A null one
+/// isn't there but keeps its place, or the ones after it would come in again.
+/// A skeleton doesn't come in: what it stands for does, once loaded.
 class _Sections extends StatelessWidget {
   const _Sections(this.children);
 
-  final List<Widget> children;
+  final List<Widget?> children;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       for (final (i, child) in children.indexed) ...[
-        if (i > 0) const SizedBox(height: AppSpacing.xl),
-        Appear(index: i, child: child),
+        SizedBox(height: i > 0 && child != null ? AppSpacing.xl : 0),
+        switch (child) {
+          null => const SizedBox.shrink(),
+          AppSkeleton() => child,
+          _ => Appear(index: i, child: child),
+        },
       ],
     ],
   );
@@ -136,7 +142,9 @@ class _Reservations extends ConsumerWidget {
       // The pass is only needed where access is free.
       else if (pass != null &&
           catalog.value!.rooms.any((r) => r.access == RoomAccess.free))
-        AccessPassCard(pass: pass),
+        AccessPassCard(pass: pass)
+      else
+        null,
       const _LibraryLinks(),
       if (past.isNotEmpty)
         AppTileGroup(
@@ -148,13 +156,14 @@ class _Reservations extends ConsumerWidget {
 
   Widget _upcoming(WidgetRef ref) {
     final value = ref.watch(libraryReservationsProvider);
+    if (value.isLoading && !value.hasValue) {
+      return const AppSkeleton(height: 260, radius: AppRadii.lg);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SectionHeader('In programma'),
-        if (value.isLoading && !value.hasValue)
-          const AppSkeleton(height: 260, radius: AppRadii.lg)
-        else if (value.hasError && !value.hasValue)
+        if (value.hasError && !value.hasValue)
           AppButton(
             label: 'Prenotazioni non disponibili, riprova',
             icon: AppIcons.refresh,

@@ -113,25 +113,35 @@ class _OtherExamsScreenState extends ConsumerState<OtherExamsScreen> {
     await ref.read(degreeExamsProvider.future);
   }
 
-  Widget _retry(String label, VoidCallback onPress) => AppButton(
-    label: label,
-    icon: AppIcons.refresh,
-    variant: AppButtonVariant.ghost,
-    size: AppButtonSize.sm,
-    onPress: onPress,
+  Widget _retry(String label, VoidCallback onPress) => Appear(
+    key: ValueKey(label),
+    child: AppButton(
+      label: label,
+      icon: AppIcons.refresh,
+      variant: AppButtonVariant.ghost,
+      size: AppButtonSize.sm,
+      onPress: onPress,
+    ),
   );
 
   List<Widget> _all(List<PlanExam> exams, List<PlanExam> others) => [
     if (examsWithoutSessions(exams, _args.bookings, now: _args.now)
         case final none when none.isNotEmpty)
-      AppTileGroup(
-        label: 'Senza appelli',
-        children: [for (final exam in none) _planTile(exam)],
+      Appear(
+        key: const ValueKey('none'),
+        child: AppTileGroup(
+          label: 'Senza appelli',
+          children: [for (final exam in none) _planTile(exam)],
+        ),
       ),
     if (others.isNotEmpty)
-      AppTileGroup(
-        label: 'Fuori dal tuo piano',
-        children: [for (final exam in others) _otherTile(exam)],
+      Appear(
+        key: const ValueKey('others'),
+        index: 1,
+        child: AppTileGroup(
+          label: 'Fuori dal tuo piano',
+          children: [for (final exam in others) _otherTile(exam)],
+        ),
       ),
   ];
 

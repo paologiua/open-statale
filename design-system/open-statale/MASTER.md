@@ -116,7 +116,8 @@ scientific sector, else a book; `courseTint` gives each course its own stable co
 ## Motion (`AppMotion`)
 
 Press: scale 0.98 in 150ms, release with a light `easeOutBack`. Entrances: fade + small lift, 320ms
-`easeOutCubic`, 60ms stagger. Reduced motion: no scale, no entrance, static skeletons.
+`easeOutCubic`, 60ms stagger. `Appear` plays once, so it goes
+around what has loaded, never around its skeleton; `StateMessage` has its own. Reduced motion: no scale, no entrance, static skeletons.
 
 ## Screens
 

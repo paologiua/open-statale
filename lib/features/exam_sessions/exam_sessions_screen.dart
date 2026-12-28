@@ -130,20 +130,26 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
                 ),
               )
             else if (value.hasError && !value.isLoading)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: AppButton(
-                  label: 'Dettagli non disponibili, riprova',
-                  icon: AppIcons.refresh,
-                  variant: AppButtonVariant.ghost,
-                  size: AppButtonSize.sm,
-                  onPress: () => ref.invalidate(provider),
+              Appear(
+                key: const ValueKey('retry'),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  child: AppButton(
+                    label: 'Dettagli non disponibili, riprova',
+                    icon: AppIcons.refresh,
+                    variant: AppButtonVariant.ghost,
+                    size: AppButtonSize.sm,
+                    onPress: () => ref.invalidate(provider),
+                  ),
                 ),
               ),
             if (sessions.isEmpty && value.hasValue)
-              const AppText(
-                'Nessun appello disponibile.',
-                tone: AppTextTone.muted,
+              const Appear(
+                key: ValueKey('none'),
+                child: AppText(
+                  'Nessun appello disponibile.',
+                  tone: AppTextTone.muted,
+                ),
               ),
             for (final (i, session) in sessions.indexed)
               Appear(
@@ -158,19 +164,28 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
               ),
             if (sessions.any((s) => s.canRegister)) ...[
               const SizedBox(height: AppSpacing.md),
-              AppButton(
-                label: 'Iscriviti sul sito',
-                icon: AppIcons.link,
-                variant: AppButtonVariant.outline,
-                onPress: () => _openSite(provider),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              const AppText(
-                "L'iscrizione si conferma sul sito dell'Ateneo, che si apre "
-                "nell'app.",
-                variant: AppTextVariant.bodySmall,
-                tone: AppTextTone.muted,
-                textAlign: TextAlign.center,
+              Appear(
+                key: const ValueKey('register'),
+                index: sessions.length + 1,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AppButton(
+                      label: 'Iscriviti sul sito',
+                      icon: AppIcons.link,
+                      variant: AppButtonVariant.outline,
+                      onPress: () => _openSite(provider),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const AppText(
+                      "L'iscrizione si conferma sul sito dell'Ateneo, che si apre "
+                      "nell'app.",
+                      variant: AppTextVariant.bodySmall,
+                      tone: AppTextTone.muted,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
             ],
           ],

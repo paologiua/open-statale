@@ -96,21 +96,22 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
               'Appelli non disponibili, riprova',
               onPress: () => ref.invalidate(planExamsProvider),
             ),
-          Appear(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!planLoading && notOpen > 0) ...[
-                  _NotOpenToggle(
-                    line: notOpenToggleLine(notOpen),
-                    action: notOpenToggleAction(shown: _notOpenShown),
-                    shown: _notOpenShown,
-                    onPress: () =>
-                        setState(() => _notOpenShown = !_notOpenShown),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                ],
-                if (!planLoading)
+          // Apart, as each comes in when it is loaded.
+          if (!planLoading && toCome.isNotEmpty)
+            Appear(
+              key: const ValueKey('to-come'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (notOpen > 0) ...[
+                    _NotOpenToggle(
+                      line: notOpenToggleLine(notOpen),
+                      action: notOpenToggleAction(shown: _notOpenShown),
+                      shown: _notOpenShown,
+                      onPress: () =>
+                          setState(() => _notOpenShown = !_notOpenShown),
+                    ),
+                  ],
                   for (final (g, group) in notOpenGroups(toCome).indexed)
                     if (!isNotOpen(group.first))
                       PathStep(
@@ -140,24 +141,36 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
                           ],
                         ),
                       ),
-                PathStep(
-                  key: _today,
-                  above: !planLoading && toCome.isNotEmpty
-                      ? PathLine.toDo
-                      : null,
-                  below: taken.isNotEmpty ? PathLine.done : null,
-                  wide: true,
-                  child: _Today(now: now),
-                ),
-                for (final (i, step) in taken.indexed)
-                  PathStep(
-                    above: PathLine.done,
-                    below: i < taken.length - 1 ? PathLine.done : null,
-                    child: _TakenRow(taken: step, now: now),
-                  ),
-              ],
+                ],
+              ),
+            ),
+          Appear(
+            key: const ValueKey('today'),
+            index: 1,
+            child: PathStep(
+              key: _today,
+              above: !planLoading && toCome.isNotEmpty ? PathLine.toDo : null,
+              below: taken.isNotEmpty ? PathLine.done : null,
+              wide: true,
+              child: _Today(now: now),
             ),
           ),
+          if (taken.isNotEmpty)
+            Appear(
+              key: const ValueKey('taken'),
+              index: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, step) in taken.indexed)
+                    PathStep(
+                      above: PathLine.done,
+                      below: i < taken.length - 1 ? PathLine.done : null,
+                      child: _TakenRow(taken: step, now: now),
+                    ),
+                ],
+              ),
+            ),
           if (resultsLoading)
             const Padding(
               padding: EdgeInsets.only(top: AppSpacing.lg),
@@ -214,14 +227,16 @@ class _Retry extends StatelessWidget {
   final VoidCallback onPress;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-    child: AppButton(
-      label: label,
-      icon: AppIcons.refresh,
-      variant: AppButtonVariant.ghost,
-      size: AppButtonSize.sm,
-      onPress: onPress,
+  Widget build(BuildContext context) => Appear(
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: AppButton(
+        label: label,
+        icon: AppIcons.refresh,
+        variant: AppButtonVariant.ghost,
+        size: AppButtonSize.sm,
+        onPress: onPress,
+      ),
     ),
   );
 }
@@ -248,7 +263,10 @@ class _NotOpenToggle extends StatelessWidget {
       onPress: onPress,
       child: Container(
         constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
-        alignment: Alignment.centerLeft,
+        // At the top, or the section would seem to start lower than the
+        // others: what is left of the touch target is the space below.
+        alignment: Alignment.topLeft,
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
         child: SizedBox(
           width: double.infinity,
           child: MergeSemantics(

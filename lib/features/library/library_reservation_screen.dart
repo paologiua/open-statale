@@ -199,12 +199,14 @@ class _QrCode extends StatelessWidget {
             child: Center(child: AppSpinner(semanticLabel: 'Carico il QR')),
           )
         else
-          AppButton(
-            label: 'QR code non disponibile, riprova',
-            icon: AppIcons.refresh,
-            variant: AppButtonVariant.outline,
-            size: AppButtonSize.sm,
-            onPress: onRetry,
+          Appear(
+            child: AppButton(
+              label: 'QR code non disponibile, riprova',
+              icon: AppIcons.refresh,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.sm,
+              onPress: onRetry,
+            ),
           ),
         const SizedBox(height: AppSpacing.md),
         AppText(

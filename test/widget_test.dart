@@ -547,6 +547,13 @@ void main() {
     );
     expect(top('Iscrizioni aperte'), lessThan(top('Prossime lezioni')));
     expect(top('Prossime lezioni'), lessThan(top('Ultimi avvisi')));
+    // Each section comes in with the same animation.
+    for (final title in ['Prossime lezioni', 'Ultimi avvisi']) {
+      expect(
+        find.ancestor(of: find.text(title), matching: find.byType(Appear)),
+        findsOneWidget,
+      );
+    }
     expect(find.text('Oggi a lezione', skipOffstage: false), findsNothing);
 
     // A card opens its sessions.
@@ -725,6 +732,14 @@ void main() {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
       expect(barTop(), 0, reason: tab);
+      if (tab == 'Appelli') {
+        // As far from the bar as the other sections.
+        expect(
+          tester.getTopLeft(find.text(content)).dy -
+              tester.getBottomLeft(find.byType(SectionTabs)).dy,
+          AppSpacing.xl,
+        );
+      }
       expect(find.text('I tuoi prossimi esami'), findsNothing);
       final top = tester.getTopLeft(find.text(content)).dy;
       final bar = tester.getBottomLeft(find.byType(SectionTabs)).dy;

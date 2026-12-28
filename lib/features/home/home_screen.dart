@@ -230,16 +230,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (nothing)
-          Appear(
-            child: StateMessage(
-              title: 'Niente in programma',
-              message: lessons.hasError
-                  ? 'Non hai scadenze o esami prenotati.'
-                  : 'Non hai scadenze, esami prenotati o lezioni in arrivo.',
-              actionLabel: 'Vedi gli appelli',
-              actionIcon: AppIcons.examSessions,
-              onAction: () => _open(HomeSection.sessions),
-            ),
+          StateMessage(
+            title: 'Niente in programma',
+            message: lessons.hasError
+                ? 'Non hai scadenze o esami prenotati.'
+                : 'Non hai scadenze, esami prenotati o lezioni in arrivo.',
+            actionLabel: 'Vedi gli appelli',
+            actionIcon: AppIcons.examSessions,
+            onAction: () => _open(HomeSection.sessions),
           ),
         if (TodoCards.isNeeded(results, data.fees)) ...[
           const SizedBox(height: AppSpacing.xl),

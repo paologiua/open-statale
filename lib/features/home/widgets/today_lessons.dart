@@ -39,49 +39,54 @@ class TodayLessons extends ConsumerWidget {
     final today = next.first.isOn(now);
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionHeader(
-            today ? 'Oggi a lezione' : 'Prossime lezioni',
-            onPress: onOpen,
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          if (!today) ...[
-            AppText(
-              formatLongDay(next.first.start, now: now),
-              variant: AppTextVariant.bodySmall,
-              tone: AppTextTone.muted,
+      // In here, not around the section: it plays once, and would be spent
+      // on the skeleton.
+      child: Appear(
+        index: 1,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(
+              today ? 'Oggi a lezione' : 'Prossime lezioni',
+              onPress: onOpen,
             ),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          for (final (i, lesson) in next.take(_max).indexed) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.lg),
-            _LessonRow(
-              leading: AppDuotoneTile(
-                courseIcon(lesson.courseName),
-                tint: courseTint(context, lesson.courseCode),
-                boxSize: 80,
+            const SizedBox(height: AppSpacing.sm),
+            if (!today) ...[
+              AppText(
+                formatLongDay(next.first.start, now: now),
+                variant: AppTextVariant.bodySmall,
+                tone: AppTextTone.muted,
               ),
-              title: courseTitle(lesson.courseName),
-              lines: [
-                formatTimeRange(lesson.start, lesson.end),
-                lessonPlace(lesson),
-              ],
-              onPress: () => Navigator.of(context).pushNamed(
-                '/lesson',
-                arguments: LessonArgs(
-                  lesson,
-                  look: CourseLook.row(
-                    context,
-                    lesson.courseName,
-                    lesson.courseCode,
+              const SizedBox(height: AppSpacing.md),
+            ],
+            for (final (i, lesson) in next.take(_max).indexed) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.lg),
+              _LessonRow(
+                leading: AppDuotoneTile(
+                  courseIcon(lesson.courseName),
+                  tint: courseTint(context, lesson.courseCode),
+                  boxSize: 80,
+                ),
+                title: courseTitle(lesson.courseName),
+                lines: [
+                  formatTimeRange(lesson.start, lesson.end),
+                  lessonPlace(lesson),
+                ],
+                onPress: () => Navigator.of(context).pushNamed(
+                  '/lesson',
+                  arguments: LessonArgs(
+                    lesson,
+                    look: CourseLook.row(
+                      context,
+                      lesson.courseName,
+                      lesson.courseCode,
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

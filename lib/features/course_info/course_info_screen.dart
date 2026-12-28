@@ -110,13 +110,11 @@ class _CourseInfoScreenState extends ConsumerState<CourseInfoScreen> {
       data: (info) {
         if (info == null) {
           return page(
-            child: Appear(
-              child: CourseNotFound(
-                course: course,
-                year: year,
-                onYear: _open,
-                group: group,
-              ),
+            child: CourseNotFound(
+              course: course,
+              year: year,
+              onYear: _open,
+              group: group,
             ),
           );
         }
