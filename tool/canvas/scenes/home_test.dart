@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:open_statale/canvas/clock.dart';
+import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/student_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fakes/fake_exam_alerts_store.dart';
 import 'data.dart';
 import 'scene.dart';
 
@@ -56,6 +58,37 @@ void main() {
       ),
     );
     await s.shot('HomeEsitiInsieme');
+  });
+  scene('home-opened', (s) async {
+    await s.open(
+      CanvasSource(who: student(pending: const [])),
+      alerts: FakeExamAlertsStore({(code: 'F1A23', date: '09/02/2027')}),
+    );
+    await s.shot('HomeIscrizioniAperte');
+  });
+  scene('home-opened-many', (s) async {
+    // In the shared data only one is open.
+    const second = ExamSession(
+      date: '04/02/2027',
+      canRegister: true,
+      closesOn: '28/01/2027',
+      hasDetail: true,
+    );
+    final src = CanvasSource(
+      who: student(pending: const [], booked: const []),
+    );
+    src.planExams = [
+      for (final exam in src.planExams)
+        exam.code == 'F1A22' ? exam.withSessions(const [second]) : exam,
+    ];
+    await s.open(
+      src,
+      alerts: FakeExamAlertsStore({
+        (code: 'F1A22', date: '04/02/2027'),
+        (code: 'F1A23', date: '09/02/2027'),
+      }),
+    );
+    await s.shot('HomeIscrizioniAperteInsieme');
   });
   scene('home-free', (s) async {
     exportNow = DateTime(2027, 1, 16, 9);

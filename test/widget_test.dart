@@ -40,6 +40,7 @@ import 'package:open_statale/services/course_match_store.dart';
 import 'package:open_statale/services/credential_store.dart';
 import 'package:open_statale/services/degree_course_store.dart';
 import 'package:open_statale/services/device_unlocker.dart';
+import 'package:open_statale/services/exam_alerts_store.dart';
 import 'package:open_statale/services/favorite_libraries_store.dart';
 import 'package:open_statale/services/file_sharer.dart';
 import 'package:open_statale/services/link_opener.dart';
@@ -54,6 +55,7 @@ import 'fakes/fake_calendar_adder.dart';
 import 'fakes/fake_course_match_store.dart';
 import 'fakes/fake_credential_store.dart';
 import 'fakes/fake_degree_course_store.dart';
+import 'fakes/fake_exam_alerts_store.dart';
 import 'fakes/fake_favorite_libraries_store.dart';
 import 'fakes/fake_file_sharer.dart';
 import 'fakes/fake_link_opener.dart';
@@ -97,6 +99,7 @@ Widget app(
   FakeThemeModeStore? theme,
   FakeDeviceUnlocker? unlocker,
   FakeAppLockStore? lock,
+  FakeExamAlertsStore? alerts,
 }) => ProviderScope(
   retry: noRetry,
   overrides: [
@@ -110,6 +113,7 @@ Widget app(
     favoriteLibrariesStoreProvider.overrideWithValue(
       favorites ?? FakeFavoriteLibrariesStore(),
     ),
+    examAlertsStoreProvider.overrideWithValue(alerts ?? FakeExamAlertsStore()),
     timetableStoreProvider.overrideWithValue(timetable ?? FakeTimetableStore()),
     courseMatchStoreProvider.overrideWithValue(
       matches ?? FakeCourseMatchStore(),
@@ -856,6 +860,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(web.opened, [UnimiWebPage.examRegistration]);
     expect(links.opened, isEmpty);
+    // The student may have registered there: unimia says it.
+    expect(source.fetchCount, 2);
   });
 
   testWidgets('opens the confirmed registrations from the home page', (

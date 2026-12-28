@@ -27,6 +27,7 @@ class BandBar {
     this.scrolledNote = '',
     this.scrolledChoice,
     this.choiceLabel = '',
+    this.action,
   });
 
   /// On the band, when its words don't say what the page is.
@@ -43,7 +44,25 @@ class BandBar {
   final AppChoice? scrolledChoice;
   final String choiceLabel;
 
+  /// At the end of the bar, on the band and once scrolled.
+  final BandAction? action;
+
   static const height = 70.0;
+}
+
+/// Something to open from a [BandBar]: a pill with its [label] on the band,
+/// the [icon] alone once the panel has taken the bar in, to leave the room to
+/// the title.
+class BandAction {
+  const BandAction({
+    required this.icon,
+    required this.label,
+    required this.onPress,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPress;
 }
 
 /// The frame of the pages with a coloured band under the status bar and the
@@ -367,6 +386,18 @@ class _BandPageState extends State<BandPage> {
                 ),
               ),
             ),
+            if (bar.action case final action?) ...[
+              const SizedBox(width: AppSpacing.md),
+              HeroScope(
+                covered: covered,
+                dark: dark,
+                child: HeroPill(
+                  icon: action.icon,
+                  label: action.label,
+                  onPress: action.onPress,
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -13,6 +13,7 @@ import 'package:open_statale/services/device_unlocker.dart';
 
 import '../fakes/fake_app_lock.dart';
 import '../fakes/fake_credential_store.dart';
+import '../fakes/fake_exam_alerts_store.dart';
 import '../fakes/fake_favorite_libraries_store.dart';
 import '../fakes/fake_theme_mode_store.dart';
 import '../fakes/fake_timetable_store.dart';
@@ -77,6 +78,7 @@ class S {
     FakeCredentialStore? credentials,
     FakeDeviceUnlocker? unlocker,
     FakeAppLockStore? lock,
+    FakeExamAlertsStore? alerts,
     Set<int> favorites = const {5},
     bool settle = true,
     Widget? raw,
@@ -95,6 +97,7 @@ class S {
           credentials: credentials,
           unlocker: unlocker,
           lock: lock,
+          alerts: alerts,
           favorites: FakeFavoriteLibrariesStore(favorites),
           theme: FakeThemeModeStore(dark ? ThemeMode.dark : ThemeMode.light),
         );

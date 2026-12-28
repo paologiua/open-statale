@@ -4,6 +4,7 @@ import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/models/student_email.dart';
 import 'package:open_statale/services/credential_store.dart';
+import 'package:open_statale/services/exam_alerts_store.dart';
 import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
@@ -57,6 +58,7 @@ class AuthController extends _$AuthController {
       if (!isStudentEmail(username)) throw const NotAStudentException();
       await ref.read(unimiDataSourceProvider).login(username, password);
       await _forgetStudent();
+      await _quietly(ref.read(examAlertsStoreProvider).keepFor(username));
       _rememberUser(username);
       final store = ref.read(credentialStoreProvider);
       if (remember) {
@@ -81,6 +83,7 @@ class AuthController extends _$AuthController {
     state = const AsyncLoading<AuthStatus>();
     await ref.read(credentialStoreProvider).clear();
     await _forgetStudent();
+    await _quietly(ref.read(examAlertsStoreProvider).clear());
     await ref.read(unimiDataSourceProvider).logout();
     await ref.read(unimiWebOpenerProvider).clearSession();
     // Again: what failed while logging out was still about this student.
@@ -93,11 +96,14 @@ class AuthController extends _$AuthController {
   /// The problems noted for problem reports too, which can be about them.
   Future<void> _forgetStudent() async {
     DiagnosticsLog.shared.forget();
+    await _quietly(ref.read(timetableStoreProvider).forgetStudent());
+  }
+
+  /// What fails on the device is not a reason to keep the student in, or out.
+  Future<void> _quietly(Future<void> change) async {
     try {
-      await ref.read(timetableStoreProvider).forgetStudent();
-    } catch (_) {
-      // Not a reason to keep the student in, or out.
-    }
+      await change;
+    } catch (_) {}
   }
 
   /// Logs in again with the saved credentials, if the student chose "Resta

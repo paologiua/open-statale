@@ -3,16 +3,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/main.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/controllers/library_controller.dart';
+import 'package:open_statale/controllers/exam_alerts_controller.dart';
 import 'package:open_statale/controllers/student_controller.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/diagnostics/diagnostics_log.dart';
 import 'package:open_statale/models/timetable.dart';
 import 'package:open_statale/services/credential_store.dart';
+import 'package:open_statale/services/exam_alerts_store.dart';
 import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
 import '../fakes/fake_credential_store.dart';
+import '../fakes/fake_exam_alerts_store.dart';
 import '../fakes/fake_timetable_store.dart';
 import '../fakes/fake_unimi_data_source.dart';
 import '../fakes/fake_unimi_web_opener.dart';
@@ -22,6 +25,7 @@ void main() {
   late ProviderContainer container;
   late FakeCredentialStore credentials;
   late FakeTimetableStore timetable;
+  late FakeExamAlertsStore alerts;
 
   const remembered = (
     username: FakeUnimiDataSource.validUsername,
@@ -35,12 +39,14 @@ void main() {
     source = FakeUnimiDataSource(hasSavedSession: hasSavedSession);
     credentials = FakeCredentialStore(saved);
     timetable = FakeTimetableStore(lessons: <Lesson>[]);
+    alerts = FakeExamAlertsStore();
     final c = ProviderContainer(
       retry: noRetry,
       overrides: [
         unimiDataSourceProvider.overrideWithValue(source),
         credentialStoreProvider.overrideWithValue(credentials),
         timetableStoreProvider.overrideWithValue(timetable),
+        examAlertsStoreProvider.overrideWithValue(alerts),
         unimiWebOpenerProvider.overrideWithValue(FakeUnimiWebOpener()),
       ],
     );
@@ -229,6 +235,39 @@ void main() {
     expect(timetable.lessons, isNotNull);
     await auth().login(remembered.username, remembered.password);
     expect(timetable.lessons, isNull);
+  });
+
+  group('the exam alerts', () {
+    const alert = (code: 'F1X01', date: '29/03/2099');
+    const past = (code: 'F1X09', date: '10/01/2020');
+
+    test('stay when who set them logs in again', () async {
+      container = createContainer();
+      await container.read(authControllerProvider.future);
+      alerts
+        ..saved = {alert}
+        ..owner = remembered.username;
+      await auth().login(remembered.username, remembered.password);
+      expect(await container.read(examAlertsProvider.future), {alert});
+    });
+
+    test('are not shown to another student', () async {
+      container = createContainer();
+      await container.read(authControllerProvider.future);
+      alerts
+        ..saved = {alert}
+        ..owner = 'someone.else@studenti.unimi.it';
+      await auth().login(remembered.username, remembered.password);
+      expect(await container.read(examAlertsProvider.future), isEmpty);
+    });
+
+    test('of past sessions go when another changes', () async {
+      container = createContainer(hasSavedSession: true);
+      alerts.saved = {past};
+      await container.read(examAlertsProvider.future);
+      await container.read(examAlertsProvider.notifier).set(alert, on: true);
+      expect(alerts.saved, {alert});
+    });
   });
 
   test('refresh downloads the data again', () async {

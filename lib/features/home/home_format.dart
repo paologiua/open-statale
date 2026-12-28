@@ -87,6 +87,55 @@ typedef ExamToTake = ({PlanExam exam, ExamSession session});
   return (open: open.isNotEmpty, exams: shown.take(max).toList());
 }
 
+/// The exams with a session in [alerts] that is open to registration, one entry
+/// each, with the session that closes first. The first to close comes first,
+/// those that don't say when last. Not the sessions the student has registered
+/// for.
+List<ExamToTake> openAlerts(
+  List<PlanExam> exams,
+  List<ExamBooking> bookings,
+  Set<ExamAlert> alerts, {
+  required DateTime now,
+}) {
+  int byClosing(ExamToTake a, ExamToTake b) {
+    final (dayA, dayB) = (a.session.closesDay, b.session.closesDay);
+    if (dayA == null || dayB == null) {
+      return (dayA == null ? 1 : 0) - (dayB == null ? 1 : 0);
+    }
+    return dayA.compareTo(dayB);
+  }
+
+  return [
+    for (final exam in exams)
+      ?([
+        for (final session in exam.upcoming(today: now))
+          if (session.canRegister &&
+              alerts.contains((code: exam.code, date: session.date)) &&
+              !isBookedFor(exam, session, bookings))
+            (exam: exam, session: session),
+      ]..sort(byClosing)).firstOrNull,
+  ]..sort(byClosing);
+}
+
+/// What the [open] ones are: "Iscrizioni aperte per 2 esami".
+String openAlertsLabel(List<ExamToTake> open) => open.length == 1
+    ? 'Iscrizioni aperte'
+    : 'Iscrizioni aperte per ${open.length} esami';
+
+/// Below the first of the [open] ones: until when, and how many others there
+/// are.
+String openAlertsLine(List<ExamToTake> open, {required DateTime now}) {
+  final last = open.first.session.closesDay;
+  final line = [
+    if (last != null) untilDay(last, now: now),
+    if (open.length == 2) 'e un altro esame',
+    if (open.length > 2) 'e altri ${open.length - 1} esami',
+  ].join(', ');
+  return line.isEmpty
+      ? 'Vedi gli appelli'
+      : line[0].toUpperCase() + line.substring(1);
+}
+
 /// The drawing of an exam by how near it is: calm when far, studying when
 /// near, running at the last moment.
 AppDrawing examDrawing(DateTime? day, {required DateTime now}) {

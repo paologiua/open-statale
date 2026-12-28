@@ -47,6 +47,62 @@ void main() {
     });
   });
 
+  group('openAlerts', () {
+    ExamSession session(String date, {String closes = '', bool open = true}) =>
+        ExamSession(date: date, canRegister: open, closesOn: closes);
+    PlanExam exam(String name, List<ExamSession> sessions) =>
+        PlanExam(code: name, name: name, sessions: sessions);
+    final exams = [
+      exam('A', [session('20/02/2027')]),
+      exam('B', [
+        session('10/02/2027', closes: '05/02/2027'),
+        session('28/02/2027', closes: '02/02/2027'),
+      ]),
+      exam('C', [session('11/02/2027', closes: '01/02/2027')]),
+      exam('D', [session('12/02/2027', open: false)]),
+    ];
+    final all = {
+      for (final e in exams)
+        for (final s in e.sessions) (code: e.code, date: s.date),
+    };
+    List<String> found(
+      Set<ExamAlert> alerts, [
+      List<ExamBooking> bookings = const [],
+    ]) => [
+      for (final o in openAlerts(exams, bookings, alerts, now: now))
+        '${o.exam.name} ${o.session.date}',
+    ];
+
+    test('one for each exam, the first to close first', () {
+      expect(found(all), ['C 11/02/2027', 'B 28/02/2027', 'A 20/02/2027']);
+      expect(found({(code: 'B', date: '10/02/2027')}), ['B 10/02/2027']);
+      expect(found(const {}), isEmpty);
+    });
+
+    test('not the session booked, still the others of its exam', () {
+      const booked = [ExamBooking(course: 'B', date: '28/02/2027')];
+      expect(found(all, booked), contains('B 10/02/2027'));
+      expect(found({(code: 'B', date: '28/02/2027')}, booked), isEmpty);
+    });
+
+    test('says until when and how many others', () {
+      ExamToTake one(String closes) =>
+          (exam: exams.first, session: session('20/02/2027', closes: closes));
+      String line(String closes, int count) =>
+          openAlertsLine(List.filled(count, one(closes)), now: now);
+      expect(line('02/02/2027', 1), 'Fino al 2 febbraio');
+      expect(line('08/02/2027', 2), "Fino all'8 febbraio, e un altro esame");
+      expect(line('02/02/2027', 3), 'Fino al 2 febbraio, e altri 2 esami');
+      expect(line('', 1), 'Vedi gli appelli');
+      expect(line('', 2), 'E un altro esame');
+      expect(openAlertsLabel([one('')]), 'Iscrizioni aperte');
+      expect(
+        openAlertsLabel([one(''), one('')]),
+        'Iscrizioni aperte per 2 esami',
+      );
+    });
+  });
+
   test('nextLessons are those left today, else those of the next day', () {
     Lesson lesson(int day, int hour, {bool cancelled = false}) => Lesson(
       courseId: '1',

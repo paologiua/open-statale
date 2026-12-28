@@ -100,9 +100,21 @@ class ExamSession {
   /// Its box has been read, or it has none: there is nothing more to load.
   final bool hasDetail;
 
-  DateTime? get day => _parseDate(date);
-  DateTime? get opensDay => _parseDate(opensOn);
-  DateTime? get closesDay => _parseDate(closesOn);
+  DateTime? get day => parseExamDate(date);
+  DateTime? get opensDay => parseExamDate(opensOn);
+  DateTime? get closesDay => parseExamDate(closesOn);
+
+  /// Registration isn't open but may still open: neither the session nor its
+  /// registration window is over.
+  bool mayOpen({DateTime? today}) {
+    final now = today ?? DateTime.now();
+    final start = DateTime(now.year, now.month, now.day);
+    final day = this.day;
+    return !canRegister &&
+        day != null &&
+        !day.isBefore(start) &&
+        !(closesDay?.isBefore(start) ?? false);
+  }
 
   ExamSession withDetail({
     String? kind,
@@ -129,14 +141,19 @@ class ExamSession {
 
   static String _or(String? value, String fallback) =>
       value == null || value.isEmpty ? fallback : value;
+}
 
-  static DateTime? _parseDate(String text) {
-    final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text);
-    if (match == null) return null;
-    return DateTime(
-      int.parse(match.group(3)!),
-      int.parse(match.group(2)!),
-      int.parse(match.group(1)!),
-    );
-  }
+/// An exam session the student wants to be told about when registration opens:
+/// the code of the exam and the date of the session, dd/MM/yyyy.
+typedef ExamAlert = ({String code, String date});
+
+/// The day of a dd/MM/yyyy date, null if it isn't one.
+DateTime? parseExamDate(String text) {
+  final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text);
+  if (match == null) return null;
+  return DateTime(
+    int.parse(match.group(3)!),
+    int.parse(match.group(2)!),
+    int.parse(match.group(1)!),
+  );
 }

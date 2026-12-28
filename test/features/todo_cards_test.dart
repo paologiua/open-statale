@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/features/home/widgets/todo_cards.dart';
+import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/fees.dart';
 
 import '../fakes/fake_unimi_data_source.dart';
@@ -24,6 +25,15 @@ void main() {
     publishedDay: pending ? null : now,
   );
 
+  const exam = (
+    exam: PlanExam(code: 'F1X01', name: name),
+    session: ExamSession(
+      date: '20/02/2027',
+      canRegister: true,
+      closesOn: '08/02/2027',
+    ),
+  );
+
   for (final dark in [false, true]) {
     for (final scale in [1.0, 1.6, 2.0]) {
       testWidgets('the cards fit at 320, text $scale, dark $dark', (
@@ -36,11 +46,14 @@ void main() {
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-        for (final results in [
-          [result('30L')],
-          [result('Idoneo')],
-          [result('28', pending: true), result('Respinto', failed: true)],
-          [result('Respinto', failed: true)],
+        for (final (results, opened) in [
+          ([result('30L')], [exam]),
+          ([result('Idoneo')], <ExamToTake>[]),
+          (
+            [result('28', pending: true), result('Respinto', failed: true)],
+            [exam, exam, exam],
+          ),
+          ([result('Respinto', failed: true)], [exam, exam]),
         ]) {
           await tester.pumpWidget(
             MaterialApp(
@@ -48,9 +61,11 @@ void main() {
               home: SingleChildScrollView(
                 child: TodoCards(
                   results: results,
+                  opened: opened,
                   fees: sampleStudent.fees,
                   now: now,
                   onOpenResults: () {},
+                  onOpenSessions: () {},
                 ),
               ),
             ),
@@ -60,6 +75,12 @@ void main() {
             sheet,
             tester.getSize(find.byType(StubCard, skipOffstage: false)),
           );
+          if (opened.isNotEmpty) {
+            expect(
+              sheet,
+              tester.getSize(find.byType(BookmarkCard, skipOffstage: false)),
+            );
+          }
           expect(sheet.width, lessThan(272));
           expect(sheet.height, greaterThanOrEqualTo(SheetCard.minHeight));
           expect(tester.takeException(), isNull);
@@ -85,9 +106,11 @@ void main() {
                 publishedDay: now,
               ),
             ],
+            opened: const [],
             fees: Fees.empty,
             now: now,
             onOpenResults: () {},
+            onOpenSessions: () {},
           ),
         ),
       ),
@@ -104,9 +127,11 @@ void main() {
         home: SingleChildScrollView(
           child: TodoCards(
             results: [result('Respinto', failed: true)],
+            opened: const [],
             fees: Fees.empty,
             now: now,
             onOpenResults: () {},
+            onOpenSessions: () {},
           ),
         ),
       ),

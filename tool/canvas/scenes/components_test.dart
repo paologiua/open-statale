@@ -425,7 +425,7 @@ void main() {
   board(
     'Schede',
     'Schede',
-    'AppCard piatta, SheetCard per un esito, StubCard per una scadenza, TicketCard per ciò che si mostra o si paga, FactPair per i due fatti di una pagina.',
+    'AppCard piatta, SheetCard per un esito, BookmarkCard per ciò che lo studente ha segnato, StubCard per una scadenza, TicketCard per ciò che si mostra o si paga, FactPair per i due fatti di una pagina.',
     [
       V(
         'Scheda',
@@ -481,6 +481,20 @@ void main() {
           onPress: none,
         ),
       ),
+      for (final many in [false, true])
+        V(
+          many ? 'Pagina con segnalibro, più esami' : 'Pagina con segnalibro',
+          (c) => BookmarkCard(
+            label: many ? 'Iscrizioni aperte per 2 esami' : 'Iscrizioni aperte',
+            title: 'Algoritmi e strutture dati',
+            line: many
+                ? 'Fino al 2 febbraio, e un altro esame'
+                : 'Fino al 2 febbraio',
+            tint: c.colors.mint,
+            stacked: many,
+            onPress: none,
+          ),
+        ),
       V(
         'Biglietto con matrice',
         (c) => StubCard(

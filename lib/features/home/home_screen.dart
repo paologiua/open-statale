@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/events_controller.dart';
+import 'package:open_statale/controllers/exam_alerts_controller.dart';
 import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/controllers/timetable_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
@@ -121,6 +122,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       data.bookings,
       now: now,
     );
+    final opened = openAlerts(
+      planExams.value ?? const [],
+      data.bookings,
+      ref.watch(examAlertsProvider).value ?? const {},
+      now: now,
+    );
     return SectionedPage(
       band: IllustratedHero(
         title: name.isEmpty ? 'Ciao!' : 'Ciao,\n$name!',
@@ -152,6 +159,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               data,
               now,
               results: results,
+              opened: opened,
               toTake: toTake,
               // Hidden if they can't be loaded: their section says it.
               examsLoading: planExams.isLoading && !planExams.hasValue,
@@ -184,6 +192,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     StudentData data,
     DateTime now, {
     required List<HomeResult> results,
+    required List<ExamToTake> opened,
     required ({bool open, List<ExamToTake> exams}) toTake,
     required bool examsLoading,
   }) {
@@ -221,7 +230,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ).isNotEmpty;
     // While something loads its skeleton is there.
     final nothing =
-        !TodoCards.isNeeded(results, data.fees) &&
+        !TodoCards.isNeeded(results, opened, data.fees) &&
         data.bookings.isEmpty &&
         !lessonsLoading &&
         next.isEmpty &&
@@ -239,14 +248,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             actionIcon: AppIcons.examSessions,
             onAction: () => _open(HomeSection.sessions),
           ),
-        if (TodoCards.isNeeded(results, data.fees)) ...[
+        if (TodoCards.isNeeded(results, opened, data.fees)) ...[
           const SizedBox(height: AppSpacing.xl),
           Appear(
             child: TodoCards(
               results: results,
+              opened: opened,
               fees: data.fees,
               now: now,
               onOpenResults: () => _open(HomeSection.sessions, toResults: true),
+              onOpenSessions: () => _open(HomeSection.sessions),
             ),
           ),
         ],

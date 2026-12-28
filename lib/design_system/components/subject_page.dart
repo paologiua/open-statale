@@ -32,6 +32,9 @@ class SubjectPage extends StatelessWidget {
     this.index = 0,
     this.onTab,
     this.section = 0,
+    this.scrolledNote,
+    this.action,
+    this.onRefresh,
     required this.child,
   });
 
@@ -60,6 +63,13 @@ class SubjectPage extends StatelessWidget {
   /// When it changes, the [child] starts again from its top.
   final Object section;
 
+  /// Below the name once scrolled, in the place of the [subtitle].
+  final String? scrolledNote;
+
+  /// At the end of the bar.
+  final BandAction? action;
+  final Future<void> Function()? onRefresh;
+
   /// It doesn't scroll by itself.
   final Widget child;
 
@@ -69,10 +79,12 @@ class SubjectPage extends StatelessWidget {
     bar: BandBar(
       title: barTitle,
       scrolledTitle: title,
-      scrolledNote: subtitle,
+      scrolledNote: scrolledNote ?? subtitle,
       scrolledChoice: years,
       choiceLabel: _yearLabel,
+      action: action,
     ),
+    onRefresh: onRefresh,
     minHeight: 0,
     reserve: AppSpacing.xxl + AppSpacing.lg,
     header: tabs.isEmpty

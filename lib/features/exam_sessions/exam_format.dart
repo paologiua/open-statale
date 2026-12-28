@@ -21,9 +21,35 @@ ExamBooking? bookingOf(
       .firstOrNull;
 }
 
+/// Whether the student has registered for this [session] of [exam].
+bool isBookedFor(
+  PlanExam exam,
+  ExamSession session,
+  List<ExamBooking> bookings,
+) {
+  final name = normalizeName(exam.name);
+  return bookings.any(
+    (b) => b.date == session.date && normalizeName(b.course) == name,
+  );
+}
+
+/// By the switch of a session: what it is for, then what will happen.
+String alertLabel(ExamSession session, {required bool on, DateTime? today}) {
+  if (session.canRegister) return 'Avviso in Home';
+  if (!on) return 'Avvisami quando aprono';
+  final opens = session.opensDay;
+  return opens != null && opens.isAfter(today ?? DateTime.now())
+      ? 'Ti avviso il ${session.opensOn}'
+      : 'Ti avviso quando aprono';
+}
+
 /// "Iscrizioni fino al 18 gennaio", "" if the day isn't known.
 String closingLine(DateTime? day, {required DateTime now}) =>
-    day == null ? '' : 'Iscrizioni fino ${_withArticle('al', day, now: now)}';
+    day == null ? '' : 'Iscrizioni ${untilDay(day, now: now)}';
+
+/// "fino al 18 gennaio", "fino all'8 gennaio".
+String untilDay(DateTime day, {required DateTime now}) =>
+    'fino ${_withArticle('al', day, now: now)}';
 
 /// "Iscrizioni dal 7 gennaio", "" if the day isn't known or isn't to come.
 String openingLine(DateTime? day, {required DateTime now}) =>

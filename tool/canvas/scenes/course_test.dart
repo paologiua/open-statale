@@ -9,8 +9,10 @@ void main() {
   Future<void> course(S s, CanvasSource src) async {
     await s.open(src);
     await s.tab('Appelli');
+    // Not open yet: folded.
+    await s.tap('Mostra');
     await s.tap('Ingegneria del software');
-    await s.tap('Informazioni sul corso');
+    await s.tap('Info corso');
     await s.pumpAll();
   }
 

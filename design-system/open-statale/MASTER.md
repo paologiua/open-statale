@@ -58,10 +58,12 @@ Names from the university systems come all in capitals or all in small letters: 
 ## Surfaces
 
 - **`AppCard`**: flat, 1px `border`, radius 20; or a pastel `tint` without border.
-- **`SheetCard`** and **`StubCard`**: what the student should know first, on top of Home (`TodoCards`). One card per kind, each with
-  a shape of its own, both 148 tall: results are a sheet with a folded corner and the grade in 68 on the left, fees a ticket on
-  its side with the amount in 50 and a stub to tear. Alone a card fills the row; with two, the second peeks in. The sheet is
-  violet to accept, sky when new, peach with the two-tone arrow to try again when failed; more results are a second sheet below it.
+- **`SheetCard`**, **`BookmarkCard`** and **`StubCard`**: what the student should know first, on top of Home (`TodoCards`). One card per kind, each with
+  a shape of its own, all 148 tall: results are a sheet with a folded corner and the grade in 68 on the left, registrations that
+  opened (only for the sessions the student asked about) a mint page with a short bookmark beside the label, fees a ticket on
+  its side with the amount in 50 and a stub to tear. Alone a card fills the row; with more, the next one peeks in. The sheet is
+  violet to accept, sky when new, peach with the two-tone arrow to try again when failed; more results are a second sheet below it, and
+  so are more exams that opened.
 - No shadows on cards: only dialogs have one.
 - **`AppCard.solid`**: one per page, for its most important thing.
 - **`IllustratedHero`**: the yellow band, about half of the screen, with a panel (28px top corners) below it. It
