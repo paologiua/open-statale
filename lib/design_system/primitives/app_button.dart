@@ -11,6 +11,9 @@ enum AppButtonVariant { primary, secondary, outline, ghost, destructive }
 enum AppButtonSize { sm, md, lg }
 
 /// A button. While [loading] it shows a spinner and ignores taps.
+///
+/// The small one is drawn 40 points tall but takes taps on 44, the least a
+/// finger can aim at.
 class AppButton extends StatelessWidget {
   const AppButton({
     super.key,
@@ -59,8 +62,22 @@ class AppButton extends StatelessWidget {
       // Wraps rather than overflowing when the text is large.
       child: Flexible(child: Text(label, textAlign: TextAlign.center)),
     );
-    return loading ? IgnorePointer(child: button) : button;
+    if (loading) return IgnorePointer(child: button);
+    if (size != AppButtonSize.sm || onPress == null) return button;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      // The button below already says what a tap does.
+      excludeFromSemantics: true,
+      onTap: onPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: _smallInset),
+        child: button,
+      ),
+    );
   }
+
+  /// Taken around the small button to make its 40 points 44.
+  static const double _smallInset = 2;
 }
 
 /// An icon-only button for use inside a page, with a 44-point
