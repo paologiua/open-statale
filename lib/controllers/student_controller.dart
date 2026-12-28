@@ -41,11 +41,16 @@ class StudentController extends _$StudentController {
 }
 
 /// What of [profile] must never be in a problem report: the name, word by
-/// word, the student number and the mail. Tax codes and long numbers are
-/// found anyway.
+/// word, the student number, the mail, the addresses and the phone numbers.
+/// Tax codes and long numbers are found anyway.
 List<String> personalStrings(ProfileData profile) => [
   profile.name,
   ...profile.name.split(RegExp(r'\s+')),
   profile.serialNumber,
   profile.email,
+  profile.residence,
+  profile.domicile,
+  profile.residencePhoneNumber,
+  profile.domicilePhoneNumber,
+  profile.mobilePhoneNumber,
 ];

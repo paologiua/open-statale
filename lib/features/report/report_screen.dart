@@ -93,14 +93,17 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     final event = _event;
     final hasDetails = event != null || _log.events.isNotEmpty;
     final report = _report(app);
+    final intro = event != null
+        ? 'Qualcosa non ha funzionato. Raccontaci cosa stavi facendo: ci '
+              'aiuta a capire il problema e a risolverlo.'
+        : 'Qualcosa non funziona come dovrebbe? Descrivi cosa è successo e '
+              'cosa ti aspettavi.';
     final sections = <Widget>[
+      // Said before typing, not only next to the button.
       AppText(
-        event != null
-            ? 'Qualcosa non ha funzionato. Raccontaci cosa stavi facendo: '
-                  'ci aiuta a capire il problema e a risolverlo.'
-            : 'Qualcosa non funziona come dovrebbe? Descrivi cosa è '
-                  'successo e cosa ti aspettavi.',
+        intro,
         tone: AppTextTone.muted,
+        emphasis: 'Non scrivere dati personali, come nome, matricola o email.',
       ),
       Form(
         key: _form,

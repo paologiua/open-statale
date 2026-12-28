@@ -31,6 +31,7 @@ class AppText extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.overflow,
+    this.emphasis,
   });
 
   const AppText.display(
@@ -41,7 +42,8 @@ class AppText extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.overflow,
-  }) : variant = AppTextVariant.displayLarge;
+  }) : variant = AppTextVariant.displayLarge,
+       emphasis = null;
   const AppText.headline(
     this.data, {
     super.key,
@@ -50,7 +52,8 @@ class AppText extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.overflow,
-  }) : variant = AppTextVariant.headline;
+  }) : variant = AppTextVariant.headline,
+       emphasis = null;
   const AppText.title(
     this.data, {
     super.key,
@@ -59,7 +62,8 @@ class AppText extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.overflow,
-  }) : variant = AppTextVariant.title;
+  }) : variant = AppTextVariant.title,
+       emphasis = null;
   const AppText.caption(
     this.data, {
     super.key,
@@ -68,7 +72,8 @@ class AppText extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.overflow,
-  }) : variant = AppTextVariant.caption;
+  }) : variant = AppTextVariant.caption,
+       emphasis = null;
 
   final String data;
   final AppTextVariant variant;
@@ -81,6 +86,10 @@ class AppText extends StatelessWidget {
   final TextAlign? textAlign;
   final int? maxLines;
   final TextOverflow? overflow;
+
+  /// Said after [data] in the same paragraph, in bold and in the text
+  /// colour: what must not be missed, such as a warning.
+  final String? emphasis;
 
   static TextStyle styleOf(AppTextVariant variant) => switch (variant) {
     AppTextVariant.displayLarge => AppTypography.displayLarge,
@@ -113,9 +122,23 @@ class AppText extends StatelessWidget {
       AppTextTone.destructive => colors.destructive,
     };
 
-    return Text(
-      data,
-      style: styleOf(variant).copyWith(color: color ?? toneColor),
+    final style = styleOf(variant).copyWith(color: color ?? toneColor);
+    final emphasis = this.emphasis;
+    return Text.rich(
+      TextSpan(
+        text: data,
+        children: [
+          if (emphasis != null)
+            TextSpan(
+              text: ' $emphasis',
+              style: TextStyle(
+                fontWeight: AppTypography.bodyStrong.fontWeight,
+                color: color ?? colors.foreground,
+              ),
+            ),
+        ],
+      ),
+      style: style,
       textAlign: textAlign,
       maxLines: maxLines,
       overflow: overflow ?? (maxLines != null ? TextOverflow.ellipsis : null),

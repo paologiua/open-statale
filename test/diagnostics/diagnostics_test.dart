@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
@@ -30,6 +33,11 @@ class _StatusAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// A stack that starts in the app's own code.
+final fromApp = StackTrace.fromString(
+  '#0      parse (package:open_statale/data/a.dart:12:5)',
+);
+
 void main() {
   group('sanitize', () {
     test('removes mail, tax code, query strings and long numbers', () {
@@ -42,6 +50,12 @@ void main() {
       expect(out, isNot(contains('ticket')));
       expect(out, isNot(contains('123456')));
       expect(out, contains('https://x.unimi.it/a?…'));
+    });
+
+    test('removes phone numbers written in groups', () {
+      expect(sanitize('chiama 333 123 4567'), 'chiama <numero>');
+      expect(sanitize('+39 02 1234 567'), '<numero>');
+      expect(sanitize('App 1.0.0, HTTP 404'), 'App 1.0.0, HTTP 404');
     });
 
     test('removes the given strings, whatever the case', () {
@@ -100,8 +114,52 @@ void main() {
         DiagnosticKind.parse,
         where: 'x',
         error: StateError('No row for Mario'),
+        stack: fromApp,
       );
-      expect(event!.message, isNot(contains('Mario')));
+      expect(event!.message, 'No row for <nome>');
+    });
+
+    test('keeps the messages of the app only', () {
+      final log = DiagnosticsLog();
+      DiagnosticEvent? of(Object error, StackTrace stack) => log.record(
+        DiagnosticKind.provider,
+        where: 'p',
+        error: error,
+        stack: stack,
+      );
+
+      expect(
+        of(StateError('Receipt not found'), fromApp)!.message,
+        'Receipt not found',
+      );
+      // jsonDecode quotes the answer it couldn't read.
+      Object? json;
+      StackTrace? jsonStack;
+      try {
+        jsonDecode('{"name": "Mario Rossi", ');
+      } catch (e, s) {
+        (json, jsonStack) = (e, s);
+      }
+      final library = of(json!, jsonStack!)!;
+      expect(library.type, 'FormatException');
+      expect(library.message, isEmpty);
+      // Flutter and the other libraries: the type only.
+      expect(
+        of(
+          FlutterError('A RenderFlex overflowed: Text("Mario Rossi")'),
+          StackTrace.fromString('#0 f (package:flutter/src/x.dart:1:1)'),
+        )!.message,
+        isEmpty,
+      );
+    });
+
+    test('of an ArgumentError, never the value', () {
+      final error = ArgumentError.value(
+        'https://studente.unimi.it/x?ticket=ST-1',
+        'url',
+        'Not a read-only exam page',
+      );
+      expect(appMessage(error, fromApp), 'url: Not a read-only exam page');
     });
   });
 

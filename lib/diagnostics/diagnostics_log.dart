@@ -109,7 +109,7 @@ class DiagnosticsLog {
         kind: kind,
         where: sanitize(where),
         type: type ?? error.runtimeType.toString(),
-        message: sanitize(message ?? _message(error), also: personal),
+        message: sanitize(message ?? appMessage(error, stack), also: personal),
         stack: appFrames(stack),
         skeleton: skeleton,
       ),
@@ -131,12 +131,27 @@ class DiagnosticsLog {
   /// Expando refuses strings, numbers, booleans and null.
   static bool _canMark(Object error) =>
       error is! String && error is! num && error is! bool;
+}
 
-  static String _message(Object error) {
-    final text = error.toString();
-    // Long messages are pages or answers that ended up in an exception.
-    return text.length > 300 ? '${text.substring(0, 300)}…' : text;
-  }
+/// The message of [error] only if the app's own code threw it, with
+/// [stack] starting there: those are written in the app, and a test
+/// checks the values they put in. The messages of libraries and of Flutter
+/// can quote what they read or show (an answer, the text of a widget), so
+/// they are left out: their type is enough to start from.
+String appMessage(Object error, StackTrace? stack) {
+  final top = stack?.toString().trimLeft().split('\n').first ?? '';
+  if (!top.contains('package:open_statale/')) return '';
+  final text = switch (error) {
+    // The value is an address, which can carry a ticket.
+    ArgumentError(:final name, :final message) => [
+      ?name,
+      if (message != null) '$message',
+    ].join(': '),
+    FormatException(:final message) => message,
+    StateError(:final message) => message,
+    _ => '',
+  };
+  return text.length > 300 ? '${text.substring(0, 300)}…' : text;
 }
 
 /// The frames of [stack] in the app's own code, at most [max], without the
@@ -165,7 +180,12 @@ String sanitize(String text, {Iterable<String> also = const []}) {
         '<codice fiscale>',
       )
       .replaceAll(RegExp(r'\?[^\s#)"]*'), '?…')
-      .replaceAll(RegExp(r'\d{5,}'), '<numero>');
+      .replaceAll(RegExp(r'\d{5,}'), '<numero>')
+      // Phone numbers written in groups: "333 123 4567", "+39 02 1234 567".
+      .replaceAll(
+        RegExp(r'(\+\d{1,3}[\s.-]?)?\d{2,4}([\s.-]\d{2,4}){2,3}\b'),
+        '<numero>',
+      );
   for (final word in also) {
     final trimmed = word.trim();
     if (trimmed.length < 3) continue;
