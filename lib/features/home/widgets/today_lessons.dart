@@ -11,7 +11,8 @@ import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/timetable.dart';
 
 /// The lessons still to come today, or those of the next day with any, on
-/// Home. Hidden when there are none or they can't be loaded.
+/// Home. Hidden when there are none; a line to try again when they can't be
+/// loaded, so that the failure doesn't pass for a day without lessons.
 class TodayLessons extends ConsumerWidget {
   const TodayLessons({super.key, this.onOpen, required this.now});
 
@@ -29,6 +30,27 @@ class TodayLessons extends ConsumerWidget {
       return const Padding(
         padding: EdgeInsets.only(top: AppSpacing.xl),
         child: AppSkeleton(height: 120, radius: AppRadii.lg),
+      );
+    }
+    // The last ones downloaded stand in when they fail: an error comes only
+    // without any.
+    if (value.hasError && !value.hasValue) {
+      return Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.xl),
+        child: Appear(
+          index: 1,
+          // Said aloud when it appears, not only drawn.
+          child: Semantics(
+            liveRegion: true,
+            child: AppButton(
+              label: 'Lezioni non disponibili, riprova',
+              icon: AppIcons.refresh,
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.sm,
+              onPress: () => reloadTimetable(ref),
+            ),
+          ),
+        ),
       );
     }
     final all = value.value ?? const <Lesson>[];
