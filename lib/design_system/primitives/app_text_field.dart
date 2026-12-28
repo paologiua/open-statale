@@ -23,6 +23,7 @@ class AppTextField extends StatelessWidget {
     this.inputFormatters,
     this.minLines,
     this.maxLines = 1,
+    this.maxLength,
   }) : password = false;
 
   /// A password field, with the show/hide toggle.
@@ -38,6 +39,7 @@ class AppTextField extends StatelessWidget {
   }) : password = true,
        minLines = null,
        maxLines = 1,
+       maxLength = null,
        suffix = null,
        inputFormatters = null,
        keyboardType = TextInputType.visiblePassword,
@@ -62,6 +64,9 @@ class AppTextField extends StatelessWidget {
   /// More than one line makes a text to write freely, with autocorrect.
   final int? minLines;
   final int maxLines;
+
+  /// At most this many characters can be typed.
+  final int? maxLength;
 
   bool get _multiline => maxLines != 1;
 
@@ -109,6 +114,7 @@ class AppTextField extends StatelessWidget {
       enableSuggestions: _multiline,
       minLines: minLines,
       maxLines: maxLines,
+      maxLength: maxLength,
       onSubmit: onSubmit,
       enabled: enabled,
       autovalidateMode: AutovalidateMode.onUserInteraction,

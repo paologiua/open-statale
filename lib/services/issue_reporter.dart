@@ -73,9 +73,9 @@ class WorkerIssueReporter implements IssueReporter {
         'Le segnalazioni non sono attive in questa versione dell\'app.',
       );
     }
-    final app = await appInfo();
     final Response<String> response;
     try {
+      final app = await appInfo();
       response = await _dio.post<String>(
         endpoint,
         data: jsonEncode({
@@ -89,27 +89,32 @@ class WorkerIssueReporter implements IssueReporter {
           headers: {'X-App': 'open-statale/${app.version}'},
         ),
       );
-    } on DioException {
+    } catch (_) {
       throw const ReportFailedException(
         'Non riesco a inviare la segnalazione. Controlla la connessione e '
         'riprova.',
       );
     }
     final status = response.statusCode ?? 0;
+    final answer = _json(response.data);
     if (status == 429) {
-      throw const ReportFailedException(
-        'Hai inviato molte segnalazioni di seguito. Riprova tra un minuto.',
+      throw ReportFailedException(
+        answer?['error'] == 'too many reports today'
+            ? 'Oggi sono arrivate molte segnalazioni. Riprova domani.'
+            : 'Hai inviato molte segnalazioni di seguito. Riprova tra un '
+                  'minuto.',
       );
     }
-    final answer = _json(response.data);
     if (status >= 300 || answer == null) {
       throw const ReportFailedException(
         'Il servizio delle segnalazioni non risponde. Riprova più tardi.',
       );
     }
+    final url = answer['url'];
+    final number = answer['number'];
     return SentReport(
-      url: answer['url'] as String? ?? '',
-      number: answer['number'] as int? ?? 0,
+      url: url is String ? url : '',
+      number: number is int ? number : 0,
       duplicate: answer['duplicate'] == true,
     );
   }
@@ -124,13 +129,19 @@ class WorkerIssueReporter implements IssueReporter {
   }
 }
 
-/// The version of the app and of the system, read once.
+/// The version of the app and of the system, read once: again next time
+/// if it failed.
 Future<AppInfo> appInfo() => _appInfo ??= () async {
-  final package = await PackageInfo.fromPlatform();
-  return AppInfo(
-    version: '${package.version} (${package.buildNumber})',
-    system: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
-  );
+  try {
+    final package = await PackageInfo.fromPlatform();
+    return AppInfo(
+      version: '${package.version} (${package.buildNumber})',
+      system: '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+    );
+  } catch (_) {
+    _appInfo = null;
+    rethrow;
+  }
 }();
 
 Future<AppInfo>? _appInfo;

@@ -19,17 +19,14 @@ class StudentController extends _$StudentController {
         (auth) => auth.value == AuthStatus.loggedIn,
       ),
     );
-    final log = DiagnosticsLog.shared;
-    if (!loggedIn) {
-      log.personal = const [];
-      throw const SessionExpiredException();
-    }
+    // The log is emptied when the session ends (AuthController).
+    if (!loggedIn) throw const SessionExpiredException();
 
     final data = await loadFromSource(
       ref,
       (source) => source.fetchStudentData(),
     );
-    log.personal = personalStrings(data.profile);
+    DiagnosticsLog.shared.remember(personalStrings(data.profile));
     return data;
   }
 
@@ -48,6 +45,9 @@ List<String> personalStrings(ProfileData profile) => [
   ...profile.name.split(RegExp(r'\s+')),
   profile.serialNumber,
   profile.email,
+  // The user of the address, also when no login told it ("Resta connesso"
+  // off, session restored): "mariagrazia.rossi23" and its parts.
+  ...userOf(profile.email),
   profile.residence,
   profile.domicile,
   profile.residencePhoneNumber,

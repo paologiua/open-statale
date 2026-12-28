@@ -1,5 +1,7 @@
 import 'dart:collection';
 
+import 'package:flutter_riverpod/misc.dart' show ProviderException;
+
 /// What went wrong.
 enum DiagnosticKind {
   /// A request failed or was answered with an error status.
@@ -75,7 +77,7 @@ class DiagnosticsLog {
 
   /// The errors already recorded, with their event: one that reaches a
   /// provider after the data layer noted it isn't recorded twice.
-  final _recorded = Expando<DiagnosticEvent>();
+  var _recorded = Expando<DiagnosticEvent>();
 
   List<DiagnosticEvent> get events => List.unmodifiable(_events);
 
@@ -83,13 +85,32 @@ class DiagnosticsLog {
   /// student logged in: set when their data is loaded.
   List<String> personal = const [];
 
+  /// Adds [strings] to [personal], such as what another service knows of
+  /// the student.
+  void remember(Iterable<String> strings) => personal = {
+    ...personal,
+    ...strings.where((s) => s.trim().isNotEmpty),
+  }.toList();
+
+  /// Forgets everything of the session that ended: the events, which can
+  /// be about that student, and what was known of them.
+  void forget() {
+    _events.clear();
+    // An error still on screen must not bring back its event.
+    _recorded = Expando<DiagnosticEvent>();
+    personal = const [];
+  }
+
   DiagnosticEvent? get last => _events.lastOrNull;
 
   bool wasRecorded(Object error) => eventFor(error) != null;
 
   /// The event recorded for [error], if it was.
-  DiagnosticEvent? eventFor(Object? error) =>
-      error == null || !_canMark(error) ? null : _recorded[error];
+  DiagnosticEvent? eventFor(Object? error) {
+    if (error == null) return null;
+    final cause = rootCause(error);
+    return _canMark(cause) ? _recorded[cause] : null;
+  }
 
   /// Records [error], once. [type] and [message] replace those of the
   /// error, when it tells too much or too little.
@@ -165,36 +186,81 @@ List<String> appFrames(StackTrace? stack, {int max = 8}) {
   ].take(max).toList();
 }
 
-/// [text] without what could identify the student: e-mail addresses, tax
-/// codes, the query strings of URLs (tickets, tokens) and long numbers
-/// (student numbers, codes), and without any of the [also] strings, such as
-/// the name of who is logged in.
+/// [text] without what could identify the student or their session:
+/// tokens and session ids, path parameters, e-mail addresses, tax codes,
+/// the query strings of URLs (tickets), long numbers (student numbers,
+/// codes) and phone numbers, and without any of the [also] strings, such
+/// as the name of who is logged in.
 String sanitize(String text, {Iterable<String> also = const []}) {
-  var out = text
-      .replaceAll(RegExp(r'[\w.+-]+@[\w-]+(\.[\w-]+)+'), '<email>')
+  var out = text;
+  // The markers are in square brackets: GitHub would take "<nome>" for a
+  // tag and hide it.
+  // First what is known of the student, longest first: once a number in it
+  // has become "[numero]", an address or a phone number would no longer
+  // match whole.
+  final known = [
+    for (final word in also)
+      if (word.trim().length >= 3) word.trim(),
+  ]..sort((a, b) => b.length.compareTo(a.length));
+  for (final word in known) {
+    // Whole words: "-" and "_" separate them, as in "mario-rossi".
+    out = out.replaceAll(
+      RegExp(
+        '(?<![\\p{L}\\p{N}])${RegExp.escape(word)}(?![\\p{L}\\p{N}])',
+        caseSensitive: false,
+        unicode: true,
+      ),
+      '[nome]',
+    );
+  }
+  return out
+      // Tokens: a JWT ("eyJ…"), then any long run of letters and digits
+      // (session ids, keys), which no word of a message is.
+      .replaceAll(RegExp(r'eyJ[\w-]*(\.[\w-]*){0,2}'), '[token]')
       .replaceAll(
-        RegExp(
-          r'\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b',
-          caseSensitive: false,
-        ),
-        '<codice fiscale>',
+        RegExp(r'(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{20,}'),
+        '[token]',
       )
+      // Path parameters, such as ";jsessionid=…".
+      .replaceAll(RegExp(r';[\w-]+=[^/?#\s]*'), ';…')
+      .replaceAll(RegExp(r'[\w.+-]+@[\w-]+(\.[\w-]+)+'), '[email]')
+      .replaceAll(_fiscalCode, '[codice fiscale]')
       .replaceAll(RegExp(r'\?[^\s#)"]*'), '?…')
-      .replaceAll(RegExp(r'\d{5,}'), '<numero>')
+      .replaceAll(RegExp(r'\d{5,}'), '[numero]')
       // Phone numbers written in groups: "333 123 4567", "+39 02 1234 567".
       .replaceAll(
         RegExp(r'(\+\d{1,3}[\s.-]?)?\d{2,4}([\s.-]\d{2,4}){2,3}\b'),
-        '<numero>',
+        '[numero]',
       );
-  for (final word in also) {
-    final trimmed = word.trim();
-    if (trimmed.length < 3) continue;
-    out = out.replaceAll(
-      RegExp(RegExp.escape(trimmed), caseSensitive: false),
-      '<nome>',
-    );
+}
+
+/// An Italian tax code, also "omocodico" and stuck to other text, as in
+/// "cfRSSMRA85T10A562S". Letters replace the digits from the last one
+/// back, so the first digit of the year is a digit in all but the rarest
+/// codes: it keeps a run of plain letters, such as the name of a class,
+/// from looking like one.
+final _fiscalCode = RegExp(
+  r'[A-Z]{6}\d[0-9LMNPQRSTUV][A-Z][0-9LMNPQRSTUV]{2}[A-Z]'
+  r'[0-9LMNPQRSTUV]{3}[A-Z]',
+  caseSensitive: false,
+);
+
+/// The user of an e-mail [address] and its parts, split at ".", "_" and
+/// "-": "mario.rossi" and "mario", "rossi". Never the domain, which is in
+/// every address of the university.
+List<String> userOf(String address) {
+  final user = address.trim().split('@').first;
+  return [user, ...user.split(RegExp(r'[._-]'))];
+}
+
+/// The error behind [error]: Riverpod wraps the error of a provider in a
+/// [ProviderException] for the providers that depend on it.
+Object rootCause(Object error) {
+  var cause = error;
+  while (cause is ProviderException) {
+    cause = cause.exception;
   }
-  return out;
+  return cause;
 }
 
 /// A short, stable hash of [text] (FNV-1a, 32 bits) in hex.

@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:open_statale/diagnostics/diagnostics_log.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/models/student_email.dart';
@@ -33,7 +34,14 @@ class AuthController extends _$AuthController {
   @override
   Future<AuthStatus> build() async {
     final restored = await ref.read(unimiDataSourceProvider).restoreSession();
-    if (restored || await _renew()) return AuthStatus.loggedIn;
+    if (restored) {
+      // The address of "Resta connesso", if saved: else the name is known
+      // once the home page is read.
+      final saved = await _savedCredentials();
+      if (saved != null) _rememberUser(saved.username);
+      return AuthStatus.loggedIn;
+    }
+    if (await _renew()) return AuthStatus.loggedIn;
     return AuthStatus.loggedOut;
   }
 
@@ -49,6 +57,7 @@ class AuthController extends _$AuthController {
       if (!isStudentEmail(username)) throw const NotAStudentException();
       await ref.read(unimiDataSourceProvider).login(username, password);
       await _forgetStudent();
+      _rememberUser(username);
       final store = ref.read(credentialStoreProvider);
       if (remember) {
         try {
@@ -74,12 +83,16 @@ class AuthController extends _$AuthController {
     await _forgetStudent();
     await ref.read(unimiDataSourceProvider).logout();
     await ref.read(unimiWebOpenerProvider).clearSession();
+    // Again: what failed while logging out was still about this student.
+    DiagnosticsLog.shared.forget();
     state = const AsyncData(AuthStatus.loggedOut);
   }
 
   /// Whose timetable it is, and the lessons kept for when they can't be
   /// downloaded: the next student on this device must not see them.
+  /// The problems noted for problem reports too, which can be about them.
   Future<void> _forgetStudent() async {
+    DiagnosticsLog.shared.forget();
     try {
       await ref.read(timetableStoreProvider).forgetStudent();
     } catch (_) {
@@ -108,6 +121,7 @@ class AuthController extends _$AuthController {
       await ref
           .read(unimiDataSourceProvider)
           .login(credentials.username, credentials.password, renewing: true);
+      _rememberUser(credentials.username);
       return true;
     } on InvalidCredentialsException {
       await store.clear();
@@ -118,7 +132,25 @@ class AuthController extends _$AuthController {
     }
   }
 
+  /// Keeps "nome.cognome" out of problem reports from the login on, before
+  /// the name is read from the home page: only the part before "@", whose
+  /// domain is in every address of the university.
+  static void _rememberUser(String email) =>
+      DiagnosticsLog.shared.remember(userOf(email));
+
   /// Called when the server no longer accepts the saved session, or when the
   /// student would rather log in than wait for it to be checked.
-  void sessionExpired() => state = const AsyncData(AuthStatus.loggedOut);
+  void sessionExpired() {
+    // Whoever logs in next may be someone else.
+    DiagnosticsLog.shared.forget();
+    state = const AsyncData(AuthStatus.loggedOut);
+  }
+
+  Future<Credentials?> _savedCredentials() async {
+    try {
+      return await ref.read(credentialStoreProvider).read();
+    } catch (_) {
+      return null;
+    }
+  }
 }

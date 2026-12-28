@@ -29,10 +29,12 @@ class TimetableApi {
 
   /// The academic year in progress, by its first year: from August on the
   /// one starting this year. Falls back to the latest published before it.
-  Future<int> currentYear() => _year ??= _loadYear().catchError((Object e) {
-    _year = null;
-    throw e;
-  });
+  Future<int> currentYear() =>
+      _year ??= _loadYear().catchError((Object e, StackTrace stack) {
+        _year = null;
+        // With its own stack: problem reports tell where it came from.
+        Error.throwWithStackTrace(e, stack);
+      });
 
   Future<int> _loadYear() async {
     final now = _now();

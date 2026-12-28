@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:open_statale/diagnostics/diagnostics_log.dart';
 import 'package:open_statale/data/library/library_json_parser.dart';
 import 'package:open_statale/data/scraping/unimi_http_client.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
@@ -343,10 +344,12 @@ class LibraryApi {
       ));
 
   /// The logged-in user, logging in through the CAS single sign-on first.
-  Future<_User> _session() => _user ??= _login().catchError((Object e) {
-    _user = null;
-    throw e;
-  });
+  Future<_User> _session() =>
+      _user ??= _login().catchError((Object e, StackTrace stack) {
+        _user = null;
+        // With its own stack: problem reports tell where it came from.
+        Error.throwWithStackTrace(e, stack);
+      });
 
   Future<_User> _login() async {
     final http = await _http();
@@ -361,7 +364,10 @@ class LibraryApi {
     final meUrl = match.group(1)!;
     if (!meUrl.startsWith(apiUrl)) throw StateError('Unexpected login URL');
     await http.get(meUrl);
-    return _User.fromJwt(match.group(2)!);
+    final user = _User.fromJwt(match.group(2)!);
+    // The portal knows the tax code, which the rest of the app doesn't.
+    DiagnosticsLog.shared.remember(user.personal);
+    return user;
   }
 
   static bool _isCasLogin(Uri uri) =>
@@ -486,4 +492,17 @@ class _User {
 
   /// What the portal uses as the user's key ("primaria").
   String get fiscalCode => '${claims['codice_fiscale'] ?? ''}';
+
+  /// What must never be in a problem report.
+  List<String> get personal => [
+    for (final key in const [
+      'matricola',
+      'name',
+      'surname',
+      'cognome_nome',
+      'codice_fiscale',
+      'email',
+    ])
+      if (claims[key] case final String value when value.isNotEmpty) value,
+  ];
 }

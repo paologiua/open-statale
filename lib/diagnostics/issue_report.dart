@@ -35,15 +35,16 @@ class IssueReport {
 
 /// Whether [error] is worth a report: not when the network is missing or
 /// the session has expired. Null is: the user reports what they saw.
-bool isReportable(Object? error) => switch (error) {
-  SessionExpiredException() || InvalidCredentialsException() => false,
-  DioException(:final type) => const {
-    DioExceptionType.badResponse,
-    DioExceptionType.badCertificate,
-    DioExceptionType.unknown,
-  }.contains(type),
-  _ => true,
-};
+bool isReportable(Object? error) =>
+    switch (error == null ? null : rootCause(error)) {
+      SessionExpiredException() || InvalidCredentialsException() => false,
+      DioException(:final type) => const {
+        DioExceptionType.badResponse,
+        DioExceptionType.badCertificate,
+        DioExceptionType.unknown,
+      }.contains(type),
+      _ => true,
+    };
 
 /// What the Worker puts before the title of every issue it opens.
 const issueTitlePrefix = '[Report] ';
@@ -53,6 +54,11 @@ const maxTitleLength = 120;
 
 /// The longest body the Worker accepts.
 const maxBodyLength = 20000;
+
+/// The longest description: with the technical details (a skeleton of at
+/// most 4000 characters, 10 events, a few frames) the body stays within
+/// [maxBodyLength], so its sections and fingerprint are never cut away.
+const maxDescriptionLength = 8000;
 
 /// The report of [description] and, with [technical], of [event] (the
 /// error the report starts from) and the [recent] ones, in English like
@@ -68,7 +74,9 @@ IssueReport composeReport({
   Iterable<String> personal = const [],
 }) {
   String clean(String text) => sanitize(text, also: personal);
-  final described = description.trim();
+  // Cleaned whole, then cut: a cut tax code or address is no longer
+  // recognised.
+  final described = _cut(clean(description.trim()), maxDescriptionLength);
   final events = technical
       ? [
           for (final e in recent.reversed.take(10))
@@ -86,7 +94,7 @@ IssueReport composeReport({
   final body = StringBuffer()
     ..writeln('### Description')
     ..writeln()
-    ..writeln(described.isEmpty ? '_No description._' : clean(described))
+    ..writeln(described.isEmpty ? '_No description._' : described)
     ..writeln()
     ..writeln('### Environment')
     ..writeln()

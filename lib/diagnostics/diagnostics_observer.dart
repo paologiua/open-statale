@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:open_statale/data/unimi_data_source.dart';
 
 import 'diagnostics_log.dart';
@@ -27,15 +28,28 @@ final class DiagnosticsObserver extends ProviderObserver {
     Object error,
     StackTrace stackTrace,
   ) {
-    if (isExpected(error)) return;
+    // The error itself, not Riverpod's wrapper around a dependency's one:
+    // recorded once, where it first failed.
+    final cause = rootCause(error);
+    if (isExpected(cause)) return;
     // The name, never the provider itself: a family's argument can be a
     // URL or a name.
     final provider = context.provider;
     _log.record(
       DiagnosticKind.provider,
       where: provider.name ?? provider.runtimeType.toString(),
-      error: error,
-      stack: stackTrace,
+      error: cause,
+      stack: error is ProviderException ? _stackOf(error) : stackTrace,
     );
+  }
+
+  static StackTrace _stackOf(ProviderException error) {
+    Object e = error;
+    var stack = error.stackTrace;
+    while (e is ProviderException) {
+      stack = e.stackTrace;
+      e = e.exception;
+    }
+    return stack;
   }
 }

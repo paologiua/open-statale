@@ -8,7 +8,13 @@ interface Env {
   GITHUB_TOKEN: string;
   /** "owner/name". */
   GITHUB_REPO: string;
+  /** Reports accepted in a day, from everyone together. */
+  DAILY_LIMIT: string;
   REPORTS: { limit(options: { key: string }): Promise<{ success: boolean }> };
+  REPORT_COUNTS: {
+    get(key: string): Promise<string | null>;
+    put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  };
 }
 
 interface Report {
@@ -20,6 +26,13 @@ interface Report {
 
 const maxTitle = 120;
 const maxBody = 20000;
+/** The JSON around the body: kind, title, fingerprint, quotes. */
+const maxRequest = maxBody * 2 + 2000;
+
+/** The sections every report of the app has, in this order. */
+const sections = ["### Description", "### Environment"];
+
+const label = "app-report";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -30,13 +43,25 @@ export default {
     if (!request.headers.get("X-App")?.startsWith("open-statale/")) {
       return answer(403, { error: "unknown client" });
     }
+    // Before reading it, when the size is given; otherwise readLimited
+    // stops at the limit.
+    const length = Number(request.headers.get("Content-Length") ?? "0");
+    if (length > maxRequest) return answer(413, { error: "too large" });
     const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
     if (!(await env.REPORTS.limit({ key: ip })).success) {
       return answer(429, { error: "too many reports" });
     }
 
-    const report = parse(await request.text());
+    const text = await readLimited(request, maxRequest);
+    if (text === null) return answer(413, { error: "too large" });
+    const report = parse(text);
     if (typeof report === "string") return answer(400, { error: report });
+
+    // Checked for valid reports, after the limit per address, and counted
+    // once GitHub has taken them.
+    if (await reportsToday(env) >= Number(env.DAILY_LIMIT || "50")) {
+      return answer(429, { error: "too many reports today" });
+    }
 
     try {
       const existing = report.fingerprint
@@ -46,14 +71,16 @@ export default {
         await github(env, `/repos/${env.GITHUB_REPO}/issues/${existing.number}/comments`, {
           body: report.body,
         });
+        await countOneMore(env);
         return answer(200, { url: existing.html_url, number: existing.number, duplicate: true });
       }
       const issue = await github(env, `/repos/${env.GITHUB_REPO}/issues`, {
         // The app shows the same prefix (issueTitlePrefix) in its preview.
         title: `[Report] ${report.title}`,
         body: report.body,
-        labels: ["app-report", report.kind === "auto" ? "automatic" : "manual"],
+        labels: [label, report.kind === "auto" ? "automatic" : "manual"],
       });
+      await countOneMore(env);
       return answer(201, { url: issue.html_url, number: issue.number, duplicate: false });
     } catch (e) {
       console.error(e);
@@ -62,9 +89,34 @@ export default {
   },
 };
 
+/** The body of [request], or null past [max] bytes, without reading on. */
+async function readLimited(request: Request, max: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
 /** The report in [text], or why it isn't one. */
-function parse(text: string): Report | string {
-  if (text.length > maxBody + 2000) return "too large";
+export function parse(text: string): Report | string {
+  if (text.length > maxRequest) return "too large";
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -76,23 +128,84 @@ function parse(text: string): Report | string {
   if (typeof r.title !== "string" || !r.title.trim()) return "no title";
   if (typeof r.body !== "string" || !r.body.trim()) return "no body";
   if (r.body.length > maxBody) return "body too long";
+  // Only what the app writes: not any text posted with a forged header.
+  let at = -1;
+  for (const section of sections) {
+    const next = r.body.indexOf(section, at + 1);
+    if (next <= at) return "not a report";
+    at = next;
+  }
   if (r.fingerprint !== undefined && !/^[0-9a-f]{8}$/.test(r.fingerprint)) {
+    return "bad fingerprint";
+  }
+  // Only the app's own errors are grouped: a fingerprint is no key to
+  // comment on any report.
+  if (r.fingerprint !== undefined && r.kind !== "auto") {
     return "bad fingerprint";
   }
   return {
     kind: r.kind,
     // One line: GitHub titles have no newlines.
-    title: r.title.replace(/\s+/g, " ").trim().slice(0, maxTitle),
-    body: r.body,
+    title: quiet(r.title.replace(/\s+/g, " ").trim().slice(0, maxTitle)),
+    body: quiet(r.body),
     fingerprint: r.fingerprint,
   };
 }
 
-/** The open issue whose body has the fingerprint, if any. */
+/**
+ * [text] without mentions, which would notify whoever is named, and
+ * without references to other issues or commits ("#12", "GH-12",
+ * "owner/repo#12", "repo@sha", github.com links), which would leave a
+ * public "mentioned this" on them: a zero-width space keeps them as plain
+ * text. HTML entities ("&#64;", "&commat;", "&#46;" in a link) would turn
+ * back into those characters, so they are broken the same way first.
+ * Checked with GitHub's markdown API.
+ */
+export function quiet(text: string): string {
+  return text
+    .replace(/&(?=[#A-Za-z])/g, "&\u200b")
+    .replace(/@(?=[\w-])/g, "@\u200b")
+    .replace(/#(?=\d)/g, "#\u200b")
+    .replace(/\bGH-(?=\d)/gi, (m) => `${m}\u200b`)
+    .replace(/github\.com/gi, (m) => m.replace(".", "\u200b."))
+    // No links or images to other sites: "://" and "www." for bare
+    // addresses, "](" and "]:" for markdown ones, "<" for HTML tags but
+    // the few the app writes.
+    .replace(/:\/\//g, ":/\u200b/")
+    .replace(/\bwww\./gi, (m) => m.replace(".", "\u200b."))
+    .replace(/\](?=[(:])/g, "]\u200b")
+    .replace(/<(?!\/?(details|summary|sub)>)/g, "<\u200b");
+}
+
+const todayKey = () => `count:${new Date().toISOString().slice(0, 10)}`;
+
+/** How many reports GitHub has taken today. */
+async function reportsToday(env: Env): Promise<number> {
+  return Number((await env.REPORT_COUNTS.get(todayKey())) ?? "0");
+}
+
+/** Counts one more report today. Not atomic: a few more may pass when
+ * many come at once. */
+async function countOneMore(env: Env): Promise<void> {
+  const count = await reportsToday(env);
+  await env.REPORT_COUNTS.put(todayKey(), String(count + 1), { expirationTtl: 2 * 24 * 3600 });
+}
+
+/**
+ * The open issue the Worker made with the fingerprint in its body, if any:
+ * never one opened by someone else with the fingerprint copied in.
+ */
 async function findOpen(env: Env, fingerprint: string) {
-  const q = `repo:${env.GITHUB_REPO} is:issue is:open in:body "fp-${fingerprint}"`;
-  const found = await github(env, `/search/issues?q=${encodeURIComponent(q)}&per_page=1`);
-  return (found.items?.[0] as { number: number; html_url: string } | undefined) ?? null;
+  const q =
+    `repo:${env.GITHUB_REPO} is:issue is:open label:${label} author:@me ` +
+    `in:body "fp-${fingerprint}"`;
+  const found = await github(env, `/search/issues?q=${encodeURIComponent(q)}&per_page=5`);
+  const items = (found.items ?? []) as {
+    number: number;
+    html_url: string;
+    labels: { name: string }[];
+  }[];
+  return items.find((i) => i.labels.some((l) => l.name === label)) ?? null;
 }
 
 async function github(env: Env, path: string, body?: unknown) {

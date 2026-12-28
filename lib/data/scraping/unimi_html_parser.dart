@@ -211,6 +211,34 @@ class UnimiHtmlParser {
     );
   }
 
+  static const _eventColumns = [
+    'Nome',
+    'Data',
+    'Data inizio iscrizione',
+    'Data fine iscrizione',
+  ];
+
+  static const _resultColumns = [
+    'Insegnamento e codice',
+    'CFU',
+    'Data di sostenimento',
+    'Esito',
+    'Presidente',
+    'Stato',
+    'Data pubblicazione',
+  ];
+
+  /// Which of the [known] column names are among [headers], for an error
+  /// that goes in problem reports: never the headers themselves, which are
+  /// the page's text and could hold a course or a grade.
+  static String knownColumns(List<String> headers, List<String> known) {
+    final found = [
+      for (final column in known)
+        if (headers.contains(column)) column,
+    ];
+    return found.isEmpty ? 'none' : found.join(', ');
+  }
+
   /// The events of the registration service ("Attività didattiche ed altri
   /// eventi"). Read from the headers: the order of the columns may change.
   /// An event is available when its "Iscrizione" button is not disabled.
@@ -231,7 +259,12 @@ class UnimiHtmlParser {
       };
       final name = fields['Nome'];
       // Better an error than telling there are no events.
-      if (name == null) throw FormatException('Unknown events table: $headers');
+      if (name == null) {
+        throw FormatException(
+          'Unknown events table, known columns: '
+          '${knownColumns(headers, _eventColumns)}',
+        );
+      }
       final button = cells.last.find('', selector: '.btn');
       events.add(
         UniEvent(
@@ -461,7 +494,10 @@ class UnimiHtmlParser {
       final title = fields['Insegnamento e codice'];
       // Better an error than telling there are no results.
       if (title == null) {
-        throw FormatException('Unknown results table: $headers');
+        throw FormatException(
+          'Unknown results table, known columns: '
+          '${knownColumns(headers, _resultColumns)}',
+        );
       }
       // "ALGORITMI AVANZATI (F1X01-)"
       final match = RegExp(r'^(.*?)\s*\(([^()]*?)-?\)$').firstMatch(title);

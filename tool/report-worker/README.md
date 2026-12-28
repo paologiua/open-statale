@@ -5,10 +5,17 @@ this repository. It holds the GitHub token, so the app has none. The free
 Workers plan is enough.
 
 The app composes the text and shows it to the user before sending; the
-Worker only checks it (size, fields, at most 3 reports a minute from the
-same address) and adds the labels `app-report` and `automatic` or
-`manual`. A report with the fingerprint of an open issue (`fp-…` in its
-body) becomes a comment on it instead of a new issue.
+Worker only checks it and adds the labels `app-report` and `automatic` or
+`manual`. A report with the fingerprint of an open issue the Worker made
+(`fp-…` in its body, label `app-report`) becomes a comment on it instead
+of a new issue.
+
+Anyone can call the Worker, so it accepts only what looks like a report of
+the app (the sections `### Description` and `### Environment`, at most
+20 000 characters), at most 3 a minute from the same address and
+`DAILY_LIMIT` (50) a day from everyone, counted in the KV namespace
+`REPORT_COUNTS`. Mentions (`@name`) and issue references (`#12`) are made
+plain text, so a report never notifies anyone.
 
 ## Deploy
 
@@ -20,6 +27,7 @@ body) becomes a comment on it instead of a new issue.
    ```sh
    npm install
    npx wrangler login
+   npx wrangler kv namespace create REPORT_COUNTS   # put its id in wrangler.toml
    npx wrangler secret put GITHUB_TOKEN   # paste the token
    npx wrangler deploy
    ```
@@ -39,5 +47,5 @@ body) becomes a comment on it instead of a new issue.
 ```sh
 curl -X POST localhost:8787/report \
   -H 'X-App: open-statale/test' -H 'Content-Type: application/json' \
-  -d '{"kind":"manual","title":"Prova","body":"Una prova"}'
+  -d '{"kind":"manual","title":"Prova","body":"### Description\n\nUna prova\n\n### Environment\n\n- App: test"}'
 ```

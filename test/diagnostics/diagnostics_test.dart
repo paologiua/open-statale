@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_statale/data/scraping/unimi_html_parser.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/diagnostics/diagnostics_interceptor.dart';
 import 'package:open_statale/diagnostics/diagnostics_log.dart';
@@ -52,16 +53,77 @@ void main() {
       expect(out, contains('https://x.unimi.it/a?…'));
     });
 
+    test('removes tokens and session ids from paths', () {
+      const jwt =
+          'eyJhbGciOiJIUzI1NiJ9.eyJjb2RpY2VfZmlzY2FsZSI6IlJTU01SQSJ9.c2lnbmF0dXJl';
+      expect(
+        sanitize('GET prenotabiblio.sba.unimi.it/api/auth/me/$jwt'),
+        'GET prenotabiblio.sba.unimi.it/api/auth/me/[token]',
+      );
+      expect(
+        sanitize('GET studente.unimi.it/foVerbalizzazione/;jsessionid=A1B2'),
+        'GET studente.unimi.it/foVerbalizzazione/;…',
+      );
+      expect(sanitize('GET x/a1b2c3d4e5f6a7b8c9d0e1f2'), 'GET x/[token]');
+      // Words and paths of the code stay.
+      expect(
+        sanitize('data/scraping/scraping_unimi_data_source.dart:12'),
+        'data/scraping/scraping_unimi_data_source.dart:12',
+      );
+    });
+
+    test('removes tax codes, also omocodic and stuck to an id', () {
+      expect(sanitize('div#cf_RSSMRA85T10A562S'), 'div#cf_[codice fiscale]');
+      expect(sanitize('div#cfRSSMRA85T10A562S'), 'div#cf[codice fiscale]');
+      expect(sanitize('RSSMRA85T10A5S2L'), '[codice fiscale]');
+    });
+
     test('removes phone numbers written in groups', () {
-      expect(sanitize('chiama 333 123 4567'), 'chiama <numero>');
-      expect(sanitize('+39 02 1234 567'), '<numero>');
+      expect(sanitize('chiama 333 123 4567'), 'chiama [numero]');
+      expect(sanitize('+39 02 1234 567'), '[numero]');
       expect(sanitize('App 1.0.0, HTTP 404'), 'App 1.0.0, HTTP 404');
+    });
+
+    test('removes the given strings as whole words, split by - and _', () {
+      expect(
+        sanitize(
+          'foto/mario-rossi.jpg div#user_rossi Rossiano',
+          also: ['mario', 'rossi'],
+        ),
+        'foto/[nome]-[nome].jpg div#user_[nome] Rossiano',
+      );
+      expect(
+        sanitize("D'Angelo e De-Luca", also: ["D'Angelo", 'De-Luca']),
+        '[nome] e [nome]',
+      );
+    });
+
+    test('removes an address and a phone number whole', () {
+      expect(
+        sanitize(
+          'abito in Via Roma 12, 20100 Milano, tel. 02 1234567',
+          also: ['Via Roma 12, 20100 Milano', '02 1234567', 'Via'],
+        ),
+        'abito in [nome], tel. [nome]',
+      );
+    });
+
+    test('leaves the names in the code as they are', () {
+      for (final name in [
+        'authControllerProvider',
+        'studentControllerProvider',
+        'libraryReservationDetailProvider',
+        'registrationReceiptProvider',
+        'timetableCatalogProvider',
+      ]) {
+        expect(sanitize(name), name);
+      }
     });
 
     test('removes the given strings, whatever the case', () {
       expect(
         sanitize('Ciao MARIO rossi', also: ['Mario', 'Rossi']),
-        'Ciao <nome> <nome>',
+        'Ciao [nome] [nome]',
       );
     });
   });
@@ -116,7 +178,7 @@ void main() {
         error: StateError('No row for Mario'),
         stack: fromApp,
       );
-      expect(event!.message, 'No row for <nome>');
+      expect(event!.message, 'No row for [nome]');
     });
 
     test('keeps the messages of the app only', () {
@@ -161,6 +223,24 @@ void main() {
       );
       expect(appMessage(error, fromApp), 'url: Not a read-only exam page');
     });
+  });
+
+  test('forgets the events and the strings when the session ends', () {
+    final log = DiagnosticsLog()..remember(['Mario', '']);
+    log.record(DiagnosticKind.crash, where: 'x', error: StateError('e'));
+    expect(log.personal, ['Mario']);
+    log.forget();
+    expect(log.events, isEmpty);
+    expect(log.personal, isEmpty);
+  });
+
+  test('a table error names only known columns, never the headers', () {
+    final message = UnimiHtmlParser.knownColumns(
+      ['ANALISI MATEMATICA 28/30', 'CFU'],
+      ['Insegnamento e codice', 'CFU'],
+    );
+    expect(message, 'CFU');
+    expect(UnimiHtmlParser.knownColumns(['Mario'], ['CFU']), 'none');
   });
 
   group('skeleton', () {
@@ -227,6 +307,26 @@ void main() {
       expect(report.title, 'Non va');
     });
 
+    test('a long description keeps the sections and the fingerprint', () {
+      final report = composeReport(
+        description: 'x' * (maxBodyLength * 2),
+        app: app,
+        event: event,
+        recent: List.filled(30, event),
+      );
+      expect(report.body.length, lessThanOrEqualTo(maxBodyLength));
+      expect(report.body, contains('### Environment'));
+      expect(report.body, contains('fp-${event.fingerprint}'));
+    });
+
+    test('a description cut after a tax code is cleaned first', () {
+      final report = composeReport(
+        description: '${'x' * (maxDescriptionLength - 10)} RSSMRA85T10A562S',
+        app: app,
+      );
+      expect(report.body, isNot(contains('RSSMRA85')));
+    });
+
     test('never has the personal strings', () {
       final report = composeReport(
         description: 'Sono Mario Rossi, matricola 987654',
@@ -275,6 +375,53 @@ void main() {
     test('not an expired session', () async {
       final log = await fail(const SessionExpiredException());
       expect(log.events, isEmpty);
+    });
+
+    Future<(DiagnosticsLog, Object)> failBelow(Object error) async {
+      final log = DiagnosticsLog();
+      final below = FutureProvider<int>(
+        (ref) async => throw error,
+        name: 'belowProvider',
+      );
+      final above = FutureProvider<int>(
+        (ref) => ref.watch(below.selectAsync((n) => n + 1)),
+        name: 'aboveProvider',
+      );
+      final container = ProviderContainer(
+        observers: [DiagnosticsObserver(log)],
+        retry: (_, _) => null,
+      );
+      addTearDown(container.dispose);
+      Object? seen;
+      try {
+        await container.read(above.future);
+      } catch (e) {
+        seen = e;
+      }
+      return (log, seen!);
+    }
+
+    test('the error of a dependency, once, where it failed', () async {
+      final error = StateError('boom');
+      final (log, seen) = await failBelow(error);
+      expect(log.events, hasLength(1));
+      expect(log.last?.where, 'belowProvider');
+      expect(log.last?.type, 'StateError');
+      expect(log.eventFor(seen), same(log.last));
+    });
+
+    test('not an expired session or no network behind a dependency', () async {
+      for (final error in <Object>[
+        const SessionExpiredException(),
+        DioException(
+          requestOptions: RequestOptions(),
+          type: DioExceptionType.connectionError,
+        ),
+      ]) {
+        final (log, seen) = await failBelow(error);
+        expect(log.events, isEmpty);
+        expect(isReportable(seen), isFalse);
+      }
     });
   });
 

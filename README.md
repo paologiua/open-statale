@@ -37,9 +37,14 @@ to stay signed in, is optional; when enabled, it is kept in the system keychain.
 Problem reports are sent only when you tap "Invia", after reading exactly what
 will be sent. They go through a small Cloudflare Worker
 ([`tool/report-worker`](tool/report-worker)) and become public issues of this
-repository on GitHub. Technical details, if you attach them, never include
-pages, cookies or the query strings of addresses. Your name, student number,
-e-mail and tax code, and any long number, are removed.
+repository on GitHub. Technical details, if you attach them, are only what
+the app itself writes: the kind of error, where in the code, the addresses
+it called without their query strings and tokens, and how a page is built
+without its text. They never include pages, answers, cookies or the
+messages of other libraries. E-mail addresses, tax codes, phone numbers and
+long numbers are removed from everything, and your name and student number
+too once the app knows them (from the login on). What you write yourself is
+sent as you write it: don't put personal data in it.
 
 ## Development
 

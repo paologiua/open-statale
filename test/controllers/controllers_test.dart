@@ -6,6 +6,7 @@ import 'package:open_statale/controllers/library_controller.dart';
 import 'package:open_statale/controllers/student_controller.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
+import 'package:open_statale/diagnostics/diagnostics_log.dart';
 import 'package:open_statale/models/timetable.dart';
 import 'package:open_statale/services/credential_store.dart';
 import 'package:open_statale/services/timetable_store.dart';
@@ -249,6 +250,87 @@ void main() {
 
     expect(container.read(authControllerProvider).value, AuthStatus.loggedOut);
     expect(source.hasSavedSession, isFalse);
+  });
+
+  group('problem reports', () {
+    test('a login keeps the name of the address, not its domain', () async {
+      container = createContainer();
+      await container.read(authControllerProvider.future);
+      DiagnosticsLog.shared.forget();
+
+      await auth().login(remembered.username, remembered.password);
+
+      final personal = DiagnosticsLog.shared.personal;
+      expect(personal, containsAll(['mario.rossi', 'mario', 'rossi']));
+      expect(personal, isNot(contains('unimi')));
+      expect(personal, isNot(contains('studenti')));
+    });
+
+    test('a logout forgets what was noted, also without a name', () async {
+      container = createContainer(hasSavedSession: true);
+      await container.read(authControllerProvider.future);
+      final error = StateError('of the student before');
+      DiagnosticsLog.shared.record(
+        DiagnosticKind.parse,
+        where: 'parseStudentData',
+        error: error,
+      );
+
+      await auth().logout();
+
+      expect(DiagnosticsLog.shared.events, isEmpty);
+      expect(DiagnosticsLog.shared.personal, isEmpty);
+      // An error still on screen doesn't bring its event back.
+      expect(DiagnosticsLog.shared.eventFor(error), isNull);
+    });
+
+    test('the data of the student name the user of the address', () async {
+      container = createContainer(hasSavedSession: true);
+      await container.read(authControllerProvider.future);
+      final student = await container.read(studentControllerProvider.future);
+      final user = student.profile.email.split('@').first;
+
+      expect(personalStrings(student.profile), contains(user));
+      expect(personalStrings(student.profile), isNot(contains('unimi')));
+    });
+
+    test('a restored session knows the name of the saved address', () async {
+      DiagnosticsLog.shared.forget();
+      container = createContainer(hasSavedSession: true, saved: remembered);
+
+      await container.read(authControllerProvider.future);
+
+      expect(DiagnosticsLog.shared.personal, contains('rossi'));
+    });
+
+    test('an expired session forgets what was noted', () async {
+      container = createContainer(hasSavedSession: true);
+      await container.read(authControllerProvider.future);
+      DiagnosticsLog.shared.record(
+        DiagnosticKind.provider,
+        where: 'p',
+        error: StateError('of this student'),
+      );
+
+      auth().sessionExpired();
+
+      expect(DiagnosticsLog.shared.events, isEmpty);
+    });
+
+    test('a renewal of the session keeps what was noted', () async {
+      container = createContainer(saved: remembered);
+      DiagnosticsLog.shared.forget();
+      DiagnosticsLog.shared.record(
+        DiagnosticKind.provider,
+        where: 'p',
+        error: StateError('before the renewal'),
+      );
+
+      await container.read(authControllerProvider.future);
+
+      expect(DiagnosticsLog.shared.events, hasLength(1));
+      expect(DiagnosticsLog.shared.personal, contains('rossi'));
+    });
   });
 
   group('libraries', () {

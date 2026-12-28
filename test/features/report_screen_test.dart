@@ -16,6 +16,11 @@ Widget themed(Widget child) => MaterialApp(
   home: FTheme(data: AppTheme.forLight, child: child),
 );
 
+class _ThrowingReporter extends FakeIssueReporter {
+  @override
+  Future<SentReport> send(IssueReport report) async => throw TypeError();
+}
+
 Widget reportHost(
   FakeIssueReporter reporter, {
   DiagnosticEvent? event,
@@ -110,8 +115,7 @@ void main() {
       await tester.enterText(find.byType(EditableText), 'Apro i laboratori');
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Cosa verrà inviato'));
-      await tester.pumpAndSettle();
+      // Open from the start: nothing goes without being shown.
       final preview = composeReport(
         description: 'Apro i laboratori',
         app: const AppInfo(version: '1.0.0 (1)', system: 'ios 18.2'),
@@ -130,6 +134,32 @@ void main() {
       expect(reporter.sent.single.body, preview.body);
       expect(reporter.sent.single.automatic, isTrue);
       expect(find.text('Grazie!'), findsOneWidget);
+    });
+
+    testWidgets('sends what was shown, not what came after', (tester) async {
+      final reporter = FakeIssueReporter();
+      final log = DiagnosticsLog();
+      await tester.pumpWidget(reportHost(reporter, event: event, log: log));
+      await tester.pumpAndSettle();
+      log.record(
+        DiagnosticKind.provider,
+        where: 'laterProvider',
+        error: StateError('later'),
+      );
+      await tester.tap(find.text('Invia'));
+      await tester.pumpAndSettle();
+      expect(reporter.sent.single.body, isNot(contains('laterProvider')));
+    });
+
+    testWidgets('any failure says so', (tester) async {
+      await tester.pumpWidget(reportHost(_ThrowingReporter(), event: event));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Invia'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Non riesco a inviare la segnalazione. Riprova più tardi.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('says why it could not send', (tester) async {

@@ -6,6 +6,8 @@ compatibility_date = "2026-12-01"
 
 [vars]
 GITHUB_REPO = "paologiua/open-statale"
+# Reports accepted in a day, from everyone together.
+DAILY_LIMIT = "50"
 
 # At most 3 reports a minute from the same address.
 [[ratelimits]]
@@ -15,3 +17,9 @@ namespace_id = "1001"
   [ratelimits.simple]
   limit = 3
   period = 60
+
+# The reports of each day, for a cap on all of them together: rotating
+# addresses get past the limit per address, not past this.
+[[kv_namespaces]]
+binding = "REPORT_COUNTS"
+id = "8252819710f44c55a6108ececd94cd29"

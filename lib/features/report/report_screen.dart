@@ -36,6 +36,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 
   DiagnosticsLog get _log => widget.log ?? DiagnosticsLog.shared;
 
+  /// The events as the screen opened: what the preview shows is what is
+  /// sent, even if more go wrong meanwhile.
+  late final List<DiagnosticEvent> _events = _log.events;
+  late final List<String> _personal = _log.personal;
+
   DiagnosticEvent? get _event =>
       ModalRoute.of(context)?.settings.arguments as DiagnosticEvent?;
 
@@ -56,9 +61,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     description: _description.text,
     app: app,
     event: _event,
-    recent: _log.events,
+    recent: _events,
     technical: _technical,
-    personal: _log.personal,
+    personal: _personal,
   );
 
   Future<void> _send(AppInfo app) async {
@@ -72,6 +77,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       if (mounted) setState(() => _sent = sent);
     } on ReportFailedException catch (e) {
       if (mounted) setState(() => _failure = e.message);
+    } catch (_) {
+      // Never a tap that does nothing.
+      if (mounted) {
+        setState(
+          () => _failure =
+              'Non riesco a inviare la segnalazione. Riprova più tardi.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -91,7 +104,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 
   Widget _formView(BuildContext context, AppInfo app) {
     final event = _event;
-    final hasDetails = event != null || _log.events.isNotEmpty;
+    final hasDetails = event != null || _events.isNotEmpty;
     final report = _report(app);
     final intro = event != null
         ? 'Qualcosa non ha funzionato. Raccontaci cosa stavi facendo: ci '
@@ -113,6 +126,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           hint: 'Es. aprendo Esami, la lista è vuota',
           minLines: 4,
           maxLines: 8,
+          maxLength: maxDescriptionLength,
           // An error already says something; by hand, the words are all.
           validator: (text) => event == null && (text ?? '').trim().isEmpty
               ? 'Scrivi cosa è successo'
@@ -136,8 +150,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             ),
           ],
         ),
+      // Open: nothing goes without being shown.
       ExpandableSection(
         title: 'Cosa verrà inviato',
+        initiallyOpen: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
