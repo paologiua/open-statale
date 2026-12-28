@@ -147,7 +147,7 @@ export function parse(text: string): Report | string {
     kind: r.kind,
     // One line: GitHub titles have no newlines.
     title: quiet(r.title.replace(/\s+/g, " ").trim().slice(0, maxTitle)),
-    body: quiet(r.body),
+    body: tagsOfTheApp(quiet(r.body)),
     fingerprint: r.fingerprint,
   };
 }
@@ -166,15 +166,43 @@ export function quiet(text: string): string {
     .replace(/&(?=[#A-Za-z])/g, "&\u200b")
     .replace(/@(?=[\w-])/g, "@\u200b")
     .replace(/#(?=\d)/g, "#\u200b")
-    .replace(/\bGH-(?=\d)/gi, (m) => `${m}\u200b`)
+    .replace(/GH-(?=\d)/gi, (m) => `${m}\u200b`)
     .replace(/github\.com/gi, (m) => m.replace(".", "\u200b."))
     // No links or images to other sites: "://" and "www." for bare
-    // addresses, "](" and "]:" for markdown ones, "<" for HTML tags but
-    // the few the app writes.
+    // addresses (also in italics, "_www._"), "](" and "]:" for markdown
+    // ones, "<" for HTML tags.
     .replace(/:\/\//g, ":/\u200b/")
-    .replace(/\bwww\./gi, (m) => m.replace(".", "\u200b."))
+    .replace(/www\./gi, (m) => m.replace(".", "\u200b."))
     .replace(/\](?=[(:])/g, "]\u200b")
-    .replace(/<(?!\/?(details|summary|sub)>)/g, "<\u200b");
+    .replace(/<(?!\u200b)/g, "<\u200b");
+}
+
+/** The lines of HTML the app writes, and where: after the Environment. */
+const appTags = [
+  /^<\u200bdetails><\u200bsummary>Page structure<\u200b\/summary>$/,
+  /^<\u200b\/details>$/,
+  /^<\u200bsub>Fingerprint: `fp-[0-9a-f]{8}`<\u200b\/sub>$/,
+];
+
+/**
+ * [body], quieted, with back only the tags the app writes, on their own
+ * lines after the last "### Environment": the user's description comes
+ * before it, so it can't open a tag or a code block that folds, hides or
+ * shrinks the sections of the app. Code blocks opened in the description
+ * are broken too.
+ */
+export function tagsOfTheApp(body: string): string {
+  const at = body.lastIndexOf("\n### Environment");
+  if (at < 0) return body;
+  const description = body
+    .slice(0, at)
+    .replace(/^(\s*)(`{3}|~{3})/gm, (_m, space, fence) => `${space}${fence[0]}\u200b${fence.slice(1)}`);
+  const app = body
+    .slice(at)
+    .split("\n")
+    .map((line) => (appTags.some((tag) => tag.test(line)) ? line.replaceAll("<\u200b", "<") : line))
+    .join("\n");
+  return description + app;
 }
 
 const todayKey = () => `count:${new Date().toISOString().slice(0, 10)}`;
@@ -185,10 +213,15 @@ async function reportsToday(env: Env): Promise<number> {
 }
 
 /** Counts one more report today. Not atomic: a few more may pass when
- * many come at once. */
+ * many come at once. Never fails: the report is already on GitHub, and a
+ * failure would make the app send it again. */
 async function countOneMore(env: Env): Promise<void> {
-  const count = await reportsToday(env);
-  await env.REPORT_COUNTS.put(todayKey(), String(count + 1), { expirationTtl: 2 * 24 * 3600 });
+  try {
+    const count = await reportsToday(env);
+    await env.REPORT_COUNTS.put(todayKey(), String(count + 1), { expirationTtl: 2 * 24 * 3600 });
+  } catch (e) {
+    console.error(e);
+  }
 }
 
 /**
