@@ -14,8 +14,10 @@ import 'package:open_statale/features/timetable/timetable_format.dart';
 import 'package:open_statale/models/exam_booking.dart';
 
 /// The exams over time, on one line: the sessions to come with the farthest at
-/// the top, today, then the results. The exams without a place on it are in
-/// the search at the end. A section of Home.
+/// the top, today, then the results. Those not yet open to registration, one
+/// after the other, are one short stroke across the line until the student asks to see
+/// them. The exams without a
+/// place on it are in the search at the end. A section of Home.
 ///
 /// Read only: results are accepted or rejected on unimia.
 class ExamsSection extends ConsumerStatefulWidget {
@@ -45,6 +47,9 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
   final _today = GlobalKey();
   late bool _reachToday = widget.fromToday;
 
+  /// Whether the exams not yet open are rows rather than a stroke.
+  bool _notOpenShown = false;
+
   /// Once what is above today is there, or it would be pushed down.
   void _goToToday() {
     _reachToday = false;
@@ -71,6 +76,7 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
     final exams = plan.value ?? const [];
     final toCome = examsToCome(exams, widget.bookings, now: now);
     final taken = examsTaken(results.value, widget.pendingResults, now: now);
+    final notOpen = toCome.where(isNotOpen).length;
     final empty =
         toCome.isEmpty && taken.isEmpty && plan.hasValue && results.hasValue;
 
@@ -94,13 +100,46 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (!planLoading && notOpen > 0) ...[
+                  _NotOpenToggle(
+                    line: notOpenToggleLine(notOpen),
+                    action: notOpenToggleAction(shown: _notOpenShown),
+                    shown: _notOpenShown,
+                    onPress: () =>
+                        setState(() => _notOpenShown = !_notOpenShown),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 if (!planLoading)
-                  for (final (i, step) in toCome.indexed)
-                    PathStep(
-                      above: i > 0 ? PathLine.toDo : null,
-                      below: PathLine.toDo,
-                      child: _ToComeRow(step: step, now: now),
-                    ),
+                  for (final (g, group) in notOpenGroups(toCome).indexed)
+                    if (!isNotOpen(group.first))
+                      PathStep(
+                        above: g > 0 ? PathLine.toDo : null,
+                        below: PathLine.toDo,
+                        child: _ToComeRow(step: group.single, now: now),
+                      )
+                    else
+                      _Folding(
+                        shown: _notOpenShown,
+                        fold: PathStep(
+                          above: g > 0 ? PathLine.toDo : null,
+                          below: PathLine.toDo,
+                          child: PathTick(
+                            semanticLabel: notOpenLabel(group, now: now),
+                          ),
+                        ),
+                        rows: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final (i, step) in group.indexed)
+                              PathStep(
+                                above: g > 0 || i > 0 ? PathLine.toDo : null,
+                                below: PathLine.toDo,
+                                child: _ToComeRow(step: step, now: now),
+                              ),
+                          ],
+                        ),
+                      ),
                 PathStep(
                   key: _today,
                   above: !planLoading && toCome.isNotEmpty
@@ -185,6 +224,97 @@ class _Retry extends StatelessWidget {
       onPress: onPress,
     ),
   );
+}
+
+/// "2 appelli aprono più avanti   Mostra": shows or folds the
+/// exams not yet open.
+class _NotOpenToggle extends StatelessWidget {
+  const _NotOpenToggle({
+    required this.line,
+    required this.action,
+    required this.shown,
+    required this.onPress,
+  });
+
+  final String line;
+  final String action;
+  final bool shown;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    expanded: shown,
+    child: AppPressable(
+      onPress: onPress,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: AppSpacing.touchTarget),
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: double.infinity,
+          child: MergeSemantics(
+            // On two lines when the text is large; else at the two ends.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.md,
+              children: [
+                AppText(
+                  line,
+                  variant: AppTextVariant.bodySmall,
+                  tone: AppTextTone.muted,
+                ),
+                Text(
+                  action,
+                  style: AppText.styleOf(AppTextVariant.bodySmall).copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: context.colors.primaryText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The [rows] of a group of exams not yet open while they are [shown], else
+/// the one [fold] of the group: the one fades into the other while the height
+/// follows.
+class _Folding extends StatelessWidget {
+  const _Folding({required this.shown, required this.fold, required this.rows});
+
+  final bool shown;
+  final Widget fold;
+  final Widget rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = AppMotion.reduced(context)
+        ? Duration.zero
+        : AppMotion.medium;
+    return AnimatedSize(
+      duration: duration,
+      curve: AppMotion.enter,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: duration,
+        switchInCurve: AppMotion.enter,
+        switchOutCurve: AppMotion.exit,
+        // The one that goes doesn't hold the height of the one that comes.
+        layoutBuilder: (current, previous) => Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (final child in previous)
+              Positioned(top: 0, left: 0, right: 0, child: child),
+            ?current,
+          ],
+        ),
+        child: KeyedSubtree(key: ValueKey(shown), child: shown ? rows : fold),
+      ),
+    );
+  }
 }
 
 /// Where the line passes from the sessions to the results.

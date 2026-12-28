@@ -166,6 +166,51 @@ List<String> toComeLines(ExamToCome step, {required DateTime now}) {
   ].where((l) => l.isNotEmpty).toList();
 }
 
+/// Whether the student can neither register for [step] nor has: its row can be
+/// folded into a stroke across the line.
+bool isNotOpen(ExamToCome step) =>
+    step.booking == null && !(step.session?.canRegister ?? false);
+
+/// Above the exams to come, when [notOpen] of them can be folded: "2 appelli
+/// aprono più avanti". The same whether they are folded or not.
+String notOpenToggleLine(int notOpen) => notOpen == 1
+    ? '1 appello apre più avanti'
+    : '$notOpen appelli aprono più avanti';
+
+/// By [notOpenToggleLine]: "Mostra" while they are folded, "Nascondi" while
+/// they are [shown].
+String notOpenToggleAction({required bool shown}) =>
+    shown ? 'Nascondi' : 'Mostra';
+
+/// The exams to come in the order given, with those not yet open one after
+/// the other in one group, which folds into one stroke. The others alone.
+List<List<ExamToCome>> notOpenGroups(List<ExamToCome> steps) {
+  final groups = <List<ExamToCome>>[];
+  for (final step in steps) {
+    final last = groups.lastOrNull;
+    if (isNotOpen(step) && last != null && isNotOpen(last.first)) {
+      last.add(step);
+    } else {
+      groups.add([step]);
+    }
+  }
+  return groups;
+}
+
+/// What the stroke of a folded group says to a screen reader: "Sicurezza e
+/// privatezza, 22 febbraio, non ancora aperto; Reti, 6 febbraio, …".
+String notOpenLabel(List<ExamToCome> steps, {required DateTime now}) => [
+  for (final step in steps)
+    [
+      courseTitle(step.name),
+      if (step.day != null) formatMonthDay(step.day!, now: now),
+      step.session != null &&
+              _notOpen(step.session!, now: now) == 'Iscrizioni chiuse'
+          ? 'iscrizioni chiuse'
+          : 'non ancora aperto',
+    ].join(', '),
+].join('; ');
+
 String _notOpen(ExamSession session, {required DateTime now}) {
   final from = openingLine(session.opensDay, now: now);
   if (from.isNotEmpty) return from;

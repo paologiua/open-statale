@@ -78,8 +78,9 @@ class _Lines extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final height = size.height - gap;
-    final half = (wide ? height : ValueTile.size) / 2;
-    // With a long name the row is taller than its tile.
+    // With a long name the row is taller than its tile; a folded row is
+    // shorter, and the lines touch it.
+    final half = (wide ? height : math.min(ValueTile.size, height)) / 2;
     _line(canvas, above, 0, height / 2 - half);
     _line(canvas, below, height / 2 + half, size.height);
   }
@@ -107,6 +108,46 @@ class _Lines extends CustomPainter {
       old.wide != wide ||
       old.done != done ||
       old.toDo != toDo;
+}
+
+/// Exams to come folded on the line: a short stroke across it, where their
+/// tiles would be.
+class PathTick extends StatelessWidget {
+  const PathTick({super.key, required this.semanticLabel});
+
+  /// As tall as the stroke, so that the line reaches it.
+  static const double height = 2;
+  static const double width = 24;
+
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: semanticLabel,
+    image: true,
+    // Under the line, wherever the row is as wide as the page.
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SizedBox(
+        width: ValueTile.size,
+        height: height,
+        child: Center(
+          child: Container(
+            width: width,
+            height: height,
+            decoration: BoxDecoration(
+              color: Color.lerp(
+                context.colors.background,
+                context.colors.mutedForeground,
+                0.78,
+              ),
+              borderRadius: BorderRadius.circular(height / 2),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Where the grade of a [course] will be: its icon, in a dashed outline. In

@@ -22,6 +22,9 @@ void main() {
     await s.scroll(-2000);
     await s.tab('Appelli');
     await s.shot('HomeAppelli');
+    await s.tap(find.text('Mostra'));
+    await s.shot('HomeAppelliNonAperti');
+    await s.tap(find.text('Nascondi'));
     await s.tab('Avvisi');
     await s.shot('HomeAvvisi');
     await s.tab('Laboratori');

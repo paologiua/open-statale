@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/exam_sessions/exams_section.dart';
+import 'package:open_statale/features/shared/path_step.dart';
 import 'package:open_statale/models/exam_booking.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/routes.dart';
@@ -87,4 +88,70 @@ void main() {
       });
     }
   }
+
+  testWidgets('the exams not yet open are a stroke until asked for', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final source = FakeUnimiDataSource(hasSavedSession: true)
+      ..planExams = const [
+        PlanExam(
+          code: 'A',
+          name: 'ALGORITMI',
+          sessions: [ExamSession(date: '10/02/2099', canRegister: true)],
+        ),
+        PlanExam(
+          code: 'R',
+          name: 'RETI',
+          sessions: [ExamSession(date: '20/02/2099', kind: 'SCRITTO')],
+        ),
+        PlanExam(
+          code: 'S',
+          name: 'SICUREZZA',
+          sessions: [ExamSession(date: '25/02/2099', kind: 'ORALE')],
+        ),
+      ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [unimiDataSourceProvider.overrideWithValue(source)],
+        child: MaterialApp(
+          theme: AppTheme.materialLight,
+          builder: (_, child) => FTheme(data: AppTheme.forLight, child: child!),
+          home: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.page),
+            child: ExamsSection(
+              bookings: const [],
+              pendingResults: const [],
+              now: DateTime(2027, 1, 11),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Algoritmi'), findsOneWidget);
+    expect(find.text('Reti'), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp('^Sicurezza, .*; Reti, 20 febbraio 2099')),
+      findsOneWidget,
+    );
+    // One after the other, they are one stroke.
+    expect(find.byType(PathTick), findsOneWidget);
+    expect(find.text('2 appelli aprono più avanti'), findsOneWidget);
+
+    await tester.tap(find.text('Mostra'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('Reti'), findsOneWidget);
+    expect(find.text('Sicurezza'), findsOneWidget);
+    expect(find.byType(PathTick), findsNothing);
+    expect(find.text('2 appelli aprono più avanti'), findsOneWidget);
+
+    await tester.tap(find.text('Nascondi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reti'), findsNothing);
+    expect(find.text('Mostra'), findsOneWidget);
+    semantics.dispose();
+  });
 }

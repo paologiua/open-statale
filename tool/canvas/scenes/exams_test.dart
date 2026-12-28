@@ -17,6 +17,7 @@ void main() {
   });
   scene('sessions-closed', (s) async {
     await appelli(s);
+    await s.tap(find.text('Mostra'));
     await s.tap('Ingegneria del software');
     await s.shot('EsamiAppelliInArrivo');
   });

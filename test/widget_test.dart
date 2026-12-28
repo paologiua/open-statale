@@ -719,7 +719,8 @@ void main() {
     for (final (tab, content) in [
       ('Avvisi', 'Chiusura biblioteche'),
       ('Laboratori', 'Iscriviti sul sito'),
-      ('Appelli', 'Sistemi distribuiti'),
+      // The exams not yet open are folded under it.
+      ('Appelli', '1 appello apre più avanti'),
     ]) {
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
@@ -819,6 +820,9 @@ void main() {
 
     expect(find.textContaining('Iscriviti entro il 1 gennaio'), findsOneWidget);
     expect(find.text('8 gennaio 2099, orale, 2 appelli'), findsOneWidget);
+    // Folded while it isn't open.
+    expect(find.text('Sistemi distribuiti'), findsNothing);
+    await scrollAndTap(tester, find.text('Mostra'));
     // In the line only when it has a session.
     expect(find.text('Sistemi distribuiti'), findsOneWidget);
     expect(find.text('Crittografia'), findsOneWidget);
@@ -1057,6 +1061,7 @@ void main() {
     expect(find.textContaining('Iscriviti'), findsNothing);
     // The day of the registration, not of the next session.
     expect(find.text('29 marzo 2099, orale'), findsOneWidget);
+    await scrollAndTap(tester, find.text('Mostra'));
     expect(find.textContaining('30 marzo 2099'), findsOneWidget);
   });
 

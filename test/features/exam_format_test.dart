@@ -117,6 +117,71 @@ void main() {
       expect(lines(const ExamSession(date: '12/01/2027')), '12 gennaio');
     });
 
+    test('folds only the exams the student can\'t register for', () {
+      final steps = examsToCome(plan, bookings, now: now);
+      expect(
+        [for (final s in steps) isNotOpen(s)],
+        [false, true, false, false],
+      );
+      expect(
+        notOpenLabel([steps[1]], now: now),
+        'Algoritmi, 9 febbraio, non ancora aperto',
+      );
+      final closed = examsToCome(
+        const [
+          PlanExam(
+            code: 'A',
+            name: 'ALGORITMI',
+            sessions: [ExamSession(date: '12/01/2027', closesOn: '10/01/2027')],
+          ),
+        ],
+        const [],
+        now: now,
+      ).single;
+      expect(
+        notOpenLabel([closed], now: now),
+        'Algoritmi, 12 gennaio, iscrizioni chiuse',
+      );
+      final open = examsToCome(
+        const [
+          PlanExam(
+            code: 'A',
+            name: 'A',
+            sessions: [ExamSession(date: '09/02/2027', canRegister: true)],
+          ),
+        ],
+        const [],
+        now: now,
+      ).single;
+      expect(isNotOpen(open), isFalse);
+    });
+
+    test('groups the exams not yet open that come one after the other', () {
+      ExamToCome step(String name, {bool open = false}) => (
+        name: name,
+        day: DateTime(2027, 2, 9),
+        booking: null,
+        exam: null,
+        session: ExamSession(date: '09/02/2027', canRegister: open),
+      );
+      final groups = notOpenGroups([
+        step('A'),
+        step('B'),
+        step('C', open: true),
+        step('D'),
+        step('E', open: true),
+        step('F', open: true),
+      ]);
+      expect(
+        [for (final g in groups) g.map((s) => s.name).join()],
+        ['AB', 'C', 'D', 'E', 'F'],
+      );
+      expect(
+        notOpenLabel(groups.first, now: now),
+        'A, 9 febbraio, non ancora aperto; B, 9 febbraio, non ancora aperto',
+      );
+    });
+
     test('keeps an exam whose day is unknown, at the top', () {
       final steps = examsToCome(plan, const [
         ExamBooking(course: 'RETI'),
@@ -257,5 +322,12 @@ void main() {
       otherExamsLine(withoutSessions: 0, outside: null),
       'Anche fuori dal tuo piano di studi',
     );
+  });
+
+  test('notOpenToggleLine says how many are folded, and the action them', () {
+    expect(notOpenToggleLine(2), '2 appelli aprono più avanti');
+    expect(notOpenToggleLine(1), '1 appello apre più avanti');
+    expect(notOpenToggleAction(shown: false), 'Mostra');
+    expect(notOpenToggleAction(shown: true), 'Nascondi');
   });
 }
