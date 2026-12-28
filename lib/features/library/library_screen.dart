@@ -228,23 +228,34 @@ class _Rooms extends ConsumerWidget {
       value: ref.watch(libraryCatalogProvider),
       loading: (_) => const _RowsSkeleton(),
       onRetry: () => ref.invalidate(libraryCatalogProvider),
-      data: (context, catalog) => _Sections([
-        for (final library in [
-          ...catalog.libraries.where((l) => favorites.contains(l.id)),
-          ...catalog.libraries.where((l) => !favorites.contains(l.id)),
-        ])
-          AppTileGroup(
-            key: ValueKey(library.id),
-            label: library.name,
-            labelTrailing: _FavoriteStar(
-              library: library,
-              starred: favorites.contains(library.id),
+      data: (context, catalog) {
+        // The portal lists no library at all at times, as on 28/12/2026.
+        if (catalog.libraries.isEmpty) {
+          return const EmptyState(
+            title: 'Nessuna sala',
+            message:
+                'Il portale delle biblioteche non elenca sale in questo '
+                'momento.',
+          );
+        }
+        return _Sections([
+          for (final library in [
+            ...catalog.libraries.where((l) => favorites.contains(l.id)),
+            ...catalog.libraries.where((l) => !favorites.contains(l.id)),
+          ])
+            AppTileGroup(
+              key: ValueKey(library.id),
+              label: library.name,
+              labelTrailing: _FavoriteStar(
+                library: library,
+                starred: favorites.contains(library.id),
+              ),
+              children: [
+                for (final room in library.rooms) _roomTile(context, room),
+              ],
             ),
-            children: [
-              for (final room in library.rooms) _roomTile(context, room),
-            ],
-          ),
-      ]),
+        ]);
+      },
     );
   }
 
