@@ -5,27 +5,62 @@ import '../theme/app_theme.dart';
 import '../primitives/app_illustration.dart';
 import 'state_message.dart';
 
-/// Shown when data could not be loaded, with a retry button.
+/// Shown when data could not be loaded, with a retry button and, under an
+/// [ErrorReporting], a button to report the problem.
 class ErrorState extends StatelessWidget {
   const ErrorState({
     super.key,
     this.title = 'Ops, qualcosa è andato storto',
     this.message = 'Impossibile caricare i dati da unimia. Controlla la connessione e riprova.',
     required this.onRetry,
+    this.error,
   });
 
   final String title;
   final String message;
   final VoidCallback onRetry;
 
+  /// What went wrong, for the report.
+  final Object? error;
+
   @override
-  Widget build(BuildContext context) => StateMessage(
-    drawing: AppDrawing.clumsy,
-    surface: context.colors.artPeach,
-    title: title,
-    message: message,
-    actionLabel: 'Riprova',
-    actionIcon: AppIcons.refresh,
-    onAction: onRetry,
-  );
+  Widget build(BuildContext context) {
+    final reporting = ErrorReporting.maybeOf(context);
+    final report = reporting != null && reporting.canReport(error);
+    return StateMessage(
+      drawing: AppDrawing.clumsy,
+      surface: context.colors.artPeach,
+      title: title,
+      message: message,
+      actionLabel: 'Riprova',
+      actionIcon: AppIcons.refresh,
+      onAction: onRetry,
+      secondaryLabel: report ? 'Segnala il problema' : null,
+      secondaryIcon: AppIcons.report,
+      onSecondary: report ? () => reporting.onReport(context, error) : null,
+    );
+  }
+}
+
+/// Lets the [ErrorState]s below offer to report what went wrong. The design
+/// system doesn't know how reports are made: [onReport] does.
+class ErrorReporting extends InheritedWidget {
+  const ErrorReporting({
+    super.key,
+    required this.onReport,
+    required this.canReport,
+    required super.child,
+  });
+
+  final void Function(BuildContext context, Object? error) onReport;
+
+  /// False for errors that aren't worth a report, such as no network.
+  final bool Function(Object? error) canReport;
+
+  static ErrorReporting? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ErrorReporting>();
+
+  @override
+  bool updateShouldNotify(ErrorReporting oldWidget) =>
+      onReport != oldWidget.onReport || canReport != oldWidget.canReport;
 }

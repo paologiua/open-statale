@@ -26,6 +26,6 @@ class AsyncValueView<T> extends StatelessWidget {
     skipLoadingOnRefresh: true,
     data: (v) => data(context, v),
     loading: () => loading(context),
-    error: (_, __) => ErrorState(onRetry: onRetry),
+    error: (error, _) => ErrorState(onRetry: onRetry, error: error),
   );
 }

@@ -11,6 +11,8 @@ import 'package:open_statale/data/studenti_unimi/studenti_unimi_api.dart';
 import 'package:open_statale/data/timetable/timetable_api.dart';
 import 'package:open_statale/data/scraping/unimi_http_client.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
+import 'package:open_statale/diagnostics/diagnostics_log.dart';
+import 'package:open_statale/diagnostics/html_skeleton.dart';
 import 'package:open_statale/models/confirmed_registration.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/exam_result.dart';
@@ -27,13 +29,18 @@ import 'package:open_statale/models/unimi_web_page.dart';
 class ScrapingUnimiDataSource implements UnimiDataSource {
   /// [dio] can be given to stub the network in tests, and
   /// [libraryQrStore] to keep the QR codes of library bookings elsewhere
-  /// (returning null keeps them in memory only).
+  /// (returning null keeps them in memory only). The pages that don't read
+  /// as expected are noted in [diagnostics].
   ScrapingUnimiDataSource({
     Future<CookieJar> Function()? cookieJarFactory,
     this._dio,
     Future<Directory?> Function()? libraryQrStore,
+    DiagnosticsLog? diagnostics,
   }) : _cookieJarFactory = cookieJarFactory ?? _persistentCookieJar,
-       _libraryQrStore = libraryQrStore ?? _persistentQrStore;
+       _libraryQrStore = libraryQrStore ?? _persistentQrStore,
+       _diagnostics = diagnostics ?? DiagnosticsLog.shared;
+
+  final DiagnosticsLog _diagnostics;
 
   final Future<Directory?> Function() _libraryQrStore;
 
@@ -109,6 +116,39 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
 
   static bool _isCasLogin(Uri uri) => uri.toString().startsWith(casLoginUrl);
 
+  /// Notes that a page, [html] if given, didn't read as expected in
+  /// [where], with how it is built but not what it says. Returns [error],
+  /// to throw.
+  Object _unexpected(
+    String where,
+    String? html,
+    Object error, [
+    StackTrace? stack,
+  ]) {
+    _diagnostics.record(
+      DiagnosticKind.parse,
+      where: where,
+      error: error,
+      stack: stack ?? StackTrace.current,
+      skeleton: html == null ? null : htmlSkeleton(html),
+    );
+    return error;
+  }
+
+  /// [parse] of [html], noting the page if it fails.
+  T _parse<T>(String where, String html, T Function(String html) parse) {
+    try {
+      return parse(html);
+    } catch (e, stack) {
+      _unexpected(where, html, e, stack);
+      rethrow;
+    }
+  }
+
+  /// Failures of a request: the request is already in the log.
+  static bool _isNetwork(Object error) =>
+      error is DioException || error is SessionExpiredException;
+
   static bool _isPortal(Uri uri) => uri.host == Uri.parse(homeUrl).host;
 
   @override
@@ -153,7 +193,13 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     }
     final fields = UnimiHtmlParser.parseLoginFormFields(loginPage.data ?? '');
     // Under maintenance, for example: nowhere to send the password.
-    if (fields.isEmpty) throw StateError('No form in the CAS page');
+    if (fields.isEmpty) {
+      throw _unexpected(
+        'login',
+        loginPage.data,
+        StateError('No form in the CAS page'),
+      );
+    }
     fields
       ..['username'] = username
       ..['password'] = password;
@@ -200,13 +246,27 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
       _getNotices(),
       _getPlanExamList(),
     ]);
-    return UnimiHtmlParser.parseStudentData(
+    final data = _parse(
+      'parseStudentData',
       homeHtml!,
-      careerHtml: careerHtml,
-      bookingsHtml: bookingsHtml,
-      noticesHtml: noticesHtml,
-      planExamsHtml: planExamsHtml,
+      (html) => UnimiHtmlParser.parseStudentData(
+        html,
+        careerHtml: careerHtml,
+        bookingsHtml: bookingsHtml,
+        noticesHtml: noticesHtml,
+        planExamsHtml: planExamsHtml,
+      ),
     );
+    // Every student has a name: without it the page has changed, and the
+    // rest of what was read is likely missing too.
+    if (data.profile.name.isEmpty) {
+      _unexpected(
+        'parseStudentData',
+        homeHtml,
+        StateError('Home page without the student\'s name'),
+      );
+    }
+    return data;
   }
 
   /// The list of the exams of the plan still to take, only for the whole
@@ -432,7 +492,10 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
             );
           } on SessionExpiredException {
             rethrow;
-          } catch (_) {
+          } catch (e, stack) {
+            if (!_isNetwork(e)) {
+              _unexpected('parseRegistrationSummary', null, e, stack);
+            }
             // The list already has course and date.
             registrations.add(registration);
           }
@@ -499,7 +562,8 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
         response.data ?? '',
         session,
       );
-    } catch (_) {
+    } catch (e, stack) {
+      if (!_isNetwork(e)) _unexpected('parseExamSessionDetail', null, e, stack);
       return session;
     }
   }
@@ -545,17 +609,31 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     final home = await _getResultsPage(Uri.parse(examResultsUrl));
     final links = UnimiHtmlParser.examResultsLinks(home.html);
     final exams = links.exams;
-    if (exams == null) throw StateError('Exam results page not found');
+    if (exams == null) {
+      throw _unexpected(
+        'examResultsLinks',
+        home.html,
+        StateError('Exam results page not found'),
+      );
+    }
     final examsPage = await _getResultsPage(home.uri.resolve(exams));
     final intermediatePage = switch (links.intermediate) {
       final link? => await _getResultsPage(home.uri.resolve(link)),
       null => null,
     };
     return (
-      exams: UnimiHtmlParser.parseExamResults(examsPage.html),
+      exams: _parse(
+        'parseExamResults',
+        examsPage.html,
+        UnimiHtmlParser.parseExamResults,
+      ),
       intermediate: intermediatePage == null
           ? const <ExamResult>[]
-          : UnimiHtmlParser.parseExamResults(intermediatePage.html),
+          : _parse(
+              'parseExamResults',
+              intermediatePage.html,
+              UnimiHtmlParser.parseExamResults,
+            ),
     );
   }
 
@@ -567,7 +645,11 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
     if ((response.statusCode ?? 0) >= 400) {
       throw StateError('Events page returned ${response.statusCode}');
     }
-    return UnimiHtmlParser.parseEvents(response.data ?? '');
+    return _parse(
+      'parseEvents',
+      response.data ?? '',
+      UnimiHtmlParser.parseEvents,
+    );
   }
 
   Future<({Uri uri, String html})> _getResultsPage(Uri uri) async {

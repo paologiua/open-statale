@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:open_statale/diagnostics/diagnostics_interceptor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:open_statale/data/timetable/timetable_json_parser.dart';
 import 'package:open_statale/models/timetable.dart';
@@ -11,13 +12,13 @@ class TimetableApi {
   TimetableApi({Dio? dio, DateTime Function()? now})
     : _dio =
           dio ??
-          Dio(
+          (Dio(
             BaseOptions(
               baseUrl: baseUrl,
               connectTimeout: const Duration(seconds: 15),
               receiveTimeout: const Duration(seconds: 30),
             ),
-          ),
+          )..interceptors.add(DiagnosticsInterceptor())),
       _now = now ?? DateTime.now;
 
   static const baseUrl = 'https://orari.unimi.it/PortaleStudenti/';

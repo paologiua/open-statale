@@ -1,0 +1,237 @@
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_statale/data/unimi_data_source.dart';
+import 'package:open_statale/diagnostics/diagnostics_interceptor.dart';
+import 'package:open_statale/diagnostics/diagnostics_log.dart';
+import 'package:open_statale/diagnostics/diagnostics_observer.dart';
+import 'package:open_statale/diagnostics/html_skeleton.dart';
+import 'package:open_statale/diagnostics/issue_report.dart';
+
+import '../data/exam_results_fixtures.dart';
+import '../data/unimi_html_parser_test.dart' show homeHtml;
+
+const app = AppInfo(version: '1.0.0 (1)', system: 'ios 18.2');
+
+/// Answers every request with [status].
+class _StatusAdapter implements HttpClientAdapter {
+  _StatusAdapter(this.status);
+
+  final int status;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<List<int>>? requestStream,
+    Future<void>? cancelFuture,
+  ) async => ResponseBody.fromString('page of Mario Rossi', status);
+
+  @override
+  void close({bool force = false}) {}
+}
+
+void main() {
+  group('sanitize', () {
+    test('removes mail, tax code, query strings and long numbers', () {
+      final out = sanitize(
+        'mario.rossi@studenti.unimi.it RSSMRA80A01F205X '
+        'https://x.unimi.it/a?ticket=ST-1 matricola 123456',
+      );
+      expect(out, isNot(contains('mario.rossi')));
+      expect(out, isNot(contains('RSSMRA80A01F205X')));
+      expect(out, isNot(contains('ticket')));
+      expect(out, isNot(contains('123456')));
+      expect(out, contains('https://x.unimi.it/a?…'));
+    });
+
+    test('removes the given strings, whatever the case', () {
+      expect(
+        sanitize('Ciao MARIO rossi', also: ['Mario', 'Rossi']),
+        'Ciao <nome> <nome>',
+      );
+    });
+  });
+
+  test('keeps only the frames of the app, without the columns', () {
+    final stack = StackTrace.fromString(
+      '#0      parse (package:open_statale/data/a.dart:12:5)\n'
+      '#1      run (package:dio/src/dio.dart:3:1)\n'
+      '#2      load (package:open_statale/controllers/b.dart:40:9)',
+    );
+    expect(appFrames(stack), ['data/a.dart:12', 'controllers/b.dart:40']);
+  });
+
+  group('log', () {
+    test('records an error once and finds its event', () {
+      final log = DiagnosticsLog();
+      final error = StateError('boom');
+      final event = log.record(DiagnosticKind.parse, where: 'x', error: error);
+      expect(
+        log.record(DiagnosticKind.provider, where: 'y', error: error),
+        isNull,
+      );
+      expect(log.eventFor(error), same(event));
+      expect(log.events, hasLength(1));
+    });
+
+    test('keeps only the last ones', () {
+      final log = DiagnosticsLog(capacity: 2);
+      for (var i = 0; i < 3; i++) {
+        log.record(DiagnosticKind.crash, where: '$i', error: StateError('e'));
+      }
+      expect(log.events.map((e) => e.where), ['1', '2']);
+    });
+
+    test('the fingerprint ignores the numbers that change', () {
+      DiagnosticEvent at(String where) => DiagnosticEvent(
+        time: DateTime(2026),
+        kind: DiagnosticKind.http,
+        where: where,
+        type: 'HTTP 500',
+        message: '',
+      );
+      expect(at('GET a/207').fingerprint, at('GET a/208').fingerprint);
+      expect(at('GET a').fingerprint, isNot(at('GET b').fingerprint));
+    });
+
+    test('removes the personal strings from the messages', () {
+      final log = DiagnosticsLog()..personal = ['Mario'];
+      final event = log.record(
+        DiagnosticKind.parse,
+        where: 'x',
+        error: StateError('No row for Mario'),
+      );
+      expect(event!.message, isNot(contains('Mario')));
+    });
+  });
+
+  group('skeleton', () {
+    test('has the tags of the page but none of its text', () {
+      final skeleton = htmlSkeleton(homeHtml);
+      expect(skeleton, isNotEmpty);
+      for (final word
+          in RegExp(r'>([^<>]{4,})<')
+              .allMatches(homeHtml)
+              .map((m) => m.group(1)!.trim())
+              .where((w) => w.length > 3)) {
+        expect(skeleton, isNot(contains(word)));
+      }
+    });
+
+    test('writes runs of alike siblings once', () {
+      expect(
+        htmlSkeleton('<body><ul><li>a</li><li>b</li><li>c</li></ul></body>'),
+        'ul\n  li ×3\n',
+      );
+    });
+
+    test('works on the result pages', () {
+      expect(htmlSkeleton(examResultsHtml), contains('table'));
+    });
+  });
+
+  group('report', () {
+    final event = DiagnosticEvent(
+      time: DateTime(2026, 12, 28, 10, 30),
+      kind: DiagnosticKind.parse,
+      where: 'parseExamResults',
+      type: 'FormatException',
+      message: 'Unknown results table',
+      stack: const ['data/scraping/unimi_html_parser.dart:464'],
+      skeleton: 'table.results\n',
+    );
+
+    test('has the error, the system and the fingerprint', () {
+      final report = composeReport(
+        description: 'La lista dei voti è vuota',
+        app: app,
+        event: event,
+      );
+      expect(report.automatic, isTrue);
+      expect(report.title, 'FormatException in parseExamResults');
+      expect(report.body, contains('ios 18.2'));
+      expect(report.body, contains('unimi_html_parser.dart:464'));
+      expect(report.body, contains('table.results'));
+      expect(report.body, contains('fp-${event.fingerprint}'));
+      expect(report.fingerprint, event.fingerprint);
+    });
+
+    test('without the technical details, only the words', () {
+      final report = composeReport(
+        description: 'Non va',
+        app: app,
+        event: event,
+        recent: [event],
+        technical: false,
+      );
+      expect(report.body, isNot(contains('parseExamResults')));
+      expect(report.fingerprint, isNull);
+      expect(report.title, 'Non va');
+    });
+
+    test('never has the personal strings', () {
+      final report = composeReport(
+        description: 'Sono Mario Rossi, matricola 987654',
+        app: app,
+        personal: ['Mario', 'Rossi'],
+      );
+      expect(report.body, isNot(contains('Mario')));
+      expect(report.body, isNot(contains('987654')));
+      expect(report.automatic, isFalse);
+    });
+  });
+
+  test('no network and an expired session are not reported', () {
+    final offline = DioException(
+      requestOptions: RequestOptions(),
+      type: DioExceptionType.connectionError,
+    );
+    expect(isReportable(offline), isFalse);
+    expect(isReportable(const SessionExpiredException()), isFalse);
+    expect(isReportable(StateError('x')), isTrue);
+    expect(isReportable(null), isTrue);
+  });
+
+  group('observer', () {
+    Future<DiagnosticsLog> fail(Object error) async {
+      final log = DiagnosticsLog();
+      final provider = FutureProvider<int>(
+        (ref) async => throw error,
+        name: 'failingProvider',
+      );
+      final container = ProviderContainer(
+        observers: [DiagnosticsObserver(log)],
+        retry: (_, _) => null,
+      );
+      addTearDown(container.dispose);
+      await expectLater(container.read(provider.future), throwsA(error));
+      return log;
+    }
+
+    test('records the providers that fail', () async {
+      final log = await fail(StateError('boom'));
+      expect(log.last?.where, 'failingProvider');
+      expect(log.last?.kind, DiagnosticKind.provider);
+    });
+
+    test('not an expired session', () async {
+      final log = await fail(const SessionExpiredException());
+      expect(log.events, isEmpty);
+    });
+  });
+
+  test('the interceptor keeps the path, not the query or the page', () async {
+    final log = DiagnosticsLog();
+    final dio = Dio()
+      ..httpClientAdapter = _StatusAdapter(404)
+      ..interceptors.add(DiagnosticsInterceptor(log));
+    await expectLater(
+      dio.get<String>('https://unimia.unimi.it/portal/a?ticket=ST-123'),
+      throwsA(isA<DioException>()),
+    );
+    final event = log.last!;
+    expect(event.where, 'GET unimia.unimi.it/portal/a');
+    expect(event.type, 'HTTP 404');
+    expect(event.message, isEmpty);
+  });
+}

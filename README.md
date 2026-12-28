@@ -34,6 +34,13 @@ courses' Telegram groups, and Google reCAPTCHA, which the library booking
 requires. Saving your password,
 to stay signed in, is optional; when enabled, it is kept in the system keychain.
 
+Problem reports are sent only when you tap "Invia", after reading exactly what
+will be sent. They go through a small Cloudflare Worker
+([`tool/report-worker`](tool/report-worker)) and become public issues of this
+repository on GitHub. Technical details, if you attach them, never include
+pages, cookies or the query strings of addresses. Your name, student number,
+e-mail and tax code, and any long number, are removed.
+
 ## Development
 
 Requirements: Flutter (stable channel) with Dart 3.14 or later.

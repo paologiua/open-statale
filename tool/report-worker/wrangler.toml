@@ -1,0 +1,17 @@
+# The Worker that turns the app's problem reports into GitHub issues, so
+# that the app holds no token. See README.md.
+name = "open-statale-report"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+GITHUB_REPO = "paologiua/open-statale"
+
+# At most 3 reports a minute from the same address.
+[[ratelimits]]
+name = "REPORTS"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 3
+  period = 60

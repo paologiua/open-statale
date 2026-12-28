@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
@@ -5,18 +6,48 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_statale/controllers/theme_mode_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
+import 'package:open_statale/diagnostics/diagnostics_log.dart';
+import 'package:open_statale/diagnostics/diagnostics_observer.dart';
+import 'package:open_statale/diagnostics/issue_report.dart';
+import 'package:open_statale/features/report/report_screen.dart';
 import 'package:open_statale/features/lock/lock_gate.dart';
 import 'package:open_statale/l10n/app_localizations.dart';
 import 'package:open_statale/routes.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _recordCrashes(DiagnosticsLog.shared);
   await Hive.initFlutter();
 
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
-  runApp(const ProviderScope(retry: noRetry, child: OpenStataleApp()));
+  runApp(
+    ProviderScope(
+      retry: noRetry,
+      observers: [DiagnosticsObserver()],
+      child: const OpenStataleApp(),
+    ),
+  );
+}
+
+/// The errors nobody caught go to [log] too, to be reported. Flutter still
+/// prints them as before.
+void _recordCrashes(DiagnosticsLog log) {
+  final present = FlutterError.onError;
+  FlutterError.onError = (details) {
+    log.record(
+      DiagnosticKind.crash,
+      where: details.library ?? 'Flutter',
+      error: details.exception,
+      stack: details.stack,
+    );
+    present?.call(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    log.record(DiagnosticKind.crash, where: 'Dart', error: error, stack: stack);
+    return false;
+  };
 }
 
 /// Riverpod 3 retries a failed provider up to 10 times by itself. Not here:
@@ -48,7 +79,11 @@ class OpenStataleApp extends ConsumerWidget {
           ),
           child: FTheme(
             data: forui,
-            child: LockGate(child: child!),
+            child: ErrorReporting(
+              canReport: isReportable,
+              onReport: openReport,
+              child: LockGate(child: child!),
+            ),
           ),
         );
       },

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:open_statale/diagnostics/diagnostics_interceptor.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/timetable.dart';
 
@@ -10,13 +11,13 @@ class StudentiUnimiApi {
   StudentiUnimiApi({Dio? dio})
     : _dio =
           dio ??
-          Dio(
+          (Dio(
             BaseOptions(
               baseUrl: baseUrl,
               connectTimeout: const Duration(seconds: 15),
               receiveTimeout: const Duration(seconds: 30),
             ),
-          );
+          )..interceptors.add(DiagnosticsInterceptor()));
 
   static const baseUrl = 'https://api.studentiunimi.it/api/';
 

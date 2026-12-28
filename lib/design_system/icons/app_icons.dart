@@ -89,6 +89,7 @@ abstract final class AppIcons {
   static const IconData copy = PhosphorIconsRegular.copy;
   static const IconData refresh = PhosphorIconsRegular.arrowClockwise;
   static const IconData error = PhosphorIconsRegular.warningCircle;
+  static const IconData report = PhosphorIconsRegular.bug;
 
   // Two-tone, large on a card of their own
   static const AppDuotoneIcon results = PhosphorIconsDuotone.listChecks;

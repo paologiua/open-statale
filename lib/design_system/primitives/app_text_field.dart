@@ -21,6 +21,8 @@ class AppTextField extends StatelessWidget {
     this.enabled = true,
     this.suffix,
     this.inputFormatters,
+    this.minLines,
+    this.maxLines = 1,
   }) : password = false;
 
   /// A password field, with the show/hide toggle.
@@ -34,6 +36,8 @@ class AppTextField extends StatelessWidget {
     this.onSubmit,
     this.enabled = true,
   }) : password = true,
+       minLines = null,
+       maxLines = 1,
        suffix = null,
        inputFormatters = null,
        keyboardType = TextInputType.visiblePassword,
@@ -54,6 +58,12 @@ class AppTextField extends StatelessWidget {
   /// large text it goes below the field, to leave room for typing.
   final String? suffix;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// More than one line makes a text to write freely, with autocorrect.
+  final int? minLines;
+  final int maxLines;
+
+  bool get _multiline => maxLines != 1;
 
   @override
   Widget build(BuildContext context) {
@@ -91,10 +101,14 @@ class AppTextField extends StatelessWidget {
             ),
       inputFormatters: inputFormatters,
       validator: validator,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
+      keyboardType:
+          keyboardType ?? (_multiline ? TextInputType.multiline : null),
+      textInputAction: _multiline ? TextInputAction.newline : textInputAction,
       autofillHints: autofillHints,
-      autocorrect: false,
+      autocorrect: _multiline,
+      enableSuggestions: _multiline,
+      minLines: minLines,
+      maxLines: maxLines,
       onSubmit: onSubmit,
       enabled: enabled,
       autovalidateMode: AutovalidateMode.onUserInteraction,

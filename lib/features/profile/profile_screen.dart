@@ -191,6 +191,12 @@ class ProfileOverview extends ConsumerWidget {
             trailing: _outside,
             onPress: () => openLink(context, ref, helpUrl),
           ),
+          AppTile(
+            leading: AppIcon.tinted(AppIcons.report, tint: colors.peach),
+            title: 'Segnala un problema',
+            subtitle: 'Qualcosa non funziona nell\'app',
+            onPress: () => Navigator.of(context).pushNamed('/report'),
+          ),
         ],
       ),
       AppTileGroup(

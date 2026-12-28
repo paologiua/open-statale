@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:open_statale/diagnostics/diagnostics_interceptor.dart';
 import 'package:open_statale/data/course_info/course_info_html_parser.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/course_matching.dart';
@@ -9,7 +10,7 @@ class CourseInfoApi {
   CourseInfoApi({Dio? dio})
     : _dio =
           dio ??
-          Dio(
+          (Dio(
             BaseOptions(
               baseUrl: baseUrl,
               connectTimeout: const Duration(seconds: 15),
@@ -17,7 +18,7 @@ class CourseInfoApi {
               // Pages that don't exist answer 404: no exception for them.
               validateStatus: (status) => status != null && status < 500,
             ),
-          );
+          )..interceptors.add(DiagnosticsInterceptor()));
 
   static const baseUrl = 'https://www.unimi.it/';
   static const catalogPath = 'it/corsi/insegnamenti-dei-corsi-di-laurea';

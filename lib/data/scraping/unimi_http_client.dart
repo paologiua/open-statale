@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+import 'package:open_statale/diagnostics/diagnostics_interceptor.dart';
 
 /// HTTP client for the unimia portal and the CAS login.
 ///
@@ -23,7 +24,9 @@ class UnimiHttpClient {
             'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'it-IT,it;q=0.9',
       });
-    _dio.interceptors.add(CookieManager(_cookieJar));
+    _dio.interceptors
+      ..add(CookieManager(_cookieJar))
+      ..add(DiagnosticsInterceptor());
   }
 
   /// The browser the requests claim to come from. The app's web view uses

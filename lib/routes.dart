@@ -9,6 +9,7 @@ import 'package:open_statale/features/library/library_reservation_screen.dart';
 import 'package:open_statale/features/library/library_room_screen.dart';
 import 'package:open_statale/features/notices/notice_detail_screen.dart';
 import 'package:open_statale/features/profile/profile_screen.dart';
+import 'package:open_statale/features/report/report_screen.dart';
 import 'package:open_statale/features/shell/main_shell.dart';
 import 'package:open_statale/features/splash/splash_screen.dart';
 import 'package:open_statale/features/timetable/lesson_screen.dart';
@@ -28,4 +29,5 @@ final Map<String, WidgetBuilder> routes = {
   '/library-reservation-pdf': (context) => const LibraryPdfScreen(),
   '/lesson': (context) => const LessonScreen(),
   '/course-info': (context) => const CourseInfoScreen(),
+  '/report': (context) => const ReportScreen(),
 };

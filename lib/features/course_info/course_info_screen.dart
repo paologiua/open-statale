@@ -46,9 +46,10 @@ class _CourseInfoScreenState extends ConsumerState<CourseInfoScreen> {
         .when(
           skipLoadingOnRefresh: true,
           loading: () => _page(args, child: const _Loading()),
-          error: (_, __) => _page(
+          error: (error, _) => _page(
             args,
             child: ErrorState(
+              error: error,
               onRetry: () => ref.invalidate(teachingYearsProvider),
             ),
           ),
@@ -89,11 +90,12 @@ class _CourseInfoScreenState extends ConsumerState<CourseInfoScreen> {
     return value.when(
       skipLoadingOnRefresh: false,
       loading: () => page(child: const _Loading()),
-      error: (_, __) => page(
+      error: (error, _) => page(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ErrorState(
+              error: error,
               message:
                   'Impossibile caricare la pagina del corso da unimi.it. '
                   'Controlla la connessione e riprova.',

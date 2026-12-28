@@ -57,6 +57,7 @@ dependencies:
   flutter_svg: ^2.6.0
   local_auth: ^3.0.4
   local_auth_android: ^2.4.0
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

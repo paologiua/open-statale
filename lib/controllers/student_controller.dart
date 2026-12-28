@@ -2,7 +2,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
+import 'package:open_statale/diagnostics/diagnostics_log.dart';
 import 'package:open_statale/controllers/source_loader.dart';
+import 'package:open_statale/models/profile_data.dart';
 import 'package:open_statale/models/student_data.dart';
 
 part 'student_controller.g.dart';
@@ -17,9 +19,18 @@ class StudentController extends _$StudentController {
         (auth) => auth.value == AuthStatus.loggedIn,
       ),
     );
-    if (!loggedIn) throw const SessionExpiredException();
+    final log = DiagnosticsLog.shared;
+    if (!loggedIn) {
+      log.personal = const [];
+      throw const SessionExpiredException();
+    }
 
-    return loadFromSource(ref, (source) => source.fetchStudentData());
+    final data = await loadFromSource(
+      ref,
+      (source) => source.fetchStudentData(),
+    );
+    log.personal = personalStrings(data.profile);
+    return data;
   }
 
   /// Downloads the data again (pull-to-refresh).
@@ -28,3 +39,13 @@ class StudentController extends _$StudentController {
     await future;
   }
 }
+
+/// What of [profile] must never be in a problem report: the name, word by
+/// word, the student number and the mail. Tax codes and long numbers are
+/// found anyway.
+List<String> personalStrings(ProfileData profile) => [
+  profile.name,
+  ...profile.name.split(RegExp(r'\s+')),
+  profile.serialNumber,
+  profile.email,
+];
