@@ -143,11 +143,16 @@ export function parse(text: string): Report | string {
   if (r.fingerprint !== undefined && r.kind !== "auto") {
     return "bad fingerprint";
   }
+  const body = tagsOfTheApp(quiet(r.body));
+  // The fingerprint written in the body is the one duplicates are found
+  // by: it must be the one sent, and there only when one is sent.
+  const written = body.match(/^<sub>Fingerprint: `fp-([0-9a-f]{8})`<\/sub>$/m)?.[1];
+  if (written !== r.fingerprint) return "bad fingerprint";
   return {
     kind: r.kind,
     // One line: GitHub titles have no newlines.
     title: quiet(r.title.replace(/\s+/g, " ").trim().slice(0, maxTitle)),
-    body: tagsOfTheApp(quiet(r.body)),
+    body,
     fingerprint: r.fingerprint,
   };
 }
@@ -196,7 +201,12 @@ export function tagsOfTheApp(body: string): string {
   if (at < 0) return body;
   const description = body
     .slice(0, at)
-    .replace(/^(\s*)(`{3}|~{3})/gm, (_m, space, fence) => `${space}${fence[0]}\u200b${fence.slice(1)}`);
+    // Not a fingerprint: duplicates must not be sent to a report the
+    // user wrote.
+    .replace(/fp-(?=[0-9a-f])/gi, "fp-\u200b")
+    // Spaces on the same line only: "\s*" would scan the blank lines
+    // after each line start again, in time growing with their square.
+    .replace(/^([ \t]*)(`{3}|~{3})/gm, (_m, space, fence) => `${space}${fence[0]}\u200b${fence.slice(1)}`);
   const app = body
     .slice(at)
     .split("\n")
