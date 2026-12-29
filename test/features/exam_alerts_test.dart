@@ -5,7 +5,6 @@ import 'package:open_statale/controllers/exam_alerts_controller.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/course_info/course_info_screen.dart';
-import 'package:open_statale/features/exam_sessions/exam_format.dart';
 import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/models/exam_session.dart';
@@ -29,6 +28,16 @@ const _later = ExamSession(
 const _alert = (code: 'F1X01', date: '29/03/2099');
 const _name = 'ARCHITETTURA DEGLI ELABORATORI E SISTEMI OPERATIVI';
 const _title = 'Architettura degli elaboratori e sistemi operativi';
+
+/// The bells of the page, filled or not.
+final _bells = find.byWidgetPredicate(
+  (w) =>
+      w is AppIcon &&
+      (w.icon == AppIcons.alert || w.icon == AppIcons.alertActive),
+);
+final _onBells = find.byWidgetPredicate(
+  (w) => w is AppIcon && w.icon == AppIcons.alertActive,
+);
 
 void main() {
   Future<void> open(
@@ -54,55 +63,41 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the alert of a session is set and removed', (tester) async {
+  testWidgets('the bell of a session is lit and put out', (tester) async {
     final store = FakeExamAlertsStore();
     await open(tester, alerts: store);
-    // Not on the one that is open.
-    expect(find.byType(AppSwitch), findsOneWidget);
+    // Both on the open one and on the one to come.
+    expect(_bells, findsNWidgets(2));
+    expect(_onBells, findsNothing);
+    expect(find.textContaining('Tra '), findsNothing);
 
-    await tester.tap(find.text('Avvisami quando aprono'));
+    final later = find.bySemanticsLabel(
+      'Avvisami in Home quando aprono le iscrizioni per il 29/03/2099',
+    );
+    await tester.tap(later);
     await tester.pumpAndSettle();
-    expect(find.text('Ti avviso il 01/03/2099'), findsOneWidget);
+    expect(_onBells, findsOneWidget);
     expect(store.saved, {_alert});
 
-    await tester.tap(find.text('Ti avviso il 01/03/2099'));
+    await tester.tap(later);
     await tester.pumpAndSettle();
-    expect(find.text('Avvisami quando aprono'), findsOneWidget);
+    expect(_onBells, findsNothing);
     expect(store.saved, isEmpty);
   });
 
-  testWidgets('once open, the switch stays until the page is left', (
-    tester,
-  ) async {
-    const alert = (code: 'F1X01', date: '08/01/2099');
-    final store = FakeExamAlertsStore({alert});
+  testWidgets('the bell of an open session puts it on Home', (tester) async {
+    final store = FakeExamAlertsStore();
     await open(tester, sessions: const [_open], alerts: store);
-    bool on() => tester.widget<AppSwitch>(find.byType(AppSwitch)).value;
-    final toggle = find.text('Avviso in Home');
-
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(on(), isFalse);
-    expect(store.saved, isEmpty);
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    expect(on(), isTrue);
-    expect(store.saved, {alert});
-
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator).last)
-      ..pop();
-    await tester.pumpAndSettle();
-    navigator.pushNamed(
-      '/exam-sessions',
-      arguments: const ExamSessionsArgs(
-        PlanExam(code: 'F1X01', name: _name, sessions: [_open]),
+    await tester.tap(
+      find.bySemanticsLabel(
+        'Mostra in Home le iscrizioni aperte per il 08/01/2099',
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(SubjectPage), findsOneWidget);
-    expect(find.byType(AppSwitch), findsNothing);
+    expect(store.saved, {(code: 'F1X01', date: '08/01/2099')});
+    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(BellCard), findsOneWidget);
   });
 
   testWidgets('Home shows the open one until the alert is removed', (
@@ -117,7 +112,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final card = find.byType(BookmarkCard);
+    final card = find.byType(BellCard);
     expect(
       find.descendant(of: card, matching: find.text(_title)),
       findsOneWidget,
@@ -133,7 +128,7 @@ void main() {
     await tester.tap(card);
     await tester.pumpAndSettle();
     expect(find.byType(SubjectPage), findsOneWidget);
-    await tester.tap(find.text('Avviso in Home'));
+    await tester.tap(_onBells);
     await tester.pumpAndSettle();
     tester.state<NavigatorState>(find.byType(Navigator).last).pop();
     await tester.pumpAndSettle();
@@ -185,8 +180,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Iscrizioni aperte per 2 esami'), findsOneWidget);
-    final card = find.byType(BookmarkCard);
+    expect(find.text('Aperte per 2 esami'), findsOneWidget);
+    final card = find.byType(BellCard);
     await tester.ensureVisible(card);
     await tester.pumpAndSettle();
     await tester.tap(card);
@@ -195,33 +190,7 @@ void main() {
     expect(find.text('Cerca un altro esame'), findsOneWidget);
   });
 
-  testWidgets('the switch opens and closes smoothly', (tester) async {
-    const alert = (code: 'F1X01', date: '08/01/2099');
-    final store = FakeExamAlertsStore({alert});
-    await open(tester, sessions: const [_open], alerts: store);
-    final alerts = ProviderScope.containerOf(
-      tester.element(find.byType(SubjectPage)),
-    ).read(examAlertsProvider.notifier);
-    double height() => tester.getSize(find.byType(AppCard)).height;
-    final whole = height();
-    // Not from the page, which would keep the switch.
-    await alerts.set(alert, on: false);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 150));
-    final closing = height();
-    await tester.pumpAndSettle();
-    final without = height();
-    expect(closing, allOf(lessThan(whole), greaterThan(without)));
-
-    await alerts.set(alert, on: true);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    expect(height(), allOf(lessThan(whole), greaterThan(without)));
-    await tester.pumpAndSettle();
-    expect(height(), whole);
-  });
-
-  testWidgets('no switch when nothing may open', (tester) async {
+  testWidgets('no bell when nothing may open', (tester) async {
     await open(
       tester,
       sessions: const [
@@ -233,18 +202,16 @@ void main() {
         ),
       ],
     );
-    expect(find.byType(AppSwitch), findsNothing);
+    expect(_bells, findsNothing);
     expect(find.text('Iscriviti sul sito'), findsNothing);
   });
 
-  testWidgets('no switch for an exam that Home does not follow', (
-    tester,
-  ) async {
+  testWidgets('no bell for an exam that Home does not follow', (tester) async {
     await open(tester, plan: const []);
-    expect(find.byType(AppSwitch), findsNothing);
+    expect(_bells, findsNothing);
   });
 
-  testWidgets('no switch for a session the student is registered for', (
+  testWidgets('no bell for a session the student is registered for', (
     tester,
   ) async {
     await open(
@@ -252,10 +219,10 @@ void main() {
       name: 'RETI DI CALCOLATORI',
       sessions: const [ExamSession(date: '20/01/2027', hasDetail: true)],
     );
-    expect(find.byType(AppSwitch), findsNothing);
+    expect(_bells, findsNothing);
   });
 
-  testWidgets('scrolling, the bar takes the name and the button shrinks', (
+  testWidgets('scrolling, the bar takes the name and keeps the info', (
     tester,
   ) async {
     tester.view
@@ -266,7 +233,8 @@ void main() {
     final bar = find.byType(PinnedHeaderSliver).last;
     Finder inBar(String text) =>
         find.descendant(of: bar, matching: find.text(text));
-    expect(inBar('Info corso'), findsOneWidget);
+    final info = find.bySemanticsLabel('Info corso');
+    expect(info.hitTestable(), findsOneWidget);
     expect(inBar(_title), findsNothing);
 
     final page = tester.state<ScrollableState>(
@@ -279,17 +247,12 @@ void main() {
     );
     page.position.jumpTo(page.position.maxScrollExtent);
     await tester.pumpAndSettle();
-    expect(inBar('Info corso'), findsNothing);
     expect(inBar(_title), findsOneWidget);
     expect(inBar('Appelli'), findsOneWidget);
-    expect(
-      tester.getSize(find.byType(HeroPill)),
-      const Size.square(HeroButton.size),
-    );
     // The footer hasn't moved.
     expect(find.text('Iscriviti sul sito').hitTestable(), findsOneWidget);
 
-    await tester.tap(find.byType(HeroPill));
+    await tester.tap(info);
     await tester.pumpAndSettle();
     expect(find.byType(CourseInfoScreen), findsOneWidget);
   });
@@ -319,7 +282,7 @@ void main() {
       expect(tester.takeException(), isNull);
       // Above the footer.
       expect(
-        tester.getRect(find.byType(AppSwitch)).bottom,
+        tester.getRect(_bells.last).bottom,
         lessThan(tester.getRect(find.byType(AppButton)).top),
       );
     });
@@ -336,17 +299,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.saved, isEmpty);
     expect(store.owner, isNull);
-  });
-
-  test('says when it will tell', () {
-    final today = DateTime(2099, 2, 1);
-    expect(
-      alertLabel(_later, on: true, today: today),
-      'Ti avviso il 01/03/2099',
-    );
-    expect(
-      alertLabel(const ExamSession(date: '29/03/2099'), on: true, today: today),
-      'Ti avviso quando aprono',
-    );
   });
 }

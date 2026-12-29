@@ -33,15 +33,10 @@ bool isBookedFor(
   );
 }
 
-/// By the switch of a session: what it is for, then what will happen.
-String alertLabel(ExamSession session, {required bool on, DateTime? today}) {
-  if (session.canRegister) return 'Avviso in Home';
-  if (!on) return 'Avvisami quando aprono';
-  final opens = session.opensDay;
-  return opens != null && opens.isAfter(today ?? DateTime.now())
-      ? 'Ti avviso il ${session.opensOn}'
-      : 'Ti avviso quando aprono';
-}
+/// What the bell of a session says to a screen reader.
+String alertLabel(ExamSession session) => session.canRegister
+    ? 'Mostra in Home le iscrizioni aperte per il ${session.date}'
+    : 'Avvisami in Home quando aprono le iscrizioni per il ${session.date}';
 
 /// "Iscrizioni fino al 18 gennaio", "" if the day isn't known.
 String closingLine(DateTime? day, {required DateTime now}) =>

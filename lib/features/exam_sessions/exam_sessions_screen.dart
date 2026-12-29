@@ -6,7 +6,6 @@ import 'package:open_statale/controllers/student_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/exam_sessions/exam_format.dart';
 import 'package:open_statale/features/shared/course_look.dart';
-import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/course_info.dart';
@@ -27,10 +26,6 @@ class ExamSessionsScreen extends ConsumerStatefulWidget {
 class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
   /// Asked for by the student, even if nothing was missing.
   bool _refreshed = false;
-
-  /// The alerts switched here: an open session keeps its switch until the page
-  /// is left, to think again.
-  final _switched = <ExamAlert>{};
 
   Future<void> _refresh(ExamSessionsProvider provider) async {
     setState(() => _refreshed = true);
@@ -176,20 +171,14 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     required bool canAlert,
   }) {
     final alert = (code: exam.code, date: session.date);
-    final on = alerts.contains(alert);
+    // Whether it may still open is said by its details.
     final shown =
-        canAlert &&
-        !loading &&
-        (session.mayOpen() ||
-            session.canRegister && (on || _switched.contains(alert)));
+        canAlert && (session.canRegister || !loading && session.mayOpen());
     return _SessionCard(
       session: session,
       loading: loading,
-      alert: shown ? on : null,
-      onAlert: (on) {
-        _switched.add(alert);
-        ref.read(examAlertsProvider.notifier).set(alert, on: on);
-      },
+      alert: shown ? alerts.contains(alert) : null,
+      onAlert: (on) => ref.read(examAlertsProvider.notifier).set(alert, on: on),
     );
   }
 }
@@ -219,15 +208,15 @@ class _RegisterFooter extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const AppText.caption(
+              "L'iscrizione si conferma sul sito dell'Ateneo",
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.sm),
             AppButton(
               label: 'Iscriviti sul sito',
               icon: AppIcons.link,
               onPress: onPress,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            const AppText.caption(
-              "L'iscrizione si conferma sul sito dell'Ateneo",
-              textAlign: TextAlign.center,
             ),
           ],
         ),
@@ -269,8 +258,7 @@ class _SessionCard extends StatelessWidget {
   /// Its time, place and registration window are on their way.
   final bool loading;
 
-  /// Whether the student wants to be told when registration opens, null when
-  /// there is nothing to be told.
+  /// Whether Home shows it while registration is open, null when it can't.
   final bool? alert;
   final ValueChanged<bool> onAlert;
 
@@ -278,10 +266,6 @@ class _SessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final open = session.canRegister;
-    final countdown = switch (session.day) {
-      final day? => daysUntil(day),
-      null => '',
-    };
     final details = [
       if (session.kind.isNotEmpty) sentenceCase(session.kind),
       if (session.time.isNotEmpty) 'ore ${session.time}',
@@ -291,88 +275,69 @@ class _SessionCard extends StatelessWidget {
 
     return AppCard(
       tint: open ? colors.mint : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: EdgeInsets.zero,
+      child: Stack(
         children: [
-          MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  // On two lines when the text is large.
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpacing.md,
-                    children: [
-                      AppText(
-                        session.date,
-                        variant: AppTextVariant.title,
-                        color: open ? colors.mint.foreground : null,
-                      ),
-                      if (countdown.isNotEmpty)
-                        AppBadge(
-                          label: countdown,
-                          tint: open ? colors.mint : colors.violet,
-                        ),
-                    ],
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    // The bell is beside it.
+                    padding: const EdgeInsets.only(right: _Bell.size),
+                    child: AppText(
+                      session.date,
+                      variant: AppTextVariant.title,
+                      color: open ? colors.mint.foreground : null,
+                    ),
                   ),
-                ),
-                if (details.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  AppText(details.join(' · ')),
+                  if (details.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    AppText(details.join(' · ')),
+                  ],
+                  if (session.president.isNotEmpty)
+                    AppText(
+                      'Presidente: ${personName(session.president)}',
+                      variant: AppTextVariant.bodySmall,
+                      tone: AppTextTone.muted,
+                    ),
+                  if (loading) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    // As tall as the line that takes its place.
+                    Semantics(
+                      label: 'Carico i dettagli',
+                      child: const AppSkeleton(width: 180, height: 20),
+                    ),
+                  ] else if (status.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    AppText(
+                      status,
+                      variant: open
+                          ? AppTextVariant.bodyStrong
+                          : AppTextVariant.bodySmall,
+                      color: open ? colors.mint.foreground : null,
+                      tone: open ? null : AppTextTone.muted,
+                    ),
+                  ],
                 ],
-                if (session.president.isNotEmpty)
-                  AppText(
-                    'Presidente: ${personName(session.president)}',
-                    variant: AppTextVariant.bodySmall,
-                    tone: AppTextTone.muted,
-                  ),
-                if (loading) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  // As tall as the line that takes its place.
-                  Semantics(
-                    label: 'Carico i dettagli',
-                    child: const AppSkeleton(width: 180, height: 20),
-                  ),
-                ] else if (status.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  AppText(
-                    status,
-                    variant: open
-                        ? AppTextVariant.bodyStrong
-                        : AppTextVariant.bodySmall,
-                    color: open ? colors.mint.foreground : null,
-                    tone: open ? null : AppTextTone.muted,
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
-          // It comes with the details, when the card is already on screen.
-          AnimatedSwitcher(
-            duration: AppMotion.reduced(context)
-                ? Duration.zero
-                : AppMotion.medium,
-            reverseDuration: AppMotion.reduced(context)
-                ? Duration.zero
-                : AppMotion.fast,
-            switchInCurve: AppMotion.enter,
-            switchOutCurve: AppMotion.exit,
-            transitionBuilder: (child, animation) => SizeTransition(
-              sizeFactor: animation,
-              alignment: Alignment.topCenter,
-              child: FadeTransition(opacity: animation, child: child),
+          Positioned(
+            top: AppSpacing.sm,
+            right: AppSpacing.xs,
+            // It comes with the details, when the card is already on screen.
+            child: AnimatedSwitcher(
+              duration: AppMotion.reduced(context)
+                  ? Duration.zero
+                  : AppMotion.medium,
+              child: switch (alert) {
+                final on? => _Bell(session: session, on: on, onChange: onAlert),
+                null => const SizedBox.shrink(),
+              },
             ),
-            child: switch (alert) {
-              final on? => _AlertRow(
-                session: session,
-                on: on,
-                onChange: onAlert,
-              ),
-              null => const SizedBox(width: double.infinity),
-            },
           ),
         ],
       ),
@@ -380,14 +345,15 @@ class _SessionCard extends StatelessWidget {
   }
 }
 
-/// "Avvisami quando aprono" with its switch, below a line. The whole row
-/// toggles.
-class _AlertRow extends StatelessWidget {
-  const _AlertRow({
+/// Filled while Home shows the session, or will once registration opens.
+class _Bell extends StatelessWidget {
+  const _Bell({
     required this.session,
     required this.on,
     required this.onChange,
   });
+
+  static const size = AppSpacing.touchTarget;
 
   final ExamSession session;
   final bool on;
@@ -396,62 +362,21 @@ class _AlertRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final open = session.canRegister;
-    final label = alertLabel(session, on: on);
-    final color = open
-        ? colors.mint.foreground
-        : on
-        ? colors.primaryText
-        : null;
-    return Container(
-      margin: const EdgeInsets.only(top: AppSpacing.md),
-      decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(
-            color: open
-                ? colors.mint.foreground.withValues(alpha: 0.2)
-                : colors.border,
-          ),
-        ),
-      ),
-      padding: const EdgeInsets.only(top: AppSpacing.xs),
-      child: MergeSemantics(
-        child: Semantics(
-          toggled: on,
-          child: AppPressable(
-            onPress: () => onChange(!on),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: AppSpacing.touchTarget,
-              ),
-              child: Row(
-                children: [
-                  AppIcon(
-                    AppIcons.notice,
-                    size: 20,
-                    color: color ?? colors.mutedForeground,
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: AppText(
-                      label,
-                      variant: on
-                          ? AppTextVariant.bodyStrong
-                          : AppTextVariant.body,
-                      color: color,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  ExcludeSemantics(
-                    child: IgnorePointer(
-                      child: AppSwitch(
-                        value: on,
-                        semanticLabel: label,
-                        onChange: (_) {},
-                      ),
-                    ),
-                  ),
-                ],
+    return MergeSemantics(
+      child: Semantics(
+        toggled: on,
+        child: AppPressable(
+          semanticLabel: alertLabel(session),
+          scale: 0.85,
+          onPress: () => onChange(!on),
+          child: SizedBox.square(
+            dimension: size,
+            child: Center(
+              child: AppIcon(
+                on ? AppIcons.alertActive : AppIcons.alert,
+                color: session.canRegister
+                    ? colors.mint.foreground
+                    : colors.primaryText,
               ),
             ),
           ),

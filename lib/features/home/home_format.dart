@@ -117,23 +117,16 @@ List<ExamToTake> openAlerts(
   ]..sort(byClosing);
 }
 
-/// What the [open] ones are: "Iscrizioni aperte per 2 esami".
-String openAlertsLabel(List<ExamToTake> open) => open.length == 1
-    ? 'Iscrizioni aperte'
-    : 'Iscrizioni aperte per ${open.length} esami';
+/// What the [open] ones are: "Iscrizioni aperte", "Aperte per 2 esami".
+String openAlertsLabel(List<ExamToTake> open) =>
+    open.length == 1 ? 'Iscrizioni aperte' : 'Aperte per ${open.length} esami';
 
-/// Below the first of the [open] ones: until when, and how many others there
-/// are.
+/// Below the first of the [open] ones: until when.
 String openAlertsLine(List<ExamToTake> open, {required DateTime now}) {
   final last = open.first.session.closesDay;
-  final line = [
-    if (last != null) untilDay(last, now: now),
-    if (open.length == 2) 'e un altro esame',
-    if (open.length > 2) 'e altri ${open.length - 1} esami',
-  ].join(', ');
-  return line.isEmpty
-      ? 'Vedi gli appelli'
-      : line[0].toUpperCase() + line.substring(1);
+  if (last == null) return 'Vedi gli appelli';
+  final line = untilDay(last, now: now);
+  return line[0].toUpperCase() + line.substring(1);
 }
 
 /// The drawing of an exam by how near it is: calm when far, studying when

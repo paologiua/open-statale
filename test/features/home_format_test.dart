@@ -85,21 +85,16 @@ void main() {
       expect(found({(code: 'B', date: '28/02/2027')}, booked), isEmpty);
     });
 
-    test('says until when and how many others', () {
+    test('says until when and for how many', () {
       ExamToTake one(String closes) =>
           (exam: exams.first, session: session('20/02/2027', closes: closes));
       String line(String closes, int count) =>
           openAlertsLine(List.filled(count, one(closes)), now: now);
       expect(line('02/02/2027', 1), 'Fino al 2 febbraio');
-      expect(line('08/02/2027', 2), "Fino all'8 febbraio, e un altro esame");
-      expect(line('02/02/2027', 3), 'Fino al 2 febbraio, e altri 2 esami');
+      expect(line('08/02/2027', 2), "Fino all'8 febbraio");
       expect(line('', 1), 'Vedi gli appelli');
-      expect(line('', 2), 'E un altro esame');
       expect(openAlertsLabel([one('')]), 'Iscrizioni aperte');
-      expect(
-        openAlertsLabel([one(''), one('')]),
-        'Iscrizioni aperte per 2 esami',
-      );
+      expect(openAlertsLabel([one(''), one('')]), 'Aperte per 2 esami');
     });
   });
 

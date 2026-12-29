@@ -50,9 +50,8 @@ class BandBar {
   static const height = 70.0;
 }
 
-/// Something to open from a [BandBar]: a pill with its [label] on the band,
-/// the [icon] alone once the panel has taken the bar in, to leave the room to
-/// the title.
+/// Something to open from a [BandBar]: its [icon] in a circle. The
+/// [label] is for screen readers.
 class BandAction {
   const BandAction({
     required this.icon,
@@ -391,9 +390,9 @@ class _BandPageState extends State<BandPage> {
               HeroScope(
                 covered: covered,
                 dark: dark,
-                child: HeroPill(
+                child: HeroButton(
                   icon: action.icon,
-                  label: action.label,
+                  semanticLabel: action.label,
                   onPress: action.onPress,
                 ),
               ),

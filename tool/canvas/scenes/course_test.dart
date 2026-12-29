@@ -12,7 +12,7 @@ void main() {
     // Not open yet: folded.
     await s.tap('Mostra');
     await s.tap('Ingegneria del software');
-    await s.tap('Info corso');
+    await s.label('Info corso');
     await s.pumpAll();
   }
 

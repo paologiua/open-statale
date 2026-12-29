@@ -68,6 +68,7 @@ class AppDuotoneGlyph extends StatelessWidget {
     required this.tint,
     required this.size,
     this.color,
+    this.fillOpacity = 0.4,
   });
 
   final AppDuotoneIcon icon;
@@ -77,6 +78,9 @@ class AppDuotoneGlyph extends StatelessWidget {
   /// Of the lines. Defaults to the one of the text.
   final Color? color;
 
+  /// Of the soft fill, lighter on a large icon.
+  final double fillOpacity;
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: Stack(
@@ -84,7 +88,7 @@ class AppDuotoneGlyph extends StatelessWidget {
         Icon(
           icon.primary,
           size: size,
-          color: tint.foreground.withValues(alpha: 0.4),
+          color: tint.foreground.withValues(alpha: fillOpacity),
         ),
         Icon(
           icon.secondary,

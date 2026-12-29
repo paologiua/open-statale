@@ -78,7 +78,7 @@ void main() {
           if (opened.isNotEmpty) {
             expect(
               sheet,
-              tester.getSize(find.byType(BookmarkCard, skipOffstage: false)),
+              tester.getSize(find.byType(BellCard, skipOffstage: false)),
             );
           }
           expect(sheet.width, lessThan(272));

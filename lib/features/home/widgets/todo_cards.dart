@@ -113,7 +113,7 @@ class ResultsCard extends StatelessWidget {
 }
 
 /// The first to close of the [opened] registrations the student asked to be told
-/// about, on a page with a bookmark. Alone it opens the sessions of its exam;
+/// about, with a large bell. Alone it opens the sessions of its exam;
 /// with others, [onOpenAll].
 class OpenedCard extends StatelessWidget {
   const OpenedCard({
@@ -132,7 +132,7 @@ class OpenedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final exam = opened.first.exam;
     final alone = opened.length == 1;
-    return BookmarkCard(
+    return BellCard(
       label: openAlertsLabel(opened),
       title: courseTitle(exam.name),
       line: openAlertsLine(opened, now: now),

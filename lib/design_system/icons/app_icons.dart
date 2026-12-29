@@ -41,7 +41,9 @@ abstract final class AppIcons {
   static const IconData love = PhosphorIconsFill.heart;
   static const IconData flag = PhosphorIconsRegular.flag;
   static const IconData fees = PhosphorIconsRegular.wallet;
-  static const IconData notice = PhosphorIconsRegular.bell;
+  static const IconData notice = PhosphorIconsRegular.megaphone;
+  static const IconData alert = PhosphorIconsRegular.bell;
+  static const IconData alertActive = PhosphorIconsFill.bell;
   static const IconData event = PhosphorIconsRegular.flask;
   static const IconData examSessions = PhosphorIconsRegular.notePencil;
   static const IconData week = PhosphorIconsRegular.calendarDots;
@@ -93,6 +95,7 @@ abstract final class AppIcons {
 
   // Two-tone, large on a card of their own
   static const AppDuotoneIcon results = PhosphorIconsDuotone.listChecks;
+  static const AppDuotoneIcon alertRinging = PhosphorIconsDuotone.bellRinging;
   static const AppDuotoneIcon retake =
       PhosphorIconsDuotone.arrowCounterClockwise;
 

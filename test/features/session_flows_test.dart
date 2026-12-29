@@ -191,7 +191,7 @@ void main() {
     await tester.tap(find.text('Reti'));
     await tester.pumpAndSettle();
     expect(find.text('Nessun appello disponibile.'), findsOneWidget);
-    expect(find.text('Info corso'), findsOneWidget);
+    expect(find.bySemanticsLabel('Info corso'), findsOneWidget);
   });
 
   group('the sessions of an exam', () {

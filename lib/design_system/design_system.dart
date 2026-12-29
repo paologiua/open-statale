@@ -12,13 +12,13 @@ export 'components/bento_grid.dart';
 export 'components/choice_sheet.dart';
 export 'components/detail_rows.dart';
 export 'components/empty_state.dart';
-export 'components/bookmark_card.dart';
+export 'components/bell_card.dart';
 export 'components/error_state.dart';
 export 'components/expandable_group.dart';
 export 'components/expandable_section.dart';
 export 'components/fact_pair.dart';
 export 'components/illustrated_hero.dart'
-    show HeroButton, HeroPanel, HeroPill, IllustratedHero;
+    show HeroButton, HeroPanel, IllustratedHero;
 export 'components/info_tile_group.dart';
 export 'components/section_header.dart';
 export 'components/section_tabs.dart';
