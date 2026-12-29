@@ -29,14 +29,15 @@ const _alert = (code: 'F1X01', date: '29/03/2099');
 const _name = 'ARCHITETTURA DEGLI ELABORATORI E SISTEMI OPERATIVI';
 const _title = 'Architettura degli elaboratori e sistemi operativi';
 
-/// The bells of the page, filled or not.
-final _bells = find.byWidgetPredicate(
-  (w) =>
-      w is AppIcon &&
-      (w.icon == AppIcons.alert || w.icon == AppIcons.alertActive),
+/// The bells of the sessions, filled or not.
+final _bells = _inCards(
+  (icon) => icon == AppIcons.alert || icon == AppIcons.alertActive,
 );
-final _onBells = find.byWidgetPredicate(
-  (w) => w is AppIcon && w.icon == AppIcons.alertActive,
+final _onBells = _inCards((icon) => icon == AppIcons.alertActive);
+
+Finder _inCards(bool Function(IconData) test) => find.descendant(
+  of: find.byType(AppCard),
+  matching: find.byWidgetPredicate((w) => w is AppIcon && test(w.icon)),
 );
 
 void main() {
@@ -85,6 +86,35 @@ void main() {
     expect(store.saved, isEmpty);
   });
 
+  testWidgets('says where the session will be, for a while', (tester) async {
+    final store = FakeExamAlertsStore();
+    await open(tester, alerts: store);
+    final later = find.bySemanticsLabel(
+      'Avvisami in Home quando aprono le iscrizioni per il 29/03/2099',
+    );
+    final toast = find.text('Lo troverai in Home appena apre');
+
+    await tester.tap(later);
+    await tester.pumpAndSettle();
+    expect(toast, findsOneWidget);
+    // Above the footer.
+    expect(
+      tester.getRect(toast).bottom,
+      lessThan(tester.getRect(find.byType(AppButton)).top),
+    );
+    await tester.pump(AppToast.duration);
+    await tester.pumpAndSettle();
+    expect(toast, findsNothing);
+    expect(store.saved, {_alert});
+
+    // Not when it is put out.
+    await tester.tap(later);
+    await tester.pumpAndSettle();
+    expect(toast, findsNothing);
+
+    expect(store.saved, isEmpty);
+  });
+
   testWidgets('the bell of an open session puts it on Home', (tester) async {
     final store = FakeExamAlertsStore();
     await open(tester, sessions: const [_open], alerts: store);
@@ -94,6 +124,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Lo trovi in Home'), findsOneWidget);
     expect(store.saved, {(code: 'F1X01', date: '08/01/2099')});
     tester.state<NavigatorState>(find.byType(Navigator).last).pop();
     await tester.pumpAndSettle();
@@ -285,6 +316,20 @@ void main() {
         tester.getRect(_bells.last).bottom,
         lessThan(tester.getRect(find.byType(AppButton)).top),
       );
+
+      // Large text makes the card taller than the page: the bell to its middle.
+      final bell = tester.getCenter(_bells.last).dy;
+      page.position.jumpTo(page.position.pixels + bell - 250);
+      await tester.pumpAndSettle();
+      await tester.tap(_onBells);
+      await tester.pumpAndSettle();
+      await tester.tap(_bells.last);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Lo troverai in Home appena apre').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
   }
 

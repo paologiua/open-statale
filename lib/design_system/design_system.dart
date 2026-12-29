@@ -50,6 +50,7 @@ export 'primitives/app_switch.dart';
 export 'primitives/app_text.dart';
 export 'primitives/app_text_field.dart';
 export 'primitives/app_tile.dart';
+export 'primitives/app_toast.dart';
 export 'theme/app_theme.dart';
 export 'tokens/app_colors.dart';
 export 'tokens/app_motion.dart';

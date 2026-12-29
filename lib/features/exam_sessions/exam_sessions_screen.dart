@@ -27,6 +27,9 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
   /// Asked for by the student, even if nothing was missing.
   bool _refreshed = false;
 
+  /// Where the session of the last bell lit will be.
+  AppToastMessage? _toast;
+
   Future<void> _refresh(ExamSessionsProvider provider) async {
     setState(() => _refreshed = true);
     try {
@@ -35,6 +38,15 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     } catch (_) {
       // The page says it.
     }
+  }
+
+  void _setAlert(ExamAlert alert, {required bool on, required bool open}) {
+    ref.read(examAlertsProvider.notifier).set(alert, on: on);
+    setState(
+      () => _toast = on
+          ? AppToastMessage(alertToast(open: open), icon: AppIcons.alertActive)
+          : null,
+    );
   }
 
   /// The student may have registered there.
@@ -74,90 +86,111 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
         ref.watch(planExamsProvider).value?.any((e) => e.code == exam.code) ??
         false;
 
+    final canRegister = sessions.any((s) => s.canRegister);
     return AppScaffold(
-      body: SubjectPage(
-        barTitle: 'Appelli',
-        title: courseTitle(exam.name),
-        tint: look.tintOf(context),
-        icon: look.icon,
-        subtitle: [
-          if (exam.credits.isNotEmpty) '${exam.credits} CFU',
-          exam.code,
-        ].join(' · '),
-        scrolledNote: 'Appelli',
-        action: BandAction(
-          icon: AppIcons.courseInfo,
-          label: 'Info corso',
-          onPress: () => Navigator.of(context).pushNamed(
-            '/course-info',
-            arguments: CourseInfoArgs(
-              CourseRef(
-                name: exam.name,
-                code: exam.code,
-                teacher: exam.withSessions(sessions).presidents.join(', '),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          SubjectPage(
+            barTitle: 'Appelli',
+            title: courseTitle(exam.name),
+            tint: look.tintOf(context),
+            icon: look.icon,
+            subtitle: [
+              if (exam.credits.isNotEmpty) '${exam.credits} CFU',
+              exam.code,
+            ].join(' · '),
+            scrolledNote: 'Appelli',
+            action: BandAction(
+              icon: AppIcons.courseInfo,
+              label: 'Info corso',
+              onPress: () => Navigator.of(context).pushNamed(
+                '/course-info',
+                arguments: CourseInfoArgs(
+                  CourseRef(
+                    name: exam.name,
+                    code: exam.code,
+                    teacher: exam.withSessions(sessions).presidents.join(', '),
+                  ),
+                  look: look,
+                ),
               ),
-              look: look,
             ),
-          ),
-        ),
-        onRefresh: () => _refresh(provider),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (value.isLoading && sessions.isEmpty)
-              const Row(
-                children: [
-                  AppSpinner(size: AppSpinnerSize.sm),
-                  SizedBox(width: AppSpacing.sm),
-                  Expanded(
+            onRefresh: () => _refresh(provider),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (value.isLoading && sessions.isEmpty)
+                  const Row(
+                    children: [
+                      AppSpinner(size: AppSpinnerSize.sm),
+                      SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: AppText(
+                          'Carico gli appelli…',
+                          variant: AppTextVariant.bodySmall,
+                          tone: AppTextTone.muted,
+                        ),
+                      ),
+                    ],
+                  )
+                else if (value.hasError && !value.isLoading)
+                  Appear(
+                    key: const ValueKey('retry'),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: AppButton(
+                        label: 'Dettagli non disponibili, riprova',
+                        icon: AppIcons.refresh,
+                        variant: AppButtonVariant.ghost,
+                        size: AppButtonSize.sm,
+                        onPress: () => ref.invalidate(provider),
+                      ),
+                    ),
+                  ),
+                if (sessions.isEmpty && value.hasValue)
+                  const Appear(
+                    key: ValueKey('none'),
                     child: AppText(
-                      'Carico gli appelli…',
-                      variant: AppTextVariant.bodySmall,
+                      'Nessun appello disponibile.',
                       tone: AppTextTone.muted,
                     ),
                   ),
-                ],
-              )
-            else if (value.hasError && !value.isLoading)
-              Appear(
-                key: const ValueKey('retry'),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: AppButton(
-                    label: 'Dettagli non disponibili, riprova',
-                    icon: AppIcons.refresh,
-                    variant: AppButtonVariant.ghost,
-                    size: AppButtonSize.sm,
-                    onPress: () => ref.invalidate(provider),
+                for (final (i, session) in sessions.indexed)
+                  Appear(
+                    index: i,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: _card(
+                        exam,
+                        session,
+                        loading: value.isLoading && !session.hasDetail,
+                        alerts: alerts,
+                        canAlert:
+                            inPlan && !isBookedFor(exam, session, bookings),
+                      ),
+                    ),
                   ),
-                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: AppSpacing.page,
+            right: AppSpacing.page,
+            bottom: AppSpacing.md,
+            child: SafeArea(
+              top: false,
+              // The footer has its own.
+              bottom: !canRegister,
+              child: AppToast(
+                message: _toast,
+                onDone: () => setState(() => _toast = null),
               ),
-            if (sessions.isEmpty && value.hasValue)
-              const Appear(
-                key: ValueKey('none'),
-                child: AppText(
-                  'Nessun appello disponibile.',
-                  tone: AppTextTone.muted,
-                ),
-              ),
-            for (final (i, session) in sessions.indexed)
-              Appear(
-                index: i,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                  child: _card(
-                    exam,
-                    session,
-                    loading: value.isLoading && !session.hasDetail,
-                    alerts: alerts,
-                    canAlert: inPlan && !isBookedFor(exam, session, bookings),
-                  ),
-                ),
-              ),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
-      footer: sessions.any((s) => s.canRegister)
+      footer: canRegister
           ? _RegisterFooter(onPress: () => _openSite(provider))
           : null,
     );
@@ -178,7 +211,7 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
       session: session,
       loading: loading,
       alert: shown ? alerts.contains(alert) : null,
-      onAlert: (on) => ref.read(examAlertsProvider.notifier).set(alert, on: on),
+      onAlert: (on) => _setAlert(alert, on: on, open: session.canRegister),
     );
   }
 }
