@@ -66,9 +66,8 @@ Names from the university systems come all in capitals or all in small letters: 
 - **`MoreRow`**: the fees when a result is the card, below it and without a frame: "Un'altra cosa da fare" or "Tasse non
   disponibili" on the left, so that no colour is under the colour of the card, then a small ticket (`MiniTicket`). With large text
   there are only the words.
-- **`ExamCards`**: a pastel card with a drawing for each exam, to swipe. The badge on it says how long until the exam; for those open
-  to registration until when ("Fino al 28 gennaio"). It has a filled bell, violet in the light theme, for the exams the student
-  asked to be told about. Those come first and bring the section above the lessons of today.
+- **`ExamCards`**: a pastel card with a drawing for each exam, to swipe. The badge on it, always
+  of the card's colour, says how long until the exam; for those open to registration how long is left to register ("Ancora 17 giorni"). It has a filled violet bell for the exams the student asked to be told about. Those come first and bring the section above the lessons of today.
 - No shadows on cards: only dialogs have one.
 - **`AppCard.solid`**: one per page, for its most important thing.
 - **`IllustratedHero`**: the yellow band, about half of the screen, with a panel (28px top corners) below it. It

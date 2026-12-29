@@ -38,13 +38,20 @@ String alertLabel(ExamSession session) => session.canRegister
     ? 'Avvisami prima che chiudano le iscrizioni per il ${session.date}'
     : 'Avvisami quando aprono le iscrizioni per il ${session.date}';
 
-/// "Iscrizioni fino al 18 gennaio", "" if the day isn't known.
-String closingLine(DateTime? day, {required DateTime now}) =>
-    day == null ? '' : 'Iscrizioni ${untilDay(day, now: now)}';
-
-/// "fino al 18 gennaio", "fino all'8 gennaio".
-String untilDay(DateTime day, {required DateTime now}) =>
-    'fino ${_withArticle('al', day, now: now)}';
+/// How long is left to register: "Ancora 17 giorni", "Fino a domani".
+String closingIn(DateTime closes, {required DateTime now}) {
+  // In UTC every day is 24 hours long.
+  final days = DateTime.utc(
+    closes.year,
+    closes.month,
+    closes.day,
+  ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  return switch (days) {
+    <= 0 => 'Ultimo giorno',
+    1 => 'Fino a domani',
+    _ => 'Ancora $days giorni',
+  };
+}
 
 /// "Iscrizioni dal 7 gennaio", "" if the day isn't known or isn't to come.
 String openingLine(DateTime? day, {required DateTime now}) =>

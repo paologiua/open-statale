@@ -7,12 +7,15 @@ import 'package:open_statale/models/exam_session.dart';
 void main() {
   final now = DateTime(2027, 1, 11, 9);
 
-  test('closingLine writes the day as people say it', () {
-    String line(int day) => closingLine(DateTime(2027, 1, day), now: now);
-    expect(line(18), 'Iscrizioni fino al 18 gennaio');
-    expect(line(11), "Iscrizioni fino all'11 gennaio");
-    expect(line(8), "Iscrizioni fino all'8 gennaio");
-    expect(closingLine(null, now: now), '');
+  test('closingIn says how long is left to register', () {
+    final now = DateTime(2027, 1, 11, 23, 30);
+    String left(int month, int day) =>
+        closingIn(DateTime(2027, month, day), now: now);
+    expect(left(1, 11), 'Ultimo giorno');
+    expect(left(1, 12), 'Fino a domani');
+    expect(left(1, 28), 'Ancora 17 giorni');
+    // Over the change of the clocks, on 28 March.
+    expect(left(4, 11), 'Ancora 90 giorni');
   });
 
   test('openingLine says only a day to come', () {

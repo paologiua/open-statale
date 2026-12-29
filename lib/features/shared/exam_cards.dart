@@ -7,7 +7,7 @@ import 'package:open_statale/design_system/design_system.dart';
 typedef ExamCardData = ({
   String course,
 
-  /// On the drawing: how long until the exam, or until when one can register.
+  /// On the drawing: how long until the exam, or is left to register.
   /// "" to leave it out.
   String badge,
 
@@ -118,8 +118,6 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    // On the dark theme the violet is too close to the pastel of the card.
-    final filled = alerted && colors.card.computeLuminance() > 0.5;
     return Container(
       padding: EdgeInsets.fromLTRB(
         alerted ? AppSpacing.sm : AppSpacing.md,
@@ -128,7 +126,7 @@ class _Badge extends StatelessWidget {
         5,
       ),
       decoration: BoxDecoration(
-        color: filled ? colors.primary : colors.card,
+        color: colors.card,
         borderRadius: AppRadii.pillAll,
       ),
       child: Row(
@@ -138,18 +136,12 @@ class _Badge extends StatelessWidget {
             AppIcon(
               AppIcons.alertActive,
               size: 16,
-              color: filled ? colors.onPrimary : colors.primaryText,
+              color: colors.primaryText,
               semanticLabel: 'Avviso attivo',
             ),
             const SizedBox(width: AppSpacing.xs),
           ],
-          Flexible(
-            child: AppText(
-              text,
-              variant: AppTextVariant.label,
-              color: filled ? colors.onPrimary : null,
-            ),
-          ),
+          Flexible(child: AppText(text, variant: AppTextVariant.label)),
         ],
       ),
     );

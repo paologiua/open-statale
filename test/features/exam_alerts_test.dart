@@ -150,7 +150,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(_homeBell, findsOneWidget);
-    expect(find.textContaining('Fino '), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^Ancora \d+ giorni$')), findsOneWidget);
     // Only there, not among the things to do.
     final card = find.text(_title);
     expect(card, findsOneWidget);

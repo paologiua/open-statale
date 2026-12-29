@@ -544,7 +544,10 @@ void main() {
     // plan with a session isn't open: it is not shown.
     await scrollHomeTo(tester, find.text('Iscrizioni aperte'));
     expect(
-      find.textContaining('Fino al 1 gennaio', skipOffstage: false),
+      find.textContaining(
+        RegExp(r'^(Ultimo giorno|Fino a domani|Ancora \d+ giorni)$'),
+        skipOffstage: false,
+      ),
       findsOneWidget,
     );
     expect(top('Iscrizioni aperte'), lessThan(top('Prossime lezioni')));
