@@ -453,7 +453,7 @@ void main() {
         (c) => SheetCard(
           label: 'Accetta o rifiuta',
           title: 'Statistica e analisi dei dati',
-          line: '10 giorni dalla pubblicazione',
+          line: "Entro 10 giorni dall'uscita",
           figure: '28',
           tint: c.colors.violet,
           onPress: none,

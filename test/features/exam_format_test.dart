@@ -277,7 +277,7 @@ void main() {
       expect(taken.single.pending, isTrue);
       expect(
         takenLine(taken.single, now: now),
-        'Accetta o rifiuta entro 10 giorni dalla pubblicazione',
+        "Accetta o rifiuta entro 10 giorni dall'uscita",
       );
     });
 

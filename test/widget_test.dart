@@ -426,7 +426,7 @@ void main() {
     // The course is also the last recorded exam, below.
     expect(find.text('Algoritmi avanzati'), findsWidgets);
     expect(find.widgetWithText(SheetCard, '28'), findsOneWidget);
-    expect(find.text('10 giorni dalla pubblicazione'), findsOneWidget);
+    expect(find.text("Entro 10 giorni dall'uscita"), findsOneWidget);
     expect(find.text('I tuoi prossimi esami'), findsNothing);
 
     // The exams open at the results.
@@ -517,7 +517,7 @@ void main() {
     expect(results.dx, fees.dx);
     expect(results.dy, lessThan(fees.dy));
     expect(find.text('2 esiti da accettare'), findsOneWidget);
-    expect(find.text('10 giorni dalla pubblicazione'), findsOneWidget);
+    expect(find.text("Entro 10 giorni dall'uscita"), findsOneWidget);
     expect(fees.dy, lessThan(top('I tuoi prossimi esami')));
 
     // Only on Home, not on the other tabs.

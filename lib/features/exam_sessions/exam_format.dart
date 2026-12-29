@@ -346,7 +346,7 @@ String takenLine(ExamTaken taken, {required DateTime now}) {
 String _toAccept(DateTime? published, {required DateTime now}) {
   final last = lastDayToAccept(published, now: now);
   if (last == null) {
-    return 'accetta o rifiuta entro 10 giorni dalla pubblicazione';
+    return "accetta o rifiuta entro 10 giorni dall'uscita";
   }
   return last.isBefore(DateTime(now.year, now.month, now.day))
       // Without an answer it is accepted.

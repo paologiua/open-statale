@@ -312,7 +312,7 @@ String _answerBy(List<HomeResult> results, {required DateTime now}) {
     for (final r in results)
       if (r.pending) r.deadline,
   ];
-  if (days.contains(null)) return '10 giorni dalla pubblicazione';
+  if (days.contains(null)) return "Entro 10 giorni dall'uscita";
   final line = byDayLine(days.first!, now: now);
   if (days.length == 1) return line;
   final who = days.toSet().length > 1

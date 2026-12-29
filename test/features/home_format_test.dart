@@ -281,7 +281,7 @@ void main() {
       ]);
       expect(resultsLabel(some), '3 esiti da accettare');
       // Alfa could expire before: no day is given.
-      expect(line(some), '10 giorni dalla pubblicazione');
+      expect(line(some), "Entro 10 giorni dall'uscita");
 
       final all = of(alfa: '10/01/2027');
       expect(all.first.course, 'Gamma');
