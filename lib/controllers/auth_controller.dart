@@ -5,6 +5,7 @@ import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/models/student_email.dart';
 import 'package:open_statale/services/credential_store.dart';
 import 'package:open_statale/services/exam_alerts_store.dart';
+import 'package:open_statale/services/exam_notifier.dart';
 import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
@@ -58,7 +59,7 @@ class AuthController extends _$AuthController {
       if (!isStudentEmail(username)) throw const NotAStudentException();
       await ref.read(unimiDataSourceProvider).login(username, password);
       await _forgetStudent();
-      await _quietly(ref.read(examAlertsStoreProvider).keepFor(username));
+      await _quietly(_keepAlertsFor(username));
       _rememberUser(username);
       final store = ref.read(credentialStoreProvider);
       if (remember) {
@@ -84,11 +85,21 @@ class AuthController extends _$AuthController {
     await ref.read(credentialStoreProvider).clear();
     await _forgetStudent();
     await _quietly(ref.read(examAlertsStoreProvider).clear());
+    await _quietly(ref.read(examNotifierProvider).clear());
     await ref.read(unimiDataSourceProvider).logout();
     await ref.read(unimiWebOpenerProvider).clearSession();
     // Again: what failed while logging out was still about this student.
     DiagnosticsLog.shared.forget();
     state = const AsyncData(AuthStatus.loggedOut);
+  }
+
+  /// The notifications of who was here before must not reach another student.
+  Future<void> _keepAlertsFor(String username) async {
+    final store = ref.read(examAlertsStoreProvider);
+    await store.keepFor(username);
+    if ((await store.load()).isEmpty) {
+      await ref.read(examNotifierProvider).clear();
+    }
   }
 
   /// Whose timetable it is, and the lessons kept for when they can't be

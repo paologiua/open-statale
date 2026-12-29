@@ -79,7 +79,7 @@ typedef ExamToTake = ({
   List<PlanExam> exams,
   List<ExamBooking> bookings, {
   required DateTime now,
-  Set<ExamAlert> alerts = const {},
+  ExamAlertDetails alerts = const {},
   int max = 3,
 }) {
   final alerted = <ExamToTake>[];
@@ -89,10 +89,12 @@ typedef ExamToTake = ({
     final sessions = exam.upcoming(today: now);
     final asked = [
       for (final session in sessions)
-        if (session.canRegister &&
-            alerts.contains((code: exam.code, date: session.date)) &&
-            !isBookedFor(exam, session, bookings))
-          session,
+        if (alerts[(code: exam.code, date: session.date)] case final detail?
+            when session.canRegister && !isBookedFor(exam, session, bookings))
+          // The list of the plan has the days of the first session only.
+          session.closesOn.isEmpty
+              ? session.withDetail(closesOn: detail.closesOn)
+              : session,
     ]..sort(_byClosing);
     if (asked.isNotEmpty) {
       alerted.add((exam: exam, session: asked.first, alerted: true));

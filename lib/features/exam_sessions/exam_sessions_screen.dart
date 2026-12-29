@@ -5,12 +5,14 @@ import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/controllers/student_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/exam_sessions/exam_format.dart';
+import 'package:open_statale/features/exam_sessions/exam_reminders.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/course_info.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/unimi_web_page.dart';
+import 'package:open_statale/services/exam_notifier.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
 /// The sessions of an exam with registration window, time and place.
@@ -40,12 +42,42 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     }
   }
 
-  void _setAlert(ExamAlert alert, {required bool on, required bool open}) {
-    ref.read(examAlertsProvider.notifier).set(alert, on: on);
+  Future<void> _setAlert(
+    PlanExam exam,
+    ExamSession session, {
+    required bool on,
+  }) async {
+    final alert = (code: exam.code, date: session.date);
+    final alerts = ref.read(examAlertsProvider.notifier);
+    if (!on) {
+      setState(() => _toast = null);
+      return alerts.remove(alert);
+    }
+    final notifier = ref.read(examNotifierProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    await alerts.add(alert, alertDetailOf(exam, session));
+    var allowed = false;
+    try {
+      allowed = await notifier.askPermission();
+    } catch (error, stack) {
+      noteNotifierError(error, stack);
+    }
+    // Nothing was set before the permission.
+    if (allowed) container.invalidate(examRemindersProvider);
+    if (!mounted) return;
+    // Put out while the question was there.
+    final detail = ref.read(examAlertsProvider).value?[alert];
+    if (detail == null) return;
     setState(
-      () => _toast = on
-          ? AppToastMessage(alertToast(open: open), icon: AppIcons.alertActive)
-          : null,
+      () => _toast = AppToastMessage(
+        alertToast(
+          detail,
+          open: session.canRegister,
+          allowed: allowed,
+          now: DateTime.now(),
+        ),
+        icon: AppIcons.alertActive,
+      ),
     );
   }
 
@@ -71,14 +103,24 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     // As in course_info_controller: Riverpod 3.5 has no replacement yet.
     // ignore: deprecated_member_use
     final kept = ref.exists(provider);
-    final value = whole && !_refreshed && !kept
-        ? AsyncData(exam.sessions)
-        : ref.watch(provider);
+    final given = whole && !_refreshed && !kept;
+    final value = given ? AsyncData(exam.sessions) : ref.watch(provider);
     final loaded = value.value ?? const <ExamSession>[];
     final sessions = loaded.isNotEmpty ? loaded : exam.sessions;
 
+    // The list of the plan has the days of the first session only.
+    if (!given) {
+      ref.listen(provider, (_, next) {
+        if (next.value case final sessions?) {
+          ref.read(examAlertsProvider.notifier).learn([
+            exam.withSessions(sessions),
+          ]);
+        }
+      });
+    }
+
     final look = args.look ?? CourseLook.row(context, exam.name, exam.code);
-    final alerts = ref.watch(examAlertsProvider).value ?? const <ExamAlert>{};
+    final alerts = ref.watch(examAlertsProvider).value ?? const {};
     final bookings =
         ref.watch(studentControllerProvider).value?.bookings ?? const [];
     // Home looks at the exams of the plan only: no promises for the others.
@@ -200,7 +242,7 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     PlanExam exam,
     ExamSession session, {
     required bool loading,
-    required Set<ExamAlert> alerts,
+    required ExamAlertDetails alerts,
     required bool canAlert,
   }) {
     final alert = (code: exam.code, date: session.date);
@@ -210,8 +252,8 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     return _SessionCard(
       session: session,
       loading: loading,
-      alert: shown ? alerts.contains(alert) : null,
-      onAlert: (on) => _setAlert(alert, on: on, open: session.canRegister),
+      alert: shown ? alerts.containsKey(alert) : null,
+      onAlert: (on) => _setAlert(exam, session, on: on),
     );
   }
 }

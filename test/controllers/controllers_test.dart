@@ -10,12 +10,15 @@ import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/diagnostics/diagnostics_log.dart';
 import 'package:open_statale/models/timetable.dart';
 import 'package:open_statale/services/credential_store.dart';
+import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/services/exam_alerts_store.dart';
+import 'package:open_statale/services/exam_notifier.dart';
 import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
 import '../fakes/fake_credential_store.dart';
 import '../fakes/fake_exam_alerts_store.dart';
+import '../fakes/fake_exam_notifier.dart';
 import '../fakes/fake_timetable_store.dart';
 import '../fakes/fake_unimi_data_source.dart';
 import '../fakes/fake_unimi_web_opener.dart';
@@ -26,6 +29,7 @@ void main() {
   late FakeCredentialStore credentials;
   late FakeTimetableStore timetable;
   late FakeExamAlertsStore alerts;
+  late FakeExamNotifier notifier;
 
   const remembered = (
     username: FakeUnimiDataSource.validUsername,
@@ -40,6 +44,7 @@ void main() {
     credentials = FakeCredentialStore(saved);
     timetable = FakeTimetableStore(lessons: <Lesson>[]);
     alerts = FakeExamAlertsStore();
+    notifier = FakeExamNotifier();
     final c = ProviderContainer(
       retry: noRetry,
       overrides: [
@@ -47,6 +52,7 @@ void main() {
         credentialStoreProvider.overrideWithValue(credentials),
         timetableStoreProvider.overrideWithValue(timetable),
         examAlertsStoreProvider.overrideWithValue(alerts),
+        examNotifierProvider.overrideWithValue(notifier),
         unimiWebOpenerProvider.overrideWithValue(FakeUnimiWebOpener()),
       ],
     );
@@ -240,22 +246,29 @@ void main() {
   group('the exam alerts', () {
     const alert = (code: 'F1X01', date: '29/03/2099');
     const past = (code: 'F1X09', date: '10/01/2020');
+    const detail = (
+      name: 'RETI',
+      opensOn: '01/03/2099',
+      closesOn: '20/03/2099',
+    );
 
     test('stay when who set them logs in again', () async {
       container = createContainer();
       await container.read(authControllerProvider.future);
       alerts
-        ..saved = {alert}
+        ..saved = {alert: unknownAlertDetail}
         ..owner = remembered.username;
       await auth().login(remembered.username, remembered.password);
-      expect(await container.read(examAlertsProvider.future), {alert});
+      expect(await container.read(examAlertsProvider.future), {
+        alert: unknownAlertDetail,
+      });
     });
 
     test('are not shown to another student', () async {
       container = createContainer();
       await container.read(authControllerProvider.future);
       alerts
-        ..saved = {alert}
+        ..saved = {alert: unknownAlertDetail}
         ..owner = 'someone.else@studenti.unimi.it';
       await auth().login(remembered.username, remembered.password);
       expect(await container.read(examAlertsProvider.future), isEmpty);
@@ -263,10 +276,68 @@ void main() {
 
     test('of past sessions go when another changes', () async {
       container = createContainer(hasSavedSession: true);
-      alerts.saved = {past};
+      alerts.saved = {past: unknownAlertDetail};
       await container.read(examAlertsProvider.future);
-      await container.read(examAlertsProvider.notifier).set(alert, on: true);
-      expect(alerts.saved, {alert});
+      await container.read(examAlertsProvider.notifier).add(alert, detail);
+      expect(alerts.saved, {alert: detail});
+    });
+
+    test('learn the days of their sessions, and keep them', () async {
+      container = createContainer(hasSavedSession: true);
+      alerts.saved = {alert: unknownAlertDetail};
+      final notifier = container.read(examAlertsProvider.notifier);
+      PlanExam exam(ExamSession session) =>
+          PlanExam(code: alert.code, name: 'RETI', sessions: [session]);
+      await notifier.learn([
+        exam(
+          ExamSession(
+            date: alert.date,
+            opensOn: '01/03/2099',
+            closesOn: '20/03/2099',
+          ),
+        ),
+        const PlanExam(
+          code: 'OTHER',
+          name: 'ALTRO',
+          sessions: [ExamSession(date: '29/03/2099')],
+        ),
+      ]);
+      expect(alerts.saved, {alert: detail});
+      await notifier.learn([exam(ExamSession(date: alert.date))]);
+      expect(alerts.saved, {alert: detail});
+      // Moved by the university.
+      await notifier.learn([
+        exam(ExamSession(date: alert.date, closesOn: '22/03/2099')),
+      ]);
+      expect(alerts.saved[alert]!.closesOn, '22/03/2099');
+      expect(alerts.saved[alert]!.opensOn, '01/03/2099');
+    });
+
+    test('of another student take their notifications away', () async {
+      container = createContainer();
+      await container.read(authControllerProvider.future);
+      alerts
+        ..saved = {alert: detail}
+        ..owner = remembered.username;
+      await auth().login(remembered.username, remembered.password);
+      expect(notifier.clearCount, 0);
+      await auth().logout();
+      expect(notifier.clearCount, 1);
+
+      alerts
+        ..saved = {alert: detail}
+        ..owner = 'someone.else@studenti.unimi.it';
+      await auth().login(remembered.username, remembered.password);
+      expect(notifier.clearCount, 2);
+    });
+
+    test('stay with their notifications when the session expires', () async {
+      container = createContainer(hasSavedSession: true);
+      await container.read(authControllerProvider.future);
+      alerts.saved = {alert: detail};
+      auth().sessionExpired();
+      expect(notifier.clearCount, 0);
+      expect(alerts.saved, isNotEmpty);
     });
   });
 

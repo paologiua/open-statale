@@ -140,6 +140,9 @@ class FakeUnimiDataSource implements UnimiDataSource {
   /// When registration opens, for every session.
   String opensOn = '01/12/2026';
 
+  /// When it closes, for every session.
+  String closesOn = '01/01/2027';
+
   @override
   Future<List<PlanExam>> fetchPlanExams() async {
     if (sessionExpired) throw const SessionExpiredException();
@@ -156,7 +159,7 @@ class FakeUnimiDataSource implements UnimiDataSource {
 
   ExamSession _withDetail(ExamSession session) => session.withDetail(
     opensOn: opensOn,
-    closesOn: '01/01/2027',
+    closesOn: closesOn,
     time: '14:30',
     place: 'Aula Magna',
     type: 'Appello',

@@ -12,12 +12,14 @@ import 'package:open_statale/models/student_data.dart';
 import 'package:open_statale/services/credential_store.dart';
 import 'package:open_statale/services/degree_course_store.dart';
 import 'package:open_statale/services/exam_alerts_store.dart';
+import 'package:open_statale/services/exam_notifier.dart';
 import 'package:open_statale/services/timetable_store.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
 import '../fakes/fake_credential_store.dart';
 import '../fakes/fake_degree_course_store.dart';
 import '../fakes/fake_exam_alerts_store.dart';
+import '../fakes/fake_exam_notifier.dart';
 import '../fakes/fake_timetable_store.dart';
 import '../fakes/fake_unimi_data_source.dart';
 import '../fakes/fake_unimi_web_opener.dart';
@@ -34,6 +36,7 @@ void main() {
         unimiDataSourceProvider.overrideWithValue(source),
         timetableStoreProvider.overrideWithValue(store),
         examAlertsStoreProvider.overrideWithValue(FakeExamAlertsStore()),
+        examNotifierProvider.overrideWithValue(FakeExamNotifier()),
         credentialStoreProvider.overrideWithValue(FakeCredentialStore()),
         unimiWebOpenerProvider.overrideWithValue(FakeUnimiWebOpener()),
         degreeCourseStoreProvider.overrideWithValue(degrees),

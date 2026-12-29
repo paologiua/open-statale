@@ -41,6 +41,7 @@ import 'package:open_statale/services/credential_store.dart';
 import 'package:open_statale/services/degree_course_store.dart';
 import 'package:open_statale/services/device_unlocker.dart';
 import 'package:open_statale/services/exam_alerts_store.dart';
+import 'package:open_statale/services/exam_notifier.dart';
 import 'package:open_statale/services/favorite_libraries_store.dart';
 import 'package:open_statale/services/file_sharer.dart';
 import 'package:open_statale/services/link_opener.dart';
@@ -56,6 +57,7 @@ import 'fakes/fake_course_match_store.dart';
 import 'fakes/fake_credential_store.dart';
 import 'fakes/fake_degree_course_store.dart';
 import 'fakes/fake_exam_alerts_store.dart';
+import 'fakes/fake_exam_notifier.dart';
 import 'fakes/fake_favorite_libraries_store.dart';
 import 'fakes/fake_file_sharer.dart';
 import 'fakes/fake_link_opener.dart';
@@ -100,6 +102,7 @@ Widget app(
   FakeDeviceUnlocker? unlocker,
   FakeAppLockStore? lock,
   FakeExamAlertsStore? alerts,
+  FakeExamNotifier? notifier,
 }) => ProviderScope(
   retry: noRetry,
   overrides: [
@@ -114,6 +117,7 @@ Widget app(
       favorites ?? FakeFavoriteLibrariesStore(),
     ),
     examAlertsStoreProvider.overrideWithValue(alerts ?? FakeExamAlertsStore()),
+    examNotifierProvider.overrideWithValue(notifier ?? FakeExamNotifier()),
     timetableStoreProvider.overrideWithValue(timetable ?? FakeTimetableStore()),
     courseMatchStoreProvider.overrideWithValue(
       matches ?? FakeCourseMatchStore(),

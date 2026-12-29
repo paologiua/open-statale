@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/auth/login_screen.dart';
 import 'package:open_statale/features/career/career_screen.dart';
+import 'package:open_statale/features/exam_sessions/exam_reminders.dart';
 import 'package:open_statale/features/home/home_screen.dart';
 import 'package:open_statale/features/library/library_screen.dart';
+import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/timetable/timetable_screen.dart';
+import 'package:open_statale/models/exam_session.dart';
+import 'package:open_statale/services/exam_notifier.dart';
 
 /// The logged-in app: four tabs with a bottom bar (the profile opens from
 /// the avatar on Home). Shows the login page when there is no session.
@@ -48,26 +54,50 @@ class _MainShellState extends ConsumerState<MainShell> {
   ];
 
   ProviderSubscription<AsyncValue<AuthStatus>>? _auth;
+  ProviderSubscription<void>? _reminders;
+  StreamSubscription<NotifiedExam>? _taps;
+
+  /// Of the notification tapped, until its page can open.
+  NotifiedExam? _tapped;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // On the container: `ref.listen` is paused while another page covers the
     // shell, and that page is the one to close.
-    _auth ??= ProviderScope.containerOf(
-      context,
-      listen: false,
-    ).listen(authControllerProvider, _onAuth);
+    final container = ProviderScope.containerOf(context, listen: false);
+    _auth ??= container.listen(authControllerProvider, _onAuth);
+    _reminders ??= container.listen(examRemindersProvider, (_, _) {});
+    _taps ??= container.read(examNotifierProvider).taps.listen((exam) {
+      _tapped = exam;
+      _openTapped();
+    });
   }
 
   @override
   void dispose() {
     _auth?.close();
+    _reminders?.close();
+    _taps?.cancel();
     super.dispose();
+  }
+
+  /// Waits while the session is checked; without one there is nothing to open.
+  void _openTapped() {
+    final exam = _tapped;
+    final status = ref.read(authControllerProvider).value;
+    if (!mounted || exam == null || status == null) return;
+    _tapped = null;
+    if (status != AuthStatus.loggedIn) return;
+    Navigator.of(context).pushNamed(
+      '/exam-sessions',
+      arguments: ExamSessionsArgs(PlanExam(code: exam.code, name: exam.name)),
+    );
   }
 
   void _onAuth(AsyncValue<AuthStatus>? previous, AsyncValue<AuthStatus> next) {
     if (!mounted) return;
+    _openTapped();
     final was = previous?.value;
     if (next.value == AuthStatus.loggedOut && was != AuthStatus.loggedOut) {
       // The session ended: nothing may stay over the login. Next time the

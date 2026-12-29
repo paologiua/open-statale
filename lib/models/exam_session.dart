@@ -147,6 +147,15 @@ class ExamSession {
 /// the code of the exam and the date of the session, dd/MM/yyyy.
 typedef ExamAlert = ({String code, String date});
 
+/// What is known of the session of an [ExamAlert], to tell about it without
+/// loading it: the name of the exam as the site writes it, and when
+/// registration opens and closes, dd/MM/yyyy. "" what isn't known yet.
+typedef ExamAlertDetail = ({String name, String opensOn, String closesOn});
+
+typedef ExamAlertDetails = Map<ExamAlert, ExamAlertDetail>;
+
+const unknownAlertDetail = (name: '', opensOn: '', closesOn: '');
+
 /// The day of a dd/MM/yyyy date, null if it isn't one.
 DateTime? parseExamDate(String text) {
   final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text);

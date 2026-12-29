@@ -35,12 +35,8 @@ bool isBookedFor(
 
 /// What the bell of a session says to a screen reader.
 String alertLabel(ExamSession session) => session.canRegister
-    ? 'Mostra in Home le iscrizioni aperte per il ${session.date}'
-    : 'Avvisami in Home quando aprono le iscrizioni per il ${session.date}';
-
-/// Said when the bell of a session is lit: where the student will find it.
-String alertToast({required bool open}) =>
-    open ? 'Lo trovi in Home' : 'Lo troverai in Home appena apre';
+    ? 'Avvisami prima che chiudano le iscrizioni per il ${session.date}'
+    : 'Avvisami quando aprono le iscrizioni per il ${session.date}';
 
 /// "Iscrizioni fino al 18 gennaio", "" if the day isn't known.
 String closingLine(DateTime? day, {required DateTime now}) =>

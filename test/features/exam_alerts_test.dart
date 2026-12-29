@@ -11,8 +11,9 @@ import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/models/exam_session.dart';
 
 import '../fakes/fake_exam_alerts_store.dart';
+import '../fakes/fake_exam_notifier.dart';
 import '../fakes/fake_unimi_data_source.dart';
-import '../widget_test.dart' show app;
+import '../widget_test.dart' show app, wholeDayLesson;
 
 const _open = ExamSession(
   date: '08/01/2099',
@@ -50,6 +51,7 @@ void main() {
     List<ExamSession> sessions = const [_open, _later],
     List<PlanExam>? plan,
     FakeExamAlertsStore? alerts,
+    FakeExamNotifier? notifier,
     String name = _name,
   }) async {
     final exam = PlanExam(
@@ -60,7 +62,7 @@ void main() {
     );
     final source = FakeUnimiDataSource(hasSavedSession: true)
       ..planExams = plan ?? [exam];
-    await tester.pumpWidget(app(source, alerts: alerts));
+    await tester.pumpWidget(app(source, alerts: alerts, notifier: notifier));
     await tester.pumpAndSettle();
     tester
         .state<NavigatorState>(find.byType(Navigator).last)
@@ -77,12 +79,12 @@ void main() {
     expect(find.textContaining('Tra '), findsNothing);
 
     final later = find.bySemanticsLabel(
-      'Avvisami in Home quando aprono le iscrizioni per il 29/03/2099',
+      'Avvisami quando aprono le iscrizioni per il 29/03/2099',
     );
     await tester.tap(later);
     await tester.pumpAndSettle();
     expect(_onBells, findsOneWidget);
-    expect(store.saved, {_alert});
+    expect(store.saved.keys, {_alert});
 
     await tester.tap(later);
     await tester.pumpAndSettle();
@@ -94,9 +96,9 @@ void main() {
     final store = FakeExamAlertsStore();
     await open(tester, alerts: store);
     final later = find.bySemanticsLabel(
-      'Avvisami in Home quando aprono le iscrizioni per il 29/03/2099',
+      'Avvisami quando aprono le iscrizioni per il 29/03/2099',
     );
-    final toast = find.text('Lo troverai in Home appena apre');
+    final toast = find.text('Ti avviso quando apre');
 
     await tester.tap(later);
     await tester.pumpAndSettle();
@@ -109,7 +111,7 @@ void main() {
     await tester.pump(AppToast.duration);
     await tester.pumpAndSettle();
     expect(toast, findsNothing);
-    expect(store.saved, {_alert});
+    expect(store.saved.keys, {_alert});
 
     // Not when it is put out.
     await tester.tap(later);
@@ -124,12 +126,12 @@ void main() {
     await open(tester, sessions: const [_open], alerts: store);
     await tester.tap(
       find.bySemanticsLabel(
-        'Mostra in Home le iscrizioni aperte per il 08/01/2099',
+        'Avvisami prima che chiudano le iscrizioni per il 08/01/2099',
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Lo trovi in Home'), findsOneWidget);
-    expect(store.saved, {(code: 'F1X01', date: '08/01/2099')});
+    expect(find.text('Ti avviso prima che chiuda'), findsOneWidget);
+    expect(store.saved.keys, {(code: 'F1X01', date: '08/01/2099')});
     tester.state<NavigatorState>(find.byType(Navigator).last).pop();
     await tester.pumpAndSettle();
     expect(_homeBell, findsOneWidget);
@@ -176,6 +178,7 @@ void main() {
       await tester.pumpWidget(
         app(
           FakeUnimiDataSource(hasSavedSession: true)
+            ..allLessons = [wholeDayLesson(DateTime.now())]
             ..planExams = const [
               PlanExam(code: 'F1X01', name: _name, sessions: [_open]),
             ],
@@ -187,7 +190,7 @@ void main() {
       await tester.pumpAndSettle();
       final exams = tester.getTopLeft(find.byType(ExamsToTake)).dy;
       final lessons = tester.getTopLeft(find.byType(TodayLessons)).dy;
-      if (asked) expect(exams, lessThan(lessons));
+      expect(exams, asked ? lessThan(lessons) : greaterThan(lessons));
     }
   });
 
@@ -295,13 +298,114 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(_bells.last);
       await tester.pumpAndSettle();
-      expect(
-        find.text('Lo troverai in Home appena apre').hitTestable(),
-        findsOneWidget,
-      );
+      expect(find.text('Ti avviso quando apre').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the bell sets the notifications and takes them away', (
+    tester,
+  ) async {
+    final notifier = FakeExamNotifier();
+    await open(tester, notifier: notifier);
+    expect(notifier.askCount, 0);
+    await tester.tap(_bells.last);
+    await tester.pumpAndSettle();
+    expect(notifier.askCount, 1);
+    expect(notifier.pending.map((n) => n.at), [
+      DateTime(2099, 3, 1, 9),
+      DateTime(2099, 3, 19, 9),
+    ]);
+    await tester.tap(_bells.last);
+    await tester.pumpAndSettle();
+    expect(notifier.pending, isEmpty);
+  });
+
+  for (final (what, notifier) in [
+    ('refused', FakeExamNotifier(allowed: false)),
+    ('failing', FakeExamNotifier(error: Exception('no plugin'))),
+  ]) {
+    testWidgets('with the notifications $what the bell works', (tester) async {
+      final store = FakeExamAlertsStore();
+      await open(tester, alerts: store, notifier: notifier);
+      await tester.tap(_bells.last);
+      await tester.pumpAndSettle();
+      expect(store.saved.keys, {_alert});
+      expect(find.text('Lo troverai in Home appena apre'), findsOneWidget);
+      expect(notifier.pending, isEmpty);
+      await tester.tap(_bells.first);
+      await tester.pumpAndSettle();
+      expect(find.text('Lo trovi in Home'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the notifications are set again when the app opens', (
+    tester,
+  ) async {
+    final notifier = FakeExamNotifier()..answered();
+    // Saved by the first version, without the days.
+    final store = FakeExamAlertsStore({_alert});
+    await tester.pumpWidget(
+      app(
+        FakeUnimiDataSource(hasSavedSession: true)
+          ..opensOn = _later.opensOn
+          ..closesOn = _later.closesOn
+          ..planExams = const [
+            PlanExam(code: 'F1X01', name: _name, sessions: [_later]),
+          ],
+        alerts: store,
+        notifier: notifier,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(notifier.pending, hasLength(2));
+    expect(notifier.askCount, 0);
+    expect(store.saved[_alert]!.opensOn, _later.opensOn);
+  });
+
+  for (final loggedIn in [true, false]) {
+    testWidgets('a notification that opens the app shows the exam, '
+        '${loggedIn ? 'logged in' : 'not without a login'}', (tester) async {
+      final notifier = FakeExamNotifier()
+        ..tapped.add((code: 'F1X01', name: _name));
+      await tester.pumpWidget(
+        app(
+          FakeUnimiDataSource(hasSavedSession: loggedIn)
+            ..planExams = const [
+              PlanExam(code: 'F1X01', name: _name, sessions: [_later]),
+            ],
+          notifier: notifier,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(SubjectPage),
+        loggedIn ? findsOneWidget : findsNothing,
+      );
+    });
+  }
+
+  testWidgets('a notification tapped while the app is open shows the exam', (
+    tester,
+  ) async {
+    final notifier = FakeExamNotifier();
+    await tester.pumpWidget(
+      app(
+        FakeUnimiDataSource(hasSavedSession: true)
+          ..planExams = const [
+            PlanExam(code: 'F1X01', name: _name, sessions: [_later]),
+          ],
+        notifier: notifier,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SubjectPage), findsNothing);
+    notifier.tapped.add((code: 'F1X01', name: _name));
+    await tester.pumpAndSettle();
+    expect(find.byType(SubjectPage), findsOneWidget);
+    expect(find.text(_title), findsWidgets);
+  });
 
   testWidgets('the alerts are gone after a logout', (tester) async {
     final store = FakeExamAlertsStore({_alert}, 'mario');
@@ -309,7 +413,7 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(SubjectPage)),
     );
-    expect(await container.read(examAlertsProvider.future), {_alert});
+    expect((await container.read(examAlertsProvider.future)).keys, {_alert});
     await container.read(authControllerProvider.notifier).logout();
     await tester.pumpAndSettle();
     expect(store.saved, isEmpty);

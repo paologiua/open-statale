@@ -5,8 +5,8 @@ import 'package:open_statale/models/exam_session.dart';
 /// Keeps on the device the exam sessions the student wants to be told about
 /// when registration opens. Replaceable in tests.
 abstract interface class ExamAlertsStore {
-  Future<Set<ExamAlert>> load();
-  Future<void> save(Set<ExamAlert> alerts);
+  Future<ExamAlertDetails> load();
+  Future<void> save(ExamAlertDetails alerts);
 
   /// Called at each login: the alerts stay if [username] is who set them,
   /// whose session had only expired.
@@ -24,20 +24,41 @@ class HiveExamAlertsStore implements ExamAlertsStore {
   static const _ownerKey = 'exam_alerts_owner';
 
   @override
-  Future<Set<ExamAlert>> load() async {
+  Future<ExamAlertDetails> load() async {
     final value = (await Hive.openBox(_box)).get(_key);
     return {
       if (value is List)
         for (final alert in value)
-          if (alert case [final String code, final String date])
-            (code: code, date: date),
+          if (alert case [
+            final String code,
+            final String date,
+            // Missing in those saved by the first version.
+            ...final detail,
+          ])
+            (code: code, date: date): switch (detail) {
+              [
+                final String name,
+                final String opensOn,
+                final String closesOn,
+                ...,
+              ] =>
+                (name: name, opensOn: opensOn, closesOn: closesOn),
+              _ => unknownAlertDetail,
+            },
     };
   }
 
   @override
-  Future<void> save(Set<ExamAlert> alerts) async =>
-      (await Hive.openBox(_box)).put(_key, [
-        for (final alert in alerts) [alert.code, alert.date],
+  Future<void> save(ExamAlertDetails alerts) async => (await Hive.openBox(_box))
+      .put(_key, [
+        for (final MapEntry(key: alert, value: detail) in alerts.entries)
+          [
+            alert.code,
+            alert.date,
+            detail.name,
+            detail.opensOn,
+            detail.closesOn,
+          ],
       ]);
 
   @override

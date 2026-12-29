@@ -4,16 +4,16 @@ import 'package:open_statale/services/exam_alerts_store.dart';
 /// Keeps the alerts in memory.
 class FakeExamAlertsStore implements ExamAlertsStore {
   FakeExamAlertsStore([Set<ExamAlert> alerts = const {}, this.owner])
-    : saved = {...alerts};
+    : saved = {for (final alert in alerts) alert: unknownAlertDetail};
 
-  Set<ExamAlert> saved;
+  ExamAlertDetails saved;
   String? owner;
 
   @override
-  Future<Set<ExamAlert>> load() async => {...saved};
+  Future<ExamAlertDetails> load() async => {...saved};
 
   @override
-  Future<void> save(Set<ExamAlert> alerts) async => saved = {...alerts};
+  Future<void> save(ExamAlertDetails alerts) async => saved = {...alerts};
 
   @override
   Future<void> keepFor(String username) async {

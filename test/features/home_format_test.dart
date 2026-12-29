@@ -74,7 +74,7 @@ void main() {
       for (final e in examsToTake(
         exams,
         bookings,
-        alerts: alerts,
+        alerts: {for (final a in alerts) a: unknownAlertDetail},
         now: now,
       ).exams)
         '${e.exam.name} ${e.session.date}${e.alerted ? ' *' : ''}',

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The filled bell of the app (Phosphor). Android shows only its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M221.8 176Q217.8 168.8 212.9 149.6Q208 130.5 208 104Q208 87.5 201.8 72.8Q195.5 58.2 184.6 47.4Q173.8 36.5 159.2 30.2Q144.5 24 128 24Q111.5 24 96.8 30.2Q82.2 36.5 71.4 47.4Q60.5 58.2 54.2 72.8Q48 87.5 48 104Q48 130.5 43.1 149.6Q38.2 168.8 34.2 176Q33.2 177.8 32.6 179.8Q32 181.8 32 184Q32 190.5 36.8 195.2Q41.5 200 48 200H88.8Q91.8 213.8 102.6 222.9Q113.5 232 128 232Q142.5 232 153.4 222.9Q164.2 213.8 167.2 200.2V200H208Q214.5 200 219.2 195.2Q224 190.5 224 184Q224 181.8 223.4 179.8Q222.8 177.8 221.8 175.8V176ZM128 216Q120.2 216 114.1 211.5Q108 207 105.5 200.2V200H150.5Q148 207 141.9 211.5Q135.8 216 128 216Z" />
+</vector>
