@@ -58,12 +58,18 @@ Names from the university systems come all in capitals or all in small letters: 
 ## Surfaces
 
 - **`AppCard`**: flat, 1px `border`, radius 20; or a pastel `tint` without border.
-- **`SheetCard`**, **`BellCard`** and **`StubCard`**: what the student should know first, on top of Home (`TodoCards`). One card per kind, each with
+- **`SheetCard`**, **`BellCard`** and **`StubCard`**: what the student should know first, on top of Home (`TodoCards`). Each kind has
   a shape of its own, all 148 tall: results are a sheet with a folded corner and the grade in 68 on the left, registrations that
   opened (only for the sessions the student asked about) a mint card with a ringing bell of 88 on the left, fees a ticket on
-  its side with the amount in 50 and a stub to tear. Alone a card fills the row; with more, the next one peeks in. The sheet is
-  violet to accept, sky when new, peach with the two-tone arrow to try again when failed; more results are a second sheet below it, and
-  so are more exams that opened.
+  its side with the amount in 50 and a stub to tear. Only the first one shows, as wide as the page: the results, else what
+  ends first. The sheet is
+  violet to accept, sky when new, peach with the two-tone arrow to try again when failed; more results are a second sheet below it, one
+  card for all. Each exam that opened has its card, with a second one below only when more of its sessions are open.
+- **`MoreRow`**: the other things to do, below that card and without a frame: "Altre 2 cose da fare" and which, on the left so that no
+  colour is under the colour of the card, then their cards in miniature (`MiniCards`), fanned out and without icons: the ticket in
+  front, then the plain mint card, and from three on the violet sheet with the folded corner as the third. With large text there are
+  only the words. It opens their cards in a panel (`showAppSheet`), or the only one at once. The row "Tasse non disponibili" goes
+  below it and is a `MoreRow` too, with a ticket.
 - No shadows on cards: only dialogs have one.
 - **`AppCard.solid`**: one per page, for its most important thing.
 - **`IllustratedHero`**: the yellow band, about half of the screen, with a panel (28px top corners) below it. It
@@ -96,6 +102,12 @@ Names from the university systems come all in capitals or all in small letters: 
 - Radii: 14 tiles and buttons, 20 cards, 28 panels. Page padding 24,
   24 between sections, 12 below a section title, 32 at the bottom. Rows: 12 above and below, 16 at the sides, 12
   after the icon.
+
+## What the portal leaves out
+
+Missing is not none. When unimia answers without the fees or the personal data, never "Nessuna tassa" or rows of "—": `PortalGap`
+says it in their section, with "Riprova" (it spins, the page stays), "Segnala il problema" and, for the fees, "Vedi sul sito" first, as
+some may be due. Home has a low row for the fees, below the cards. Results to accept show only if the portal lists them.
 
 ## Drawings (`AppIllustration`)
 

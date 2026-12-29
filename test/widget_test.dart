@@ -408,10 +408,7 @@ void main() {
       profile: sampleStudent.profile,
       curriculum: sampleStudent.curriculum,
       career: sampleStudent.career,
-      status: const StudentStatus(
-        hasPendingResults: true,
-        pendingResults: ['ALGORITMI AVANZATI · 28'],
-      ),
+      status: const StudentStatus(pendingResults: ['ALGORITMI AVANZATI · 28']),
     );
     await tester.pumpWidget(
       app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
@@ -467,11 +464,9 @@ void main() {
 
     expect(find.text('Nuovo esito'), findsOneWidget);
     expect(find.text('Respinto, pubblicato ieri'), findsOneWidget);
-    // On the same row as the fees.
-    expect(
-      tester.getTopLeft(find.byType(SheetCard)).dy,
-      tester.getTopLeft(find.byType(StubCard)).dy,
-    );
+    // The fees are the row below it.
+    expect(find.byType(StubCard), findsNothing);
+    expect(find.widgetWithText(MoreRow, 'Tasse da pagare'), findsOneWidget);
 
     await scrollAndTap(tester, find.text('Nuovo esito'));
     expect(find.text('Cerca un altro esame'), findsOneWidget);
@@ -489,7 +484,7 @@ void main() {
     expect(find.byType(SheetCard), findsNothing);
   });
 
-  testWidgets('puts the fees next to the results to accept', (tester) async {
+  testWidgets('puts the fees below the results to accept', (tester) async {
     final student = StudentData(
       profile: sampleStudent.profile,
       curriculum: sampleStudent.curriculum,
@@ -497,7 +492,6 @@ void main() {
       bookings: sampleStudent.bookings,
       fees: sampleStudent.fees,
       status: const StudentStatus(
-        hasPendingResults: true,
         pendingResults: ['ALGORITMI AVANZATI · 28', 'CRITTOGRAFIA · 30L'],
       ),
     );
@@ -508,9 +502,9 @@ void main() {
 
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
     final results = tester.getTopLeft(find.byType(SheetCard));
-    final fees = tester.getTopLeft(find.byType(StubCard));
-    expect(results.dx, lessThan(fees.dx));
-    expect(results.dy, fees.dy);
+    final fees = tester.getTopLeft(find.byType(MoreRow));
+    expect(results.dx, fees.dx);
+    expect(results.dy, lessThan(fees.dy));
     expect(find.text('2 esiti da accettare'), findsOneWidget);
     expect(find.text('E un altro esito, 30L'), findsOneWidget);
     expect(fees.dy, lessThan(top('I tuoi prossimi esami')));

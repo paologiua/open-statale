@@ -18,9 +18,14 @@ class StateMessage extends StatelessWidget {
     this.actionLabel,
     this.actionIcon,
     this.onAction,
+    this.actionLoading = false,
     this.secondaryLabel,
     this.secondaryIcon,
     this.onSecondary,
+    this.secondaryLoading = false,
+    this.tertiaryLabel,
+    this.tertiaryIcon,
+    this.onTertiary,
     this.drawing = AppDrawing.chilling,
     this.surface,
   });
@@ -30,11 +35,18 @@ class StateMessage extends StatelessWidget {
   final String? actionLabel;
   final IconData? actionIcon;
   final VoidCallback? onAction;
+  final bool actionLoading;
 
   /// A second, quieter action below the first.
   final String? secondaryLabel;
   final IconData? secondaryIcon;
   final VoidCallback? onSecondary;
+  final bool secondaryLoading;
+
+  /// A third one, as quiet as the second.
+  final String? tertiaryLabel;
+  final IconData? tertiaryIcon;
+  final VoidCallback? onTertiary;
   final AppDrawing drawing;
 
   /// Behind the drawing. Defaults to the lilac art surface.
@@ -75,6 +87,7 @@ class StateMessage extends StatelessWidget {
                   label: actionLabel!,
                   icon: actionIcon,
                   onPress: onAction,
+                  loading: actionLoading,
                   expand: false,
                 ),
               ],
@@ -84,6 +97,17 @@ class StateMessage extends StatelessWidget {
                   label: secondaryLabel!,
                   icon: secondaryIcon,
                   onPress: onSecondary,
+                  loading: secondaryLoading,
+                  variant: AppButtonVariant.ghost,
+                  expand: false,
+                ),
+              ],
+              if (tertiaryLabel != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                AppButton(
+                  label: tertiaryLabel!,
+                  icon: tertiaryIcon,
+                  onPress: onTertiary,
                   variant: AppButtonVariant.ghost,
                   expand: false,
                 ),

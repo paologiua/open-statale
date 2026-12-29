@@ -192,7 +192,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     StudentData data,
     DateTime now, {
     required List<HomeResult> results,
-    required List<ExamToTake> opened,
+    required List<OpenExam> opened,
     required ({bool open, List<ExamToTake> exams}) toTake,
     required bool examsLoading,
   }) {
@@ -231,6 +231,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // While something loads its skeleton is there.
     final nothing =
         !TodoCards.isNeeded(results, opened, data.fees) &&
+        data.fees.available &&
         data.bookings.isEmpty &&
         !lessonsLoading &&
         next.isEmpty &&
@@ -257,9 +258,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               fees: data.fees,
               now: now,
               onOpenResults: () => _open(HomeSection.sessions, toResults: true),
-              onOpenSessions: () => _open(HomeSection.sessions),
             ),
           ),
+        ],
+        if (!data.fees.available) ...[
+          SizedBox(
+            height: TodoCards.isNeeded(results, opened, data.fees)
+                ? AppSpacing.md
+                : AppSpacing.xl,
+          ),
+          const Appear(child: FeesUnavailableRow()),
         ],
         if (data.bookings.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),

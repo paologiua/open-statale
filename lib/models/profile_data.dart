@@ -29,6 +29,9 @@ class ProfileData {
     required this.email,
   });
 
+  /// Whether the portal showed more than the name.
+  bool get available => serialNumber.isNotEmpty || email.isNotEmpty;
+
   factory ProfileData.fromMap(Map<String, dynamic> map) {
     return ProfileData(
       name: map['name'] ?? '',

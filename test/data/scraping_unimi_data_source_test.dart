@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_statale/diagnostics/diagnostics_log.dart';
 import 'package:open_statale/data/scraping/scraping_unimi_data_source.dart';
 import 'package:open_statale/data/unimi_data_source.dart';
 
@@ -65,12 +66,15 @@ ResponseBody _redirectToCas() => ResponseBody.fromBytes(
   },
 );
 
-ScrapingUnimiDataSource _source(_FakeAdapter adapter) =>
-    ScrapingUnimiDataSource(
-      cookieJarFactory: () async => CookieJar(),
-      dio: Dio()..httpClientAdapter = adapter,
-      libraryQrStore: () async => null,
-    );
+ScrapingUnimiDataSource _source(
+  _FakeAdapter adapter, {
+  DiagnosticsLog? diagnostics,
+}) => ScrapingUnimiDataSource(
+  diagnostics: diagnostics,
+  cookieJarFactory: () async => CookieJar(),
+  dio: Dio()..httpClientAdapter = adapter,
+  libraryQrStore: () async => null,
+);
 
 void main() {
   test('loads home, career tab and detailed bookings', () async {
@@ -102,6 +106,26 @@ void main() {
         'true',
       ),
     ]);
+  });
+
+  test('notes the parts the home page comes without', () async {
+    final log = DiagnosticsLog();
+    final data = await _source(
+      _FakeAdapter((uri) {
+        final url = uri.toString();
+        if (url == ScrapingUnimiDataSource.homeUrl) {
+          return _page(homeHtml.replaceAll('lista-tasse', 'altro'));
+        }
+        if (url == ScrapingUnimiDataSource.careerUrl) return _page(careerHtml);
+        throw DioException(requestOptions: RequestOptions(path: url));
+      }),
+      diagnostics: log,
+    ).fetchStudentData();
+    expect(data.fees.available, isFalse);
+    final event = log.eventFor(data.problem)!;
+    expect(event.kind, DiagnosticKind.parse);
+    expect(event.message, 'Home page without fees');
+    expect(event.skeleton, isNotEmpty);
   });
 
   group('names cut in the study plan', () {

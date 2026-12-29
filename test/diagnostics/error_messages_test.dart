@@ -5,12 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// The values the app's own error messages put in, which go in problem
 /// reports (see `appMessage`). Each was checked to say nothing of the
 /// student: a status code, a host, which of a fixed list of column names a
-/// table has, a public page of www.unimi.it.
+/// table has, which of three parts the home page misses, a public page of
+/// www.unimi.it.
 const checked = {
   r'${loginPage.realUri.host}',
   r'${response.statusCode}',
   r'${knownColumns(headers, _eventColumns)}',
   r'${knownColumns(headers, _resultColumns)}',
+  r"${missing.join(', ')}",
   r'$url',
 };
 

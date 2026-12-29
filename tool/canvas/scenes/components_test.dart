@@ -484,9 +484,9 @@ void main() {
       ),
       for (final many in [false, true])
         V(
-          many ? 'Campanella, più esami' : 'Campanella',
+          many ? 'Campanella, più appelli' : 'Campanella',
           (c) => BellCard(
-            label: many ? 'Aperte per 2 esami' : 'Iscrizioni aperte',
+            label: many ? '2 appelli aperti' : 'Iscrizioni aperte',
             title: 'Algoritmi e strutture dati',
             line: 'Fino al 2 febbraio',
             tint: c.colors.mint,

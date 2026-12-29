@@ -87,18 +87,21 @@ typedef ExamToTake = ({PlanExam exam, ExamSession session});
   return (open: open.isNotEmpty, exams: shown.take(max).toList());
 }
 
-/// The exams with a session in [alerts] that is open to registration, one entry
-/// each, with the session that closes first. The first to close comes first,
-/// those that don't say when last. Not the sessions the student has registered
-/// for.
-List<ExamToTake> openAlerts(
+/// An exam with the sessions open to registration that the student asked to be
+/// told about: at least one, the first to close first.
+typedef OpenExam = ({PlanExam exam, List<ExamSession> sessions});
+
+/// The exams with sessions in [alerts] that are open to registration. The first
+/// to close comes first, those that don't say when last. Not the sessions the
+/// student has registered for.
+List<OpenExam> openAlerts(
   List<PlanExam> exams,
   List<ExamBooking> bookings,
   Set<ExamAlert> alerts, {
   required DateTime now,
 }) {
-  int byClosing(ExamToTake a, ExamToTake b) {
-    final (dayA, dayB) = (a.session.closesDay, b.session.closesDay);
+  int byClosing(ExamSession a, ExamSession b) {
+    final (dayA, dayB) = (a.closesDay, b.closesDay);
     if (dayA == null || dayB == null) {
       return (dayA == null ? 1 : 0) - (dayB == null ? 1 : 0);
     }
@@ -107,26 +110,52 @@ List<ExamToTake> openAlerts(
 
   return [
     for (final exam in exams)
-      ?([
-        for (final session in exam.upcoming(today: now))
-          if (session.canRegister &&
-              alerts.contains((code: exam.code, date: session.date)) &&
-              !isBookedFor(exam, session, bookings))
-            (exam: exam, session: session),
-      ]..sort(byClosing)).firstOrNull,
-  ]..sort(byClosing);
+      if ([
+            for (final session in exam.upcoming(today: now))
+              if (session.canRegister &&
+                  alerts.contains((code: exam.code, date: session.date)) &&
+                  !isBookedFor(exam, session, bookings))
+                session,
+          ]..sort(byClosing)
+          case final sessions when sessions.isNotEmpty)
+        (exam: exam, sessions: sessions),
+  ]..sort((a, b) => byClosing(a.sessions.first, b.sessions.first));
 }
 
-/// What the [open] ones are: "Iscrizioni aperte", "Aperte per 2 esami".
-String openAlertsLabel(List<ExamToTake> open) =>
-    open.length == 1 ? 'Iscrizioni aperte' : 'Aperte per ${open.length} esami';
+/// What [open] has: "Iscrizioni aperte", "2 appelli aperti".
+String openAlertsLabel(OpenExam open) => open.sessions.length == 1
+    ? 'Iscrizioni aperte'
+    : '${open.sessions.length} appelli aperti';
 
-/// Below the first of the [open] ones: until when.
-String openAlertsLine(List<ExamToTake> open, {required DateTime now}) {
-  final last = open.first.session.closesDay;
+/// Until when the student can register for the first of [open] to close.
+String openAlertsLine(OpenExam open, {required DateTime now}) {
+  final last = open.sessions.first.closesDay;
   if (last == null) return 'Vedi gli appelli';
   final line = untilDay(last, now: now);
   return line[0].toUpperCase() + line.substring(1);
+}
+
+/// Where the fees due by [deadline] go among [opened], which are in order: with
+/// what ends first. Without a deadline, after those that have one.
+int feesPlace(List<OpenExam> opened, DateTime? deadline) {
+  final later = opened.indexWhere((open) {
+    final closes = open.sessions.first.closesDay;
+    return closes == null || (deadline != null && !closes.isBefore(deadline));
+  });
+  return later < 0 ? opened.length : later;
+}
+
+/// The things below the first one: "Tasse e un'iscrizione", "2 iscrizioni". One
+/// alone by its whole name.
+String otherTodosLine(List<OpenExam> opened, {required bool fees}) {
+  if (opened.isEmpty) return 'Tasse da pagare';
+  if (opened.length == 1 && !fees) {
+    return 'Iscrizione a ${courseTitle(opened.single.exam.name)}';
+  }
+  return [
+    if (fees) 'Tasse',
+    opened.length == 1 ? "un'iscrizione" : '${opened.length} iscrizioni',
+  ].join(' e ');
 }
 
 /// The drawing of an exam by how near it is: calm when far, studying when
@@ -200,12 +229,6 @@ List<HomeResult> resultsToShow(
           publishedDay: null,
         ),
   ];
-  if (status.hasPendingResults && pending.isEmpty) {
-    // Which ones isn't known: the new ones could be the same.
-    return const [
-      (course: '', grade: '', pending: true, failed: false, publishedDay: null),
-    ];
-  }
   final waiting = {for (final r in pending) normalizeName(r.course)};
   final fresh = <HomeResult>[
     if (published != null)
@@ -241,7 +264,6 @@ int _daysAgo(DateTime day, DateTime now) => DateTime.utc(
 /// What the [results] are: "Esito da accettare", "2 nuovi esiti".
 String resultsLabel(List<HomeResult> results) {
   final pending = results.where((r) => r.pending).length;
-  if (results.first.course.isEmpty) return 'Esiti da accettare';
   if (pending > 1) return '$pending esiti da accettare';
   if (pending == 1) return 'Esito da accettare';
   return results.length == 1 ? 'Nuovo esito' : '${results.length} nuovi esiti';

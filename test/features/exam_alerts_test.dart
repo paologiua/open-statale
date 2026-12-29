@@ -148,11 +148,8 @@ void main() {
       find.descendant(of: card, matching: find.text(_title)),
       findsOneWidget,
     );
-    // On the same row as the fees.
-    expect(
-      tester.getTopLeft(card).dy,
-      tester.getTopLeft(find.byType(StubCard)).dy,
-    );
+    // One of the two is the card, the other the row below it.
+    expect(find.byType(MoreRow), findsOneWidget);
 
     await tester.ensureVisible(card);
     await tester.pumpAndSettle();
@@ -194,31 +191,62 @@ void main() {
     }
   });
 
-  testWidgets('several open ones share a card, which opens the list', (
+  testWidgets('a card for each exam, doubled with more open sessions', (
     tester,
   ) async {
+    const other = ExamSession(
+      date: '09/02/2099',
+      canRegister: true,
+      closesOn: '02/02/2099',
+      hasDetail: true,
+    );
     await tester.pumpWidget(
       app(
         FakeUnimiDataSource(hasSavedSession: true)
           ..planExams = const [
-            PlanExam(code: 'F1X01', name: _name, sessions: [_open]),
+            PlanExam(code: 'F1X01', name: _name, sessions: [_open, other]),
             PlanExam(code: 'F1X02', name: 'CRITTOGRAFIA', sessions: [_open]),
           ],
         alerts: FakeExamAlertsStore({
-          (code: 'F1X01', date: '08/01/2099'),
-          (code: 'F1X02', date: '08/01/2099'),
+          (code: 'F1X01', date: _open.date),
+          (code: 'F1X01', date: other.date),
+          (code: 'F1X02', date: _open.date),
         }),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Aperte per 2 esami'), findsOneWidget);
-    final card = find.byType(BellCard);
-    await tester.ensureVisible(card);
+    BellCard card(String title) =>
+        tester.widget(find.widgetWithText(BellCard, title));
+    Future<void> showOthers() async {
+      await tester.ensureVisible(find.byType(MoreRow));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(MoreRow));
+      await tester.pumpAndSettle();
+    }
+
+    await showOthers();
+    expect(card('Crittografia').stacked, isFalse);
+    await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
-    await tester.tap(card);
+    expect(card(_title).stacked, isTrue);
+    expect(card(_title).label, '2 appelli aperti');
+
+    // Also the doubled one opens its exam.
+    final doubled = find.widgetWithText(BellCard, _title);
+    await tester.ensureVisible(doubled);
     await tester.pumpAndSettle();
-    expect(find.byType(SubjectPage), findsNothing);
-    expect(find.text('Cerca un altro esame'), findsOneWidget);
+    await tester.tap(doubled);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SubjectPage, _title), findsOneWidget);
+    // One is put out: the card is a single one again.
+    await tester.tap(_onBells.first);
+    await tester.pumpAndSettle();
+    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+    await tester.pumpAndSettle();
+    // What is left of it closes later: it is among the others.
+    await showOthers();
+    expect(card(_title).stacked, isFalse);
+    expect(card(_title).label, 'Iscrizioni aperte');
   });
 
   testWidgets('no bell when nothing may open', (tester) async {

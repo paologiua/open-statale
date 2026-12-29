@@ -41,8 +41,19 @@ class UnimiHtmlParser {
     final transcript = careerHtml == null
         ? Transcript.empty
         : parseTranscript(careerHtml);
+    final profile = parseProfile(bs);
+    final fees = parseFees(bs);
+    // Fixed words: they go in problem reports.
+    final missing = [
+      if (!profile.available) 'personal data',
+      if (!fees.available) 'fees',
+      if (_pendingResults(bs) == null) 'results to accept',
+    ];
     return StudentData(
-      profile: parseProfile(bs),
+      problem: missing.isEmpty
+          ? null
+          : StateError('Home page without ${missing.join(', ')}'),
+      profile: profile,
       curriculum: withWholeNames(
         parseCurriculum(bs),
         planExams: [
@@ -57,7 +68,7 @@ class UnimiHtmlParser {
           ? detailedBookings
           : parseBookedCourses(bs),
       status: parseStatus(bs),
-      fees: parseFees(bs),
+      fees: fees,
       // The portal box shows only the first notices of the site's list.
       notices: siteNotices.isNotEmpty ? siteNotices : parseNotices(bs),
     );
@@ -143,37 +154,39 @@ class UnimiHtmlParser {
             ?.trim() ??
         '';
 
-    final results = bs.find('', selector: '#div_verbali_web');
-    final noneWaiting =
-        results == null ||
-        _text(results).toLowerCase().contains('non hai esiti');
-    final pending = noneWaiting
-        ? const <String>[]
-        : [
-            for (final row in results.findAll('', selector: 'li, tr'))
-              if (row.name == 'li'
-                      ? _text(row)
-                      : row
-                            .findAll('td')
-                            .map(_text)
-                            .where((t) => t.isNotEmpty)
-                            .join(' · ')
-                  case final text when text.isNotEmpty)
-                text,
-          ];
-
     return StudentStatus(
       badge: badge,
       partTime: partTime,
-      hasPendingResults: !noneWaiting,
-      pendingResults: pending,
+      pendingResults: _pendingResults(bs) ?? const [],
     );
+  }
+
+  /// The results waiting for acceptance, as the box lists them. Null when it
+  /// says neither which nor that there are none, as when the service behind it
+  /// doesn't answer: only its fixed text is there.
+  static List<String>? _pendingResults(BeautifulSoup bs) {
+    final box = bs.find('', selector: '#div_verbali_web');
+    if (box == null) return null;
+    if (_text(box).toLowerCase().contains('non hai esiti')) return const [];
+    final listed = [
+      for (final row in box.findAll('', selector: 'li, tr'))
+        if (row.name == 'li'
+                ? _text(row)
+                : row
+                      .findAll('td')
+                      .map(_text)
+                      .where((t) => t.isNotEmpty)
+                      .join(' · ')
+            case final text when text.isNotEmpty)
+          text,
+    ];
+    return listed.isEmpty ? null : listed;
   }
 
   /// Tuition fees of the current academic year, with the office's notes.
   static Fees parseFees(BeautifulSoup bs) {
     final list = bs.find('', selector: '#lista-tasse');
-    if (list == null) return Fees.empty;
+    if (list == null) return Fees.unavailable;
 
     double euro(String text) =>
         double.tryParse(

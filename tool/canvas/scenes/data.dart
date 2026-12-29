@@ -244,7 +244,6 @@ StudentData student({
   status: StudentStatus(
     badge: badge,
     partTime: fullTime,
-    hasPendingResults: pending.isNotEmpty,
     pendingResults: pending,
   ),
   fees: fee,

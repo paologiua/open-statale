@@ -3,7 +3,6 @@ class StudentStatus {
   const StudentStatus({
     this.badge = '',
     this.partTime = '',
-    this.hasPendingResults = false,
     this.pendingResults = const [],
   });
 
@@ -16,10 +15,8 @@ class StudentStatus {
   /// parziale.".
   final String partTime;
 
-  /// Whether some exam results wait to be accepted or rejected.
-  final bool hasPendingResults;
-
-  /// What the portal lists about them, when it can be read.
+  /// The exam results that wait to be accepted or rejected, as the portal
+  /// lists them.
   final List<String> pendingResults;
 
   bool? get badgeActive => badge.isEmpty

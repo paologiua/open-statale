@@ -70,11 +70,16 @@ void main() {
       List<ExamBooking> bookings = const [],
     ]) => [
       for (final o in openAlerts(exams, bookings, alerts, now: now))
-        '${o.exam.name} ${o.session.date}',
+        '${o.exam.name} ${[for (final s in o.sessions) s.date].join(' ')}',
     ];
 
-    test('one for each exam, the first to close first', () {
-      expect(found(all), ['C 11/02/2027', 'B 28/02/2027', 'A 20/02/2027']);
+    test('one for each exam with all its sessions, the first to close '
+        'first', () {
+      expect(found(all), [
+        'C 11/02/2027',
+        'B 28/02/2027 10/02/2027',
+        'A 20/02/2027',
+      ]);
       expect(found({(code: 'B', date: '10/02/2027')}), ['B 10/02/2027']);
       expect(found(const {}), isEmpty);
     });
@@ -85,16 +90,40 @@ void main() {
       expect(found({(code: 'B', date: '28/02/2027')}, booked), isEmpty);
     });
 
+    test('the fees go with what ends first, last without a deadline', () {
+      final open = openAlerts(exams, const [], all, now: now);
+      expect(feesPlace(open, DateTime(2027, 1, 20)), 0);
+      expect(feesPlace(open, DateTime(2099)), lessThan(3));
+      expect(feesPlace(const [], null), 0);
+      final dated = [
+        for (final o in open)
+          if (o.sessions.first.closesDay != null) o,
+      ];
+      expect(feesPlace(dated, DateTime(2099)), dated.length);
+      expect(feesPlace(open, null), dated.length);
+    });
+
+    test('tells what the others are', () {
+      final open = openAlerts(exams, const [], all, now: now);
+      expect(otherTodosLine(const [], fees: true), 'Tasse da pagare');
+      expect(otherTodosLine([open.first], fees: false), 'Iscrizione a C');
+      expect(otherTodosLine([open.first], fees: true), "Tasse e un'iscrizione");
+      expect(otherTodosLine(open, fees: false), '3 iscrizioni');
+      expect(otherTodosLine(open, fees: true), 'Tasse e 3 iscrizioni');
+    });
+
     test('says until when and for how many', () {
-      ExamToTake one(String closes) =>
-          (exam: exams.first, session: session('20/02/2027', closes: closes));
+      OpenExam one(String closes, [int count = 1]) => (
+        exam: exams.first,
+        sessions: List.filled(count, session('20/02/2027', closes: closes)),
+      );
       String line(String closes, int count) =>
-          openAlertsLine(List.filled(count, one(closes)), now: now);
+          openAlertsLine(one(closes, count), now: now);
       expect(line('02/02/2027', 1), 'Fino al 2 febbraio');
       expect(line('08/02/2027', 2), "Fino all'8 febbraio");
       expect(line('', 1), 'Vedi gli appelli');
-      expect(openAlertsLabel([one('')]), 'Iscrizioni aperte');
-      expect(openAlertsLabel([one(''), one('')]), 'Aperte per 2 esami');
+      expect(openAlertsLabel(one('')), 'Iscrizioni aperte');
+      expect(openAlertsLabel(one('', 2)), '2 appelli aperti');
     });
   });
 
@@ -191,10 +220,7 @@ void main() {
       grade: grade,
       publishedOn: day,
     );
-    const pending = StudentStatus(
-      hasPendingResults: true,
-      pendingResults: ['ALGORITMI AVANZATI · 28'],
-    );
+    const pending = StudentStatus(pendingResults: ['ALGORITMI AVANZATI · 28']);
 
     test('those of today and yesterday, latest first', () {
       final results = resultsToShow(StudentStatus.empty, (
@@ -231,17 +257,6 @@ void main() {
       );
       expect(resultsLabel(results), 'Esito da accettare');
       expect(resultsLine(results, now: now), 'E un altro esito, 30');
-    });
-
-    test('only that some wait, when the portal does not say which', () {
-      final results = resultsToShow(
-        const StudentStatus(hasPendingResults: true),
-        (exams: [result('A', '30', '11/01/2027')], intermediate: const []),
-        now: now,
-      );
-      expect(results, hasLength(1));
-      expect(resultsLabel(results), 'Esiti da accettare');
-      expect(resultsLine(results, now: now), 'Entro 10 giorni');
     });
 
     test('while they load, those to accept', () {

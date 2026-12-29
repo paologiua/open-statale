@@ -17,6 +17,10 @@ class StudentData {
   final Fees fees;
   final List<Notice> notices;
 
+  /// Which parts the portal answered without, for a problem report. Null when
+  /// they are all there.
+  final Object? problem;
+
   StudentData({
     required this.profile,
     required this.curriculum,
@@ -26,6 +30,7 @@ class StudentData {
     this.status = StudentStatus.empty,
     this.fees = Fees.empty,
     this.notices = const [],
+    this.problem,
   });
 
   /// The official weighted average when the transcript has it, otherwise the

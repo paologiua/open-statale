@@ -1,16 +1,16 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/text_case.dart';
+import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/fees.dart';
 
-/// What the student should know first: the exam results, the registrations
-/// that opened, then the fees. One card per kind, each with a shape of its own.
-/// One alone fills the row; with more, the next one peeks in.
+/// What the student should do first, as a card: the exam results, else what ends
+/// first of the registrations that opened, one for each exam, and the fees.
+/// The others are a row below it, which shows their cards in a panel, or opens
+/// the only one.
 class TodoCards extends StatelessWidget {
   const TodoCards({
     super.key,
@@ -19,54 +19,118 @@ class TodoCards extends StatelessWidget {
     required this.fees,
     required this.now,
     required this.onOpenResults,
-    required this.onOpenSessions,
   });
 
   /// From [resultsToShow].
   final List<HomeResult> results;
 
   /// From [openAlerts].
-  final List<ExamToTake> opened;
+  final List<OpenExam> opened;
   final Fees fees;
   final DateTime now;
   final VoidCallback onOpenResults;
 
-  /// Opens the list of all the exams.
-  final VoidCallback onOpenSessions;
-
   static bool isNeeded(
     List<HomeResult> results,
-    List<ExamToTake> opened,
+    List<OpenExam> opened,
     Fees fees,
   ) => results.isNotEmpty || opened.isNotEmpty || fees.toPay > 0;
 
   @override
   Widget build(BuildContext context) {
-    final cards = [
-      if (results.isNotEmpty)
-        ResultsCard(results: results, now: now, onPress: onOpenResults),
-      if (opened.isNotEmpty)
-        OpenedCard(opened: opened, now: now, onOpenAll: onOpenSessions),
-      if (fees.toPay > 0) FeesDueCard(fees: fees),
-    ];
-    final room = MediaQuery.sizeOf(context).width - AppSpacing.page * 2;
-    final width = cards.length == 1 ? room : math.min(room * 0.85, 320.0);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, card) in cards.indexed) ...[
-              if (i > 0) const SizedBox(width: AppSpacing.md),
-              SizedBox(width: width, child: card),
-            ],
-          ],
+    final todos = <_Todo>[
+      for (final exam in opened)
+        _Todo(
+          opened: exam,
+          open: () => Navigator.of(context).pushNamed(
+            '/exam-sessions',
+            arguments: ExamSessionsArgs(
+              exam.exam,
+              look: CourseLook.row(context, exam.exam.name, exam.exam.code),
+            ),
+          ),
+          card: (onPress) =>
+              OpenedCard(opened: exam, now: now, onPress: onPress),
         ),
+    ];
+    if (fees.toPay > 0) {
+      todos.insert(
+        feesPlace(opened, parseExamDate(fees.nextDeadline)),
+        _Todo(
+          open: () => Navigator.of(context).pushNamed('/fees'),
+          card: (onPress) => FeesDueCard(fees: fees, onPress: onPress),
+        ),
+      );
+    }
+    final others = results.isEmpty ? todos.skip(1).toList() : todos;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (results.isNotEmpty)
+            ResultsCard(results: results, now: now, onPress: onOpenResults)
+          else
+            todos.first.card(todos.first.open),
+          if (others.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            MoreRow(
+              cards: othersInMiniature([
+                for (final t in others) ?t.opened,
+              ], fees: others.any((t) => t.opened == null)),
+              title: others.length == 1
+                  ? "Un'altra cosa da fare"
+                  : 'Altre ${others.length} cose da fare',
+              line: otherTodosLine([
+                for (final t in others) ?t.opened,
+              ], fees: others.any((t) => t.opened == null)),
+              onPress: others.length == 1
+                  ? others.single.open
+                  : () => _showAll(context, others),
+            ),
+          ],
+        ],
       ),
     );
   }
+
+  static Future<void> _showAll(BuildContext context, List<_Todo> todos) async {
+    final picked = await showAppSheet<_Todo>(
+      context,
+      title: 'Altre cose da fare',
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final todo in todos) ...[
+            const SizedBox(height: AppSpacing.md),
+            todo.card(() => Navigator.of(context).pop(todo)),
+          ],
+        ],
+      ),
+    );
+    if (context.mounted) picked?.open();
+  }
+}
+
+/// The cards beside the row of the others: the fees in front, then the
+/// registrations. From three on, the third is the sheet of the results: the
+/// fan stands for the cards of Home, it doesn't count them.
+List<MiniCard> othersInMiniature(List<OpenExam> opened, {required bool fees}) {
+  final cards = [
+    if (fees) MiniCard.ticket,
+    for (final _ in opened) MiniCard.plain,
+  ];
+  return cards.length < 3 ? cards : [...cards.take(2), MiniCard.sheet];
+}
+
+/// A thing to do and its card.
+class _Todo {
+  const _Todo({required this.open, required this.card, this.opened});
+
+  /// Null for the fees.
+  final OpenExam? opened;
+  final VoidCallback open;
+  final Widget Function(VoidCallback onPress) card;
 }
 
 /// The first of the [results] on a sheet: violet when it is to accept, peach
@@ -97,7 +161,7 @@ class ResultsCard extends StatelessWidget {
     final figure = first.failed ? '' : first.grade;
     return SheetCard(
       label: resultsLabel(results),
-      title: first.course.isEmpty ? 'Vedi quali sono' : first.course,
+      title: first.course,
       line: resultsLine(results, now: now),
       tint: _tint(colors, first),
       behind: results.length > 1 ? _tint(colors, results[1]) : null,
@@ -112,51 +176,54 @@ class ResultsCard extends StatelessWidget {
   }
 }
 
-/// The first to close of the [opened] registrations the student asked to be told
-/// about, with a large bell. Alone it opens the sessions of its exam;
-/// with others, [onOpenAll].
+/// An exam whose registrations opened, as the student asked to be told, with a
+/// large bell. With more sessions open another card shows below it.
 class OpenedCard extends StatelessWidget {
   const OpenedCard({
     super.key,
     required this.opened,
     required this.now,
-    required this.onOpenAll,
+    required this.onPress,
   });
 
-  /// Not empty.
-  final List<ExamToTake> opened;
+  final OpenExam opened;
   final DateTime now;
-  final VoidCallback onOpenAll;
+  final VoidCallback onPress;
 
   @override
-  Widget build(BuildContext context) {
-    final exam = opened.first.exam;
-    final alone = opened.length == 1;
-    return BellCard(
-      label: openAlertsLabel(opened),
-      title: courseTitle(exam.name),
-      line: openAlertsLine(opened, now: now),
-      tint: context.colors.mint,
-      stacked: !alone,
-      onPress: alone
-          ? () => Navigator.of(context).pushNamed(
-              '/exam-sessions',
-              arguments: ExamSessionsArgs(
-                exam,
-                look: CourseLook.row(context, exam.name, exam.code),
-              ),
-            )
-          : onOpenAll,
-    );
-  }
+  Widget build(BuildContext context) => BellCard(
+    label: openAlertsLabel(opened),
+    title: courseTitle(opened.exam.name),
+    line: openAlertsLine(opened, now: now),
+    tint: context.colors.mint,
+    stacked: opened.sessions.length > 1,
+    onPress: onPress,
+  );
 }
 
-/// Fees to pay, and by when if the office says it, as a ticket. Opens the
-/// fees in the profile.
+/// That the portal doesn't show the fees, or it would seem that all is paid. A
+/// row like the one of the other things to do, which it goes below.
+class FeesUnavailableRow extends StatelessWidget {
+  const FeesUnavailableRow({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+    child: MoreRow(
+      cards: const [MiniCard.ticket],
+      title: 'Tasse non disponibili',
+      line: 'Il portale non le mostra ora',
+      onPress: () => Navigator.of(context).pushNamed('/fees'),
+    ),
+  );
+}
+
+/// Fees to pay, and by when if the office says it, as a ticket.
 class FeesDueCard extends StatelessWidget {
-  const FeesDueCard({super.key, required this.fees});
+  const FeesDueCard({super.key, required this.fees, required this.onPress});
 
   final Fees fees;
+  final VoidCallback onPress;
 
   @override
   Widget build(BuildContext context) => StubCard(
@@ -165,6 +232,6 @@ class FeesDueCard extends StatelessWidget {
     line: fees.nextDeadline.isEmpty ? '' : 'Scadenza ${fees.nextDeadline}',
     icon: AppIcons.fees,
     tint: context.colors.sun,
-    onPress: () => Navigator.of(context).pushNamed('/fees'),
+    onPress: onPress,
   );
 }

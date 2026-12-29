@@ -30,9 +30,15 @@ class Fees {
     this.academicYear = '',
     this.items = const [],
     this.messages = const [],
+    this.available = true,
   });
 
   static const empty = Fees();
+
+  /// The portal didn't show them: there may be some to pay.
+  static const unavailable = Fees(available: false);
+
+  final bool available;
 
   /// E.g. "2026 - 2027".
   final String academicYear;

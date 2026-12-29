@@ -276,13 +276,37 @@ void main() {
     expect(status.badgeActive, isTrue);
     expect(status.fullTime, isTrue);
     expect(status.partTime, 'Non risultano iscrizioni a tempo parziale.');
-    expect(status.hasPendingResults, isFalse);
+    expect(status.pendingResults, isEmpty);
 
     final pending = UnimiHtmlParser.parseStatus(
       BeautifulSoup(pendingResultsHtml),
     );
-    expect(pending.hasPendingResults, isTrue);
     expect(pending.pendingResults, ['ALGORITMI AVANZATI · 28']);
+  });
+
+  test('tells the parts the portal leaves out from those with nothing', () {
+    expect(UnimiHtmlParser.parseStudentData(homeHtml).problem, isNull);
+    // As it answered on 29/12/2026: the boxes with only their fixed text.
+    final data = UnimiHtmlParser.parseStudentData('''
+<html><body><div id="welcome"><h2>Home: MARIO ROSSI</h2></div>
+<div id="div_profilo"><div class="easyClearing"> </div></div>
+<div id="div_verbali_web" class="portlet_container bg2"><div><a href="#">Vedi gli esiti dei tuoi esami</a></div>
+<div class="bordedtop"><p>Se devi accettare o rifiutare un voto puoi farlo entro 10 giorni.</p></div></div>
+</body></html>''');
+    expect(data.profile.name, 'Mario Rossi');
+    expect(data.profile.available, isFalse);
+    expect(data.fees.available, isFalse);
+    expect(data.status.pendingResults, isEmpty);
+    expect(
+      (data.problem! as StateError).message,
+      'Home page without personal data, fees, results to accept',
+    );
+    // An empty list is an answer.
+    final none = UnimiHtmlParser.parseFees(
+      BeautifulSoup('<html><body><div id="lista-tasse"></div></body></html>'),
+    );
+    expect(none.available, isTrue);
+    expect(none.items, isEmpty);
   });
 
   test('parses the tuition fees', () {
@@ -468,7 +492,7 @@ void main() {
     expect(data.curriculum, isEmpty);
     expect(data.career.recordedExamsNumber, 0);
     expect(data.bookings, isEmpty);
-    expect(data.status.hasPendingResults, isFalse);
+    expect(data.status.pendingResults, isEmpty);
     expect(data.fees.items, isEmpty);
     expect(data.notices, isEmpty);
   });

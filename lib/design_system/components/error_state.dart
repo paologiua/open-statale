@@ -6,19 +6,28 @@ import '../primitives/app_illustration.dart';
 import 'state_message.dart';
 
 /// Shown when data could not be loaded, with a retry button and, under an
-/// [ErrorReporting], a button to report the problem.
+/// [ErrorReporting], a button to report the problem. With [onOpenSite] what is
+/// missing may be on the site, and going there comes first.
 class ErrorState extends StatelessWidget {
   const ErrorState({
     super.key,
     this.title = 'Ops, qualcosa è andato storto',
     this.message = 'Impossibile caricare i dati da unimia. Controlla la connessione e riprova.',
     required this.onRetry,
+    this.retrying = false,
+    this.siteLabel,
+    this.onOpenSite,
     this.error,
-  });
+  }) : assert((siteLabel == null) == (onOpenSite == null));
 
   final String title;
   final String message;
   final VoidCallback onRetry;
+
+  /// While it tries again, if this stays on screen.
+  final bool retrying;
+  final String? siteLabel;
+  final VoidCallback? onOpenSite;
 
   /// What went wrong, for the report.
   final Object? error;
@@ -27,17 +36,26 @@ class ErrorState extends StatelessWidget {
   Widget build(BuildContext context) {
     final reporting = ErrorReporting.maybeOf(context);
     final report = reporting != null && reporting.canReport(error);
+    final site = onOpenSite != null;
+    const retry = 'Riprova';
+    final reportLabel = report ? 'Segnala il problema' : null;
+    final onReport = report ? () => reporting.onReport(context, error) : null;
     return StateMessage(
       drawing: AppDrawing.clumsy,
       surface: context.colors.artPeach,
       title: title,
       message: message,
-      actionLabel: 'Riprova',
-      actionIcon: AppIcons.refresh,
-      onAction: onRetry,
-      secondaryLabel: report ? 'Segnala il problema' : null,
-      secondaryIcon: AppIcons.report,
-      onSecondary: report ? () => reporting.onReport(context, error) : null,
+      actionLabel: site ? siteLabel : retry,
+      actionIcon: site ? AppIcons.link : AppIcons.refresh,
+      onAction: site ? onOpenSite : onRetry,
+      actionLoading: !site && retrying,
+      secondaryLabel: site ? retry : reportLabel,
+      secondaryIcon: site ? AppIcons.refresh : AppIcons.report,
+      onSecondary: site ? onRetry : onReport,
+      secondaryLoading: site && retrying,
+      tertiaryLabel: site ? reportLabel : null,
+      tertiaryIcon: AppIcons.report,
+      onTertiary: onReport,
     );
   }
 }

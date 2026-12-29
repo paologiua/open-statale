@@ -1,13 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/portal_gap.dart';
 import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/profile_data.dart';
 import 'package:open_statale/models/student_data.dart';
 import 'package:open_statale/models/student_status.dart';
 
 /// The personal, contact and enrolment data of the student: a section of
-/// the profile.
+/// the profile. When the portal shows only the name, it says so.
 class PersonalDataSection extends StatelessWidget {
   const PersonalDataSection({super.key, required this.student});
 
@@ -17,16 +18,41 @@ class PersonalDataSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final ProfileData data = student.profile;
     final StudentStatus status = student.status;
+    final name = InfoEntry(
+      'Nome e cognome',
+      personName(data.name),
+      icon: AppIcons.user,
+    );
+    final card = InfoEntry('Carta La Statale', switch (status.badgeActive) {
+      true => 'Attiva',
+      false => sentenceCase(status.badge),
+      null => '',
+    }, icon: AppIcons.badge);
+    if (!data.available) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Appear(
+            child: InfoTileGroup(
+              label: 'Studente',
+              entries: [name, if (card.value.isNotEmpty) card],
+            ),
+          ),
+          const PortalGap(
+            title: 'Altri dati non disponibili',
+            message:
+                "Il portale dell'Ateneo non li mostra in questo momento. "
+                'Riprova più tardi.',
+          ),
+        ],
+      );
+    }
     final degree = degreeParts(data.degree);
     final groups = [
       InfoTileGroup(
         label: 'Studente',
         entries: [
-          InfoEntry(
-            'Nome e cognome',
-            personName(data.name),
-            icon: AppIcons.user,
-          ),
+          name,
           InfoEntry(
             'Matricola',
             data.serialNumber,
@@ -98,11 +124,7 @@ class PersonalDataSection extends StatelessWidget {
             false => sentenceCase(status.partTime),
             null => '',
           }, icon: AppIcons.time),
-          InfoEntry('Carta La Statale', switch (status.badgeActive) {
-            true => 'Attiva',
-            false => sentenceCase(status.badge),
-            null => '',
-          }, icon: AppIcons.badge),
+          card,
         ],
       ),
     ];

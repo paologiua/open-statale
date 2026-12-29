@@ -265,6 +265,8 @@ class ScrapingUnimiDataSource implements UnimiDataSource {
         homeHtml,
         StateError('Home page without the student\'s name'),
       );
+    } else if (data.problem case final problem?) {
+      _unexpected('parseStudentData', homeHtml, problem, StackTrace.current);
     }
     return data;
   }

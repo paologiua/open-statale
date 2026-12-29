@@ -2,13 +2,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/shared/formatters.dart';
+import 'package:open_statale/features/shared/portal_gap.dart';
 import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/unimi_web_page.dart';
 import 'package:open_statale/services/unimi_web_opener.dart';
 
 /// Tuition fees of the current academic year, a section of the profile: the
-/// receipt of what is due, or that all is paid, then every payment.
+/// receipt of what is due, or that all is paid, then every payment. Or that the
+/// portal doesn't show them.
 class FeesSection extends ConsumerWidget {
   const FeesSection({super.key, required this.fees});
 
@@ -16,6 +18,17 @@ class FeesSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    void openPayments() =>
+        ref.read(unimiWebOpenerProvider).open(context, UnimiWebPage.payments);
+    if (!fees.available) {
+      return PortalGap(
+        title: 'Tasse non disponibili',
+        message:
+            "Il portale dell'Ateneo non le mostra in questo momento. "
+            'Potresti averne da pagare: controlla sul sito.',
+        onOpenSite: openPayments,
+      );
+    }
     if (fees.items.isEmpty) {
       return const EmptyState(
         title: 'Nessuna tassa',
@@ -23,8 +36,6 @@ class FeesSection extends ConsumerWidget {
       );
     }
     final due = fees.toPay > 0;
-    void openPayments() =>
-        ref.read(unimiWebOpenerProvider).open(context, UnimiWebPage.payments);
 
     final sections = [
       if (due) _Receipt(fees: fees, onPay: openPayments) else const _AllPaid(),
