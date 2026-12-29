@@ -4,6 +4,7 @@ import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/models/exam_booking.dart';
 import 'package:open_statale/models/exam_result.dart';
 import 'package:open_statale/models/exam_session.dart';
+import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/student_status.dart';
 import 'package:open_statale/models/timetable.dart';
 
@@ -252,8 +253,121 @@ void main() {
         [for (final r in results) r.course],
         ['Algoritmi avanzati', 'Crittografia'],
       );
-      expect(resultsLabel(results), 'Esito da accettare');
-      expect(resultsLine(results, now: now), 'E un altro esito, 30');
+      expect(resultsLabel(results), '2 esiti, uno da accettare');
+      expect(resultsLine(results, now: now), 'Entro il 20 gennaio');
+    });
+
+    test('those to accept, the first to expire first', () {
+      const status = StudentStatus(
+        pendingResults: ['ALFA · 28', 'BETA · 26', 'GAMMA · 30L'],
+      );
+      List<HomeResult> of({String alfa = '', String beta = '08/01/2027'}) =>
+          resultsToShow(status, (
+            exams: [
+              result('ALFA', '28', alfa),
+              result('BETA', '26', beta),
+              result('GAMMA', '30L', '04/01/2027'),
+            ],
+            intermediate: const [],
+          ), now: now);
+      String line(List<HomeResult> results) => resultsLine(results, now: now);
+
+      final some = of();
+      expect([for (final r in some) r.course], ['Gamma', 'Beta', 'Alfa']);
+      expect(some.map((r) => r.deadline), [
+        DateTime(2027, 1, 13),
+        DateTime(2027, 1, 17),
+        null,
+      ]);
+      expect(resultsLabel(some), '3 esiti da accettare');
+      // Alfa could expire before: no day is given.
+      expect(line(some), '10 giorni dalla pubblicazione');
+
+      final all = of(alfa: '10/01/2027');
+      expect(all.first.course, 'Gamma');
+      expect(line(all), 'Il primo entro il 13 gennaio');
+      expect(line([all.first]), 'Entro il 13 gennaio');
+      final same = of(alfa: '04/01/2027', beta: '04/01/2027');
+      expect(line(same), 'Tutti entro il 13 gennaio');
+      expect(line(same.take(2).toList()), 'Entrambi entro il 13 gennaio');
+
+      expect(resultsLines(all), [
+        (text: 'Gamma', end: ', 30L'),
+        (text: 'e altri 2', end: ''),
+      ]);
+      expect(resultsLines(all.take(2).toList()), [
+        (text: 'Gamma', end: ', 30L'),
+        (text: 'Beta', end: ', 26'),
+      ]);
+    });
+
+    test('the last day to answer is today, then it is being recorded', () {
+      HomeResult on(int day) => resultsToShow(pending, (
+        exams: [result('ALGORITMI AVANZATI', '28', '02/01/2027')],
+        intermediate: const [],
+      ), now: DateTime(2027, 1, day, 9)).single;
+      String line(int day) =>
+          resultsLine([on(day)], now: DateTime(2027, 1, day, 9));
+      expect(line(9), "Entro l'11 gennaio");
+      expect(line(10), 'Entro domani');
+      expect(line(11), 'Entro oggi');
+      expect(line(12), 'Entro oggi');
+      expect(resultsLabel([on(12)]), 'Accetta o rifiuta');
+      expect(on(13).pending, isFalse);
+      expect(resultsLabel([on(13)]), 'Esito in registrazione');
+      expect(line(13), 'I 10 giorni sono passati');
+      const fees = Fees(
+        items: [Fee(reason: 'A', installment: '1', due: 1, paid: 0, toPay: 1)],
+      );
+      expect(feesFirst([on(12)], fees, now: now), isFalse);
+      expect(feesFirst([on(13)], fees, now: now), isTrue);
+    });
+
+    test('feesFirst puts first what is due first', () {
+      Fees due(String day) => Fees(
+        items: const [
+          Fee(reason: 'A', installment: '1', due: 1, paid: 0, toPay: 1),
+        ],
+        messages: [if (day.isNotEmpty) 'Rata in scadenza $day'],
+      );
+      HomeResult waiting(DateTime? deadline) => (
+        course: 'A',
+        grade: '28',
+        pending: true,
+        failed: false,
+        recording: false,
+        publishedDay: null,
+        deadline: deadline,
+      );
+      bool first(DateTime? deadline, Fees fees) =>
+          feesFirst([waiting(deadline)], fees, now: now);
+
+      final day = DateTime(2027, 1, 15);
+      expect(first(day, due('14/01/2027')), isTrue);
+      expect(first(day, due('15/01/2027')), isFalse);
+      expect(first(day, due('16/01/2027')), isFalse);
+      expect(first(day, due('')), isFalse);
+      // The day of the result isn't known.
+      expect(first(null, due('14/01/2027')), isTrue);
+      expect(first(null, due('15/01/2027')), isFalse);
+      expect(first(null, due('')), isFalse);
+
+      // Nothing to accept.
+      final read = [
+        (
+          course: 'A',
+          grade: '28',
+          pending: false,
+          failed: false,
+          recording: false,
+          publishedDay: now,
+          deadline: null,
+        ),
+      ];
+      expect(feesFirst(read, due(''), now: now), isTrue);
+      expect(feesFirst(read, Fees.empty, now: now), isFalse);
+      expect(feesFirst(read, Fees.unavailable, now: now), isFalse);
+      expect(feesFirst(const [], Fees.unavailable, now: now), isTrue);
     });
 
     test('while they load, those to accept', () {

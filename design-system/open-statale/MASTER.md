@@ -59,13 +59,14 @@ Names from the university systems come all in capitals or all in small letters: 
 
 - **`AppCard`**: flat, 1px `border`, radius 20; or a pastel `tint` without border.
 - **`SheetCard`** and **`StubCard`**: what the student should do first, on top of Home (`TodoCards`), as wide as the page and 148 tall:
-  the results, else the fees. Results are a sheet with a folded corner and the grade in 68 on the left, fees a ticket on its side
+  the exam results or the fees, whichever is due first; a result only to read comes after the fees. Results are a sheet with a folded corner and the grade in 68 on the left, fees a ticket on its side
   with the amount in 50 and a stub to tear. The sheet is violet to accept, sky when new, peach with the two-tone arrow to try again
   when failed; more results are a second sheet below it, one card for all. When the portal doesn't show the fees the ticket is torn
   (`StubCard.torn`): the stub has come off and hangs a little.
-- **`MoreRow`**: the fees when a result is the card, below it and without a frame: "Un'altra cosa da fare" or "Tasse non
-  disponibili" on the left, so that no colour is under the colour of the card, then a small ticket (`MiniTicket`). With large text
-  there are only the words.
+- **`MoreRow`**: the other of the two, below that card and without a frame. The words are on the left, so that no colour is under
+  the colour of the card, then its card in miniature: a small ticket (`MiniTicket`) or a sheet, or two (`MiniSheet`). Two results
+  have a line each; of more, the first and how many are left. A long name is cut, never its grade. With large text there are only
+  the words.
 - **`ExamCards`**: a pastel card with a drawing for each exam, to swipe. The badge on it, always
   of the card's colour, says how long until the exam; for those open to registration how long is left to register ("Ancora 17 giorni"). It has a filled violet bell for the exams the student asked to be told about. Those come first and bring the section above the lessons of today.
 - No shadows on cards: only dialogs have one.

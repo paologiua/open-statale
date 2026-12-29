@@ -5,7 +5,7 @@ library;
 export 'components/app_logo.dart';
 export 'components/app_sheet.dart';
 export 'components/appear.dart';
-export 'components/mini_ticket.dart';
+export 'components/mini_card.dart';
 export 'components/more_row.dart';
 export 'components/async_value_view.dart';
 export 'components/band_detail_page.dart';

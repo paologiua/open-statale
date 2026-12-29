@@ -6,7 +6,10 @@ import '../primitives/app_pressable.dart';
 import '../primitives/app_text.dart';
 import '../theme/app_theme.dart';
 import '../tokens/app_spacing.dart';
-import 'mini_ticket.dart';
+import 'mini_card.dart';
+
+/// A line of a [MoreRow]. When it is too long the [text] is cut, not the [end].
+typedef MoreLine = ({String text, String end});
 
 /// The other thing below the card of the first one, in a row without a frame:
 /// what it is, then its card in miniature. This is on the right, away from the
@@ -17,14 +20,15 @@ class MoreRow extends StatelessWidget {
     super.key,
     required this.mini,
     required this.title,
-    required this.line,
+    required this.lines,
     required this.onPress,
   });
 
-  /// The card it stands for in miniature, as a [MiniTicket].
+  /// The card it stands for in miniature, as a [MiniTicket] or a
+  /// [MiniSheet].
   final Widget mini;
   final String title;
-  final String line;
+  final List<MoreLine> lines;
   final VoidCallback onPress;
 
   @override
@@ -39,11 +43,33 @@ class MoreRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppText(title, variant: AppTextVariant.bodyStrong),
-                AppText(
-                  line,
-                  variant: AppTextVariant.bodySmall,
-                  tone: AppTextTone.muted,
-                ),
+                for (final (:text, :end) in lines)
+                  if (context.largeText || end.isEmpty)
+                    AppText(
+                      '$text$end',
+                      variant: AppTextVariant.bodySmall,
+                      tone: AppTextTone.muted,
+                    )
+                  else
+                    MergeSemantics(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: AppText(
+                              text,
+                              variant: AppTextVariant.bodySmall,
+                              tone: AppTextTone.muted,
+                              maxLines: 1,
+                            ),
+                          ),
+                          AppText(
+                            end,
+                            variant: AppTextVariant.bodySmall,
+                            tone: AppTextTone.muted,
+                          ),
+                        ],
+                      ),
+                    ),
               ],
             ),
           ),

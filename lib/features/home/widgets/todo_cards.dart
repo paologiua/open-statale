@@ -4,8 +4,8 @@ import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/models/fees.dart';
 
-/// What the student should do first, as a card: the exam results, else the
-/// fees. With the results, the fees are a row below them.
+/// What the student should do first, as a card: the exam results or the fees,
+/// as [feesFirst] says. The other is a row below it.
 class TodoCards extends StatelessWidget {
   const TodoCards({
     super.key,
@@ -29,32 +29,82 @@ class TodoCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void openFees() => Navigator.of(context).pushNamed('/fees');
+    final hasFees = fees.toPay > 0 || !fees.available;
+    final feesOnTop = feesFirst(results, fees, now: now);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (results.isNotEmpty) ...[
+          if (feesOnTop)
+            FeesCard(fees: fees, onPress: openFees)
+          else
             ResultsCard(results: results, now: now, onPress: onOpenResults),
-            if (fees.toPay > 0 || !fees.available) ...[
-              const SizedBox(height: AppSpacing.md),
-              MoreRow(
-                mini: const MiniTicket(),
-                title: fees.available
-                    ? "Un'altra cosa da fare"
-                    : 'Tasse non disponibili',
-                line: fees.available
-                    ? 'Tasse da pagare'
-                    : 'Il portale non le mostra ora',
-                onPress: openFees,
-              ),
-            ],
-          ] else
-            FeesCard(fees: fees, onPress: openFees),
+          if (feesOnTop ? results.isNotEmpty : hasFees) ...[
+            const SizedBox(height: AppSpacing.md),
+            if (feesOnTop)
+              _ResultsRow(results: results, onPress: onOpenResults)
+            else
+              _FeesRow(fees: fees, onPress: openFees),
+          ],
         ],
       ),
     );
   }
+}
+
+/// The colour that says what a result is.
+AppTint _tint(AppColors colors, HomeResult result) => result.pending
+    ? colors.violet
+    : result.failed
+    ? colors.peach
+    : colors.sky;
+
+class _ResultsRow extends StatelessWidget {
+  const _ResultsRow({required this.results, required this.onPress});
+
+  final List<HomeResult> results;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return MoreRow(
+      mini: MiniSheet(
+        tint: _tint(colors, results.first),
+        behind: results.length > 1 ? _tint(colors, results[1]) : null,
+      ),
+      title: resultsLabel(results),
+      lines: resultsLines(results),
+      onPress: onPress,
+    );
+  }
+}
+
+class _FeesRow extends StatelessWidget {
+  const _FeesRow({required this.fees, required this.onPress});
+
+  final Fees fees;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) => MoreRow(
+    mini: const MiniTicket(),
+    title: fees.available ? 'Tasse da pagare' : 'Tasse non disponibili',
+    lines: [
+      (
+        text: !fees.available
+            ? 'Il portale non le mostra ora'
+            : [
+                formatEuro(fees.toPay),
+                if (fees.nextDeadline.isNotEmpty)
+                  'scadenza ${fees.nextDeadline}',
+              ].join(', '),
+        end: '',
+      ),
+    ],
+    onPress: onPress,
+  );
 }
 
 /// The first of the [results] on a sheet: violet when it is to accept, peach
@@ -71,12 +121,6 @@ class ResultsCard extends StatelessWidget {
   final List<HomeResult> results;
   final DateTime now;
   final VoidCallback onPress;
-
-  static AppTint _tint(AppColors colors, HomeResult result) => result.pending
-      ? colors.violet
-      : result.failed
-      ? colors.peach
-      : colors.sky;
 
   @override
   Widget build(BuildContext context) {

@@ -1,4 +1,5 @@
 import 'package:open_statale/features/library/library_format.dart';
+import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/exam_booking.dart';
 import 'package:open_statale/models/exam_result.dart';
@@ -304,6 +305,30 @@ List<ExamTaken> examsTaken(
 /// Days to accept or reject a result once it is published.
 const _daysToAccept = 10;
 
+/// The last day to accept or reject a result, null if the publication isn't
+/// known. The portal says only "entro 10 giorni": whether the day of the
+/// publication counts isn't known, so it is the day before, which is safe, and
+/// the tenth only once it has come. In the past, it is too late.
+DateTime? lastDayToAccept(DateTime? published, {required DateTime now}) {
+  if (published == null) return null;
+  final tenth = DateTime(
+    published.year,
+    published.month,
+    published.day + _daysToAccept,
+  );
+  return tenth == DateTime(now.year, now.month, now.day)
+      ? tenth
+      : DateTime(tenth.year, tenth.month, tenth.day - 1);
+}
+
+/// "Entro il 18 gennaio", "Entro oggi".
+String byDayLine(DateTime day, {required DateTime now}) =>
+    switch (daysUntil(day, today: now)) {
+      'Oggi' => 'Entro oggi',
+      'Domani' => 'Entro domani',
+      _ => 'Entro ${_withArticle('il', day, now: now)}',
+    };
+
 /// Under the name of an exam taken: when, and what became of the result.
 String takenLine(ExamTaken taken, {required DateTime now}) {
   final (result: r, :pending, :intermediate) = taken;
@@ -318,17 +343,15 @@ String takenLine(ExamTaken taken, {required DateTime now}) {
   ]);
 }
 
-/// The portal doesn't say by when: it is counted from the publication.
 String _toAccept(DateTime? published, {required DateTime now}) {
-  if (published == null) return 'da accettare entro 10 giorni';
-  final last = DateTime(
-    published.year,
-    published.month,
-    published.day + _daysToAccept,
-  );
+  final last = lastDayToAccept(published, now: now);
+  if (last == null) {
+    return 'accetta o rifiuta entro 10 giorni dalla pubblicazione';
+  }
   return last.isBefore(DateTime(now.year, now.month, now.day))
-      ? 'da accettare'
-      : 'accetta entro ${_withArticle('il', last, now: now)}';
+      // Without an answer it is accepted.
+      ? 'in registrazione'
+      : 'accetta o rifiuta ${lowerFirst(byDayLine(last, now: now))}';
 }
 
 /// "Accettato il 13/02/2026 18:30" → "Accettato il 13 febbraio alle 18:30".

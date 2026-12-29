@@ -30,6 +30,9 @@ class ExamCards extends StatelessWidget {
     this.onOpen,
   });
 
+  /// Without the words below.
+  static const cardHeight = 246.0;
+
   final String title;
   final List<ExamCardData> cards;
 
@@ -79,7 +82,7 @@ class _ExamCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          height: 230,
+          height: ExamCards.cardHeight,
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
@@ -89,8 +92,10 @@ class _ExamCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (card.badge.isNotEmpty)
+              if (card.badge.isNotEmpty) ...[
                 _Badge(card.badge, alerted: card.alerted),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               Expanded(child: Center(child: AppIllustration(card.drawing))),
             ],
           ),

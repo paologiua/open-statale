@@ -266,7 +266,7 @@ void main() {
       expect([for (final t in taken) t.pending], [true, false]);
       expect(
         takenLine(taken.first, now: now),
-        '7 gennaio, accetta entro il 18 gennaio',
+        '7 gennaio, accetta o rifiuta entro il 17 gennaio',
       );
     });
 
@@ -275,7 +275,10 @@ void main() {
         (course: 'Analisi', grade: '28'),
       ], now: now);
       expect(taken.single.pending, isTrue);
-      expect(takenLine(taken.single, now: now), 'Da accettare entro 10 giorni');
+      expect(
+        takenLine(taken.single, now: now),
+        'Accetta o rifiuta entro 10 giorni dalla pubblicazione',
+      );
     });
 
     test('tells everything the portal says of a result', () {

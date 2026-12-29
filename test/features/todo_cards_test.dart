@@ -16,12 +16,15 @@ void main() {
     String grade, {
     bool pending = false,
     bool failed = false,
+    DateTime? deadline,
   }) => (
     course: name,
     grade: grade,
     pending: pending,
     failed: failed,
+    recording: false,
     publishedDay: pending ? null : now,
+    deadline: deadline,
   );
 
   for (final dark in [false, true]) {
@@ -41,6 +44,8 @@ void main() {
           [result('Idoneo')],
           [result('28', pending: true), result('Respinto', failed: true)],
           [result('Respinto', failed: true)],
+          [result('24'), result('Respinto', failed: true)],
+          [result('24'), result('25'), result('26')],
         ]) {
           await tester.pumpWidget(
             MaterialApp(
@@ -56,10 +61,13 @@ void main() {
             ),
           );
           // The first card alone, as wide as the page, and the row below it.
-          final sheet = tester.getSize(find.byType(SheetCard));
-          expect(sheet.width, 320 - 48);
-          expect(sheet.height, greaterThanOrEqualTo(SheetCard.minHeight));
-          expect(find.byType(StubCard), findsNothing);
+          final waits = results.first.pending;
+          final card = tester.getSize(
+            find.byType(waits ? SheetCard : StubCard),
+          );
+          expect(card.width, 320 - 48);
+          expect(card.height, greaterThanOrEqualTo(SheetCard.minHeight));
+          expect(find.byType(waits ? StubCard : SheetCard), findsNothing);
           expect(tester.getSize(find.byType(MoreRow)).width, 320 - 48);
           expect(tester.takeException(), isNull);
         }
@@ -81,7 +89,9 @@ void main() {
                 grade: 'Idoneo',
                 pending: false,
                 failed: false,
+                recording: false,
                 publishedDay: now,
+                deadline: null,
               ),
             ],
             fees: Fees.empty,
@@ -172,11 +182,11 @@ void main() {
     });
 
     for (final (fees, title) in [
-      (sampleStudent.fees, "Un'altra cosa da fare"),
+      (sampleStudent.fees, 'Tasse da pagare'),
       (Fees.unavailable, 'Tasse non disponibili'),
     ]) {
       testWidgets('with a result are a row: $title', (tester) async {
-        await show(tester, results: [result('24')], fees: fees);
+        await show(tester, results: [result('24', pending: true)], fees: fees);
         expect(find.byType(StubCard), findsNothing);
         expect(find.byType(MiniTicket), findsOneWidget);
         await tester.tap(find.text(title));
@@ -184,10 +194,34 @@ void main() {
         expect(opens, ['/fees']);
 
         // Only the words when they are large.
-        await show(tester, results: [result('24')], fees: fees, scale: 2);
+        await show(
+          tester,
+          results: [result('24', pending: true)],
+          fees: fees,
+          scale: 2,
+        );
         expect(find.byType(MiniTicket), findsNothing);
       });
     }
+
+    testWidgets('due first are the card, the results the row', (tester) async {
+      final results = [
+        result('28', pending: true, deadline: DateTime(2027, 2, 10)),
+        result('26'),
+      ];
+      await show(tester, results: results, fees: sampleStudent.fees);
+      expect(find.byType(StubCard), findsOneWidget);
+      expect(find.text('2 esiti, uno da accettare'), findsOneWidget);
+      // The long name is cut, not the grade.
+      for (final grade in [', 28', ', 26']) {
+        expect(tester.getRect(find.text(grade)).right, lessThan(320 - 24));
+      }
+      final mini = tester.widget<MiniSheet>(find.byType(MiniSheet));
+      expect(mini.tint, AppColors.light.violet);
+      expect(mini.behind, AppColors.light.sky);
+      await tester.tap(find.byType(MoreRow));
+      expect(opens, ['results']);
+    });
 
     for (final scale in [1.0, 1.6, 2.0]) {
       testWidgets('are a torn ticket when missing, text $scale', (

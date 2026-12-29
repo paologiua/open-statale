@@ -7,6 +7,7 @@ import 'package:open_statale/features/shared/text_case.dart';
 import 'package:open_statale/models/exam_booking.dart';
 import 'package:open_statale/models/exam_result.dart';
 import 'package:open_statale/models/exam_session.dart';
+import 'package:open_statale/models/fees.dart';
 import 'package:open_statale/models/student_status.dart';
 import 'package:open_statale/models/timetable.dart';
 
@@ -174,12 +175,19 @@ typedef HomeResult = ({
   /// Not passed, or not taken.
   bool failed,
 
-  /// Null for the [pending] ones: the portal doesn't say it.
+  /// Null when it isn't known.
   DateTime? publishedDay,
+
+  /// The time to answer is over: it is accepted, and not in the career yet.
+  bool recording,
+
+  /// The last day to accept or reject it, for the [pending] ones. Null when it
+  /// isn't known.
+  DateTime? deadline,
 });
 
-/// The results for the top of Home: those to accept, then those published
-/// today or yesterday, latest first. The portal gives the day, not the hour.
+/// The results for the top of Home: those to accept, the first to expire
+/// first, then those published today or yesterday, latest first. The portal gives the day, not the hour.
 ///
 /// [published] is null while it isn't loaded.
 List<HomeResult> resultsToShow(
@@ -187,23 +195,36 @@ List<HomeResult> resultsToShow(
   ExamResults? published, {
   required DateTime now,
 }) {
-  final pending = <HomeResult>[
-    for (final line in status.pendingResults)
-      if (pendingResultParts(line) case (:final course, :final grade))
-        (
-          course: course,
-          grade: grade,
-          pending: true,
-          failed: false,
-          publishedDay: null,
-        ),
+  final taken = examsTaken(published, [
+    for (final line in status.pendingResults) pendingResultParts(line),
+  ], now: now);
+  final today = DateTime(now.year, now.month, now.day);
+  final waiting = <HomeResult>[
+    for (final (:result, :pending, intermediate: _) in taken)
+      if (pending)
+        if (lastDayToAccept(result.publishedDay, now: now) case final last)
+          (
+            course: courseTitle(result.course),
+            grade: result.hasMark ? result.grade : sentenceCase(result.grade),
+            pending: last == null || !last.isBefore(today),
+            failed: false,
+            recording: last != null && last.isBefore(today),
+            publishedDay: result.publishedDay,
+            deadline: last,
+          ),
   ];
-  final waiting = {for (final r in pending) normalizeName(r.course)};
+  final pending = waiting.where((r) => r.pending);
+  final byDeadline = [
+    ...pending.where((r) => r.deadline != null).toList()
+      ..sort((a, b) => a.deadline!.compareTo(b.deadline!)),
+    ...pending.where((r) => r.deadline == null),
+  ];
+  final names = {for (final r in waiting) normalizeName(r.course)};
   final fresh = <HomeResult>[
     if (published != null)
       for (final r in [
         ...published.exams.where(
-          (r) => !waiting.contains(normalizeName(courseTitle(r.course))),
+          (r) => !names.contains(normalizeName(courseTitle(r.course))),
         ),
         ...published.intermediate,
       ])
@@ -214,13 +235,16 @@ List<HomeResult> resultsToShow(
             grade: r.hasMark ? r.grade : sentenceCase(r.grade),
             pending: false,
             failed: isFailed(r.grade),
+            recording: false,
             publishedDay: day,
+            deadline: null,
           ),
   ];
   return [
-    ...pending,
+    ...byDeadline,
     for (final ago in [0, 1])
       ...fresh.where((r) => _daysAgo(r.publishedDay!, now) == ago),
+    ...waiting.where((r) => r.recording),
   ];
 }
 
@@ -230,29 +254,89 @@ int _daysAgo(DateTime day, DateTime now) => DateTime.utc(
   now.day,
 ).difference(DateTime.utc(day.year, day.month, day.day)).inDays;
 
-/// What the [results] are: "Esito da accettare", "2 nuovi esiti".
-String resultsLabel(List<HomeResult> results) {
-  final pending = results.where((r) => r.pending).length;
-  if (pending > 1) return '$pending esiti da accettare';
-  if (pending == 1) return 'Esito da accettare';
-  return results.length == 1 ? 'Nuovo esito' : '${results.length} nuovi esiti';
+/// How near the fees must be due to come before a result that is to accept by a
+/// day the portal doesn't say.
+const _nearFees = 3;
+
+/// Whether the [fees] come before the [results]: what is due first does. At
+/// the same day it is the results, which can't be accepted later. Those only to
+/// read can wait.
+bool feesFirst(List<HomeResult> results, Fees fees, {required DateTime now}) {
+  if (results.isEmpty) return true;
+  if (fees.toPay <= 0) return false;
+  final due = parseExamDate(fees.nextDeadline);
+  return results
+      .where((r) => r.pending)
+      .every(
+        (r) =>
+            due != null &&
+            (r.deadline != null
+                ? due.isBefore(r.deadline!)
+                : -_daysAgo(due, now) <= _nearFees),
+      );
 }
 
-/// Below the first of the [results]: the others, else by when to accept it or
-/// when it came out.
+/// What the [results] are: "Accetta o rifiuta", "2 nuovi esiti", "2 esiti, uno
+/// da accettare".
+String resultsLabel(List<HomeResult> results) {
+  final all = results.length;
+  final pending = results.where((r) => r.pending).length;
+  if (all == 1) {
+    if (pending == 1) return 'Accetta o rifiuta';
+    return results.first.recording ? 'Esito in registrazione' : 'Nuovo esito';
+  }
+  if (pending == 0) {
+    return results.any((r) => r.recording) ? '$all esiti' : '$all nuovi esiti';
+  }
+  if (pending == all) return '$all esiti da accettare';
+  return '$all esiti, ${pending == 1 ? 'uno' : pending} da accettare';
+}
+
+/// Below the first of the [results]: by when to answer, else the others or when
+/// it came out.
 String resultsLine(List<HomeResult> results, {required DateTime now}) {
   final first = results.first;
+  if (first.pending) return _answerBy(results, now: now);
   if (results.length > 2) return 'E altri ${results.length - 1} esiti';
-  if (results.length == 2) {
-    final grade = results.last.grade;
-    return [
-      'E un altro esito',
-      // "30L" stays as it is, "Respinto" doesn't.
-      if (grade.isNotEmpty)
-        grade.startsWith(RegExp(r'\d')) ? grade : grade.toLowerCase(),
-    ].join(', ');
-  }
-  if (first.pending) return 'Entro 10 giorni';
+  if (results.length == 2) return 'E un altro esito${_grade(results.last)}';
+  if (first.recording) return 'I 10 giorni sono passati';
   final when = _daysAgo(first.publishedDay!, now) == 0 ? 'oggi' : 'ieri';
   return first.failed ? '${first.grade}, pubblicato $when' : 'Pubblicato $when';
+}
+
+/// "Entro il 17 gennaio", and whose day it is when more wait: "Il primo entro
+/// il 17 gennaio", "Entrambi entro …". Only when all their days are known is the
+/// first one shown surely the first to expire.
+String _answerBy(List<HomeResult> results, {required DateTime now}) {
+  final days = [
+    for (final r in results)
+      if (r.pending) r.deadline,
+  ];
+  if (days.contains(null)) return '10 giorni dalla pubblicazione';
+  final line = byDayLine(days.first!, now: now);
+  if (days.length == 1) return line;
+  final who = days.toSet().length > 1
+      ? 'Il primo'
+      : days.length == 2
+      ? 'Entrambi'
+      : 'Tutti';
+  return '$who ${lowerFirst(line)}';
+}
+
+/// ", 28", ", respinto", or "" when it isn't known.
+String _grade(HomeResult result) {
+  final grade = result.grade;
+  if (grade.isEmpty) return '';
+  // "30L" stays as it is, "Respinto" doesn't.
+  return ', ${grade.startsWith(RegExp(r'\d')) ? grade : grade.toLowerCase()}';
+}
+
+/// The [results] in few lines: each of two, or the first and how many more.
+List<MoreLine> resultsLines(List<HomeResult> results) {
+  final more = results.length - 1;
+  return [
+    for (final r in results.take(more > 1 ? 1 : 2))
+      (text: r.course.isEmpty ? 'Esito' : r.course, end: _grade(r)),
+    if (more > 1) (text: 'e altri $more', end: ''),
+  ];
 }

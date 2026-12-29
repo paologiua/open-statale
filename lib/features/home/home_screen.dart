@@ -14,6 +14,7 @@ import 'package:open_statale/features/home/widgets/today_lessons.dart';
 import 'package:open_statale/features/home/widgets/todo_cards.dart';
 import 'package:open_statale/features/home/widgets/upcoming_exams.dart';
 import 'package:open_statale/features/notices/notices_section.dart';
+import 'package:open_statale/features/shared/exam_cards.dart';
 import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/student_data_view.dart';
 import 'package:open_statale/models/student_data.dart';
@@ -304,7 +305,7 @@ class _HomeSkeleton extends StatelessWidget {
               SizedBox(height: AppSpacing.xl),
               AppSkeleton(height: 88, radius: AppRadii.lg),
               SizedBox(height: AppSpacing.xl),
-              AppSkeleton(height: 230, radius: AppRadii.lg),
+              AppSkeleton(height: ExamCards.cardHeight, radius: AppRadii.lg),
             ],
           ),
         ),

@@ -451,9 +451,9 @@ void main() {
       V(
         'Foglio con voto',
         (c) => SheetCard(
-          label: 'Esito da accettare',
+          label: 'Accetta o rifiuta',
           title: 'Statistica e analisi dei dati',
-          line: 'Entro 10 giorni',
+          line: '10 giorni dalla pubblicazione',
           figure: '28',
           tint: c.colors.violet,
           onPress: none,

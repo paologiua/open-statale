@@ -415,19 +415,22 @@ void main() {
       status: const StudentStatus(pendingResults: ['ALGORITMI AVANZATI · 28']),
     );
     await tester.pumpWidget(
-      app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
+      app(
+        FakeUnimiDataSource(hasSavedSession: true, student: student)
+          ..examResults = (exams: const [], intermediate: const []),
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Esito da accettare'), findsOneWidget);
+    expect(find.text('Accetta o rifiuta'), findsOneWidget);
     // The course is also the last recorded exam, below.
     expect(find.text('Algoritmi avanzati'), findsWidgets);
     expect(find.widgetWithText(SheetCard, '28'), findsOneWidget);
-    expect(find.text('Entro 10 giorni'), findsOneWidget);
+    expect(find.text('10 giorni dalla pubblicazione'), findsOneWidget);
     expect(find.text('I tuoi prossimi esami'), findsNothing);
 
     // The exams open at the results.
-    await tester.tap(find.text('Esito da accettare'));
+    await tester.tap(find.text('Accetta o rifiuta'));
     await tester.pumpAndSettle();
     final bar = tester.getBottomLeft(find.byType(SectionTabs)).dy;
     expect(bar, lessThan(100));
@@ -467,10 +470,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nuovo esito'), findsOneWidget);
-    expect(find.text('Respinto, pubblicato ieri'), findsOneWidget);
-    // The fees are the row below it.
-    expect(find.byType(StubCard), findsNothing);
-    expect(find.widgetWithText(MoreRow, 'Tasse da pagare'), findsOneWidget);
+    // Nothing to accept: the fees come first.
+    expect(find.widgetWithText(StubCard, 'Tasse da pagare'), findsOneWidget);
+    expect(find.byType(SheetCard), findsNothing);
+    expect(find.widgetWithText(MoreRow, 'Crittografia'), findsOneWidget);
 
     await scrollAndTap(tester, find.text('Nuovo esito'));
     expect(find.text('Cerca un altro esame'), findsOneWidget);
@@ -494,13 +497,17 @@ void main() {
       curriculum: sampleStudent.curriculum,
       career: sampleStudent.career,
       bookings: sampleStudent.bookings,
-      fees: sampleStudent.fees,
+      // Without a day, or they would come first when it is near.
+      fees: Fees(items: sampleStudent.fees.items),
       status: const StudentStatus(
         pendingResults: ['ALGORITMI AVANZATI · 28', 'CRITTOGRAFIA · 30L'],
       ),
     );
     await tester.pumpWidget(
-      app(FakeUnimiDataSource(hasSavedSession: true, student: student)),
+      app(
+        FakeUnimiDataSource(hasSavedSession: true, student: student)
+          ..examResults = (exams: const [], intermediate: const []),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -510,7 +517,7 @@ void main() {
     expect(results.dx, fees.dx);
     expect(results.dy, lessThan(fees.dy));
     expect(find.text('2 esiti da accettare'), findsOneWidget);
-    expect(find.text('E un altro esito, 30L'), findsOneWidget);
+    expect(find.text('10 giorni dalla pubblicazione'), findsOneWidget);
     expect(fees.dy, lessThan(top('I tuoi prossimi esami')));
 
     // Only on Home, not on the other tabs.
