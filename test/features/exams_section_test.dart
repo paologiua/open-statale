@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/data/unimi_data_source_provider.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/exam_sessions/exams_section.dart';
@@ -16,6 +19,62 @@ void main() {
   const name =
       'ARCHITETTURA DEGLI ELABORATORI, SISTEMI OPERATIVI E PROGRAMMAZIONE '
       'CONCORRENTE E DISTRIBUITA';
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('while it loads there are rows on the line, text $scale', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 1600)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            planExamsProvider.overrideWith((_) => Completer<Never>().future),
+            examResultsProvider.overrideWith((_) => Completer<Never>().future),
+            degreeExamsProvider.overrideWith((_) => Completer<Never>().future),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.materialLight,
+            home: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.page),
+              child: ExamsSection(
+                bookings: const [],
+                pendingResults: const [],
+                now: DateTime(2027, 1, 11),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      // Three above today and three below, all joined.
+      final steps = tester.widgetList<PathStep>(find.byType(PathStep)).toList();
+      expect(steps, hasLength(7));
+      expect(
+        [for (final s in steps) s.above],
+        [
+          null,
+          ...List.filled(3, PathLine.toDo),
+          ...List.filled(3, PathLine.done),
+        ],
+      );
+      expect(
+        [for (final s in steps) s.below],
+        [
+          ...List.filled(3, PathLine.toDo),
+          ...List.filled(3, PathLine.done),
+          null,
+        ],
+      );
+      expect(find.bySemanticsLabel('Carico gli appelli'), findsOneWidget);
+      expect(find.bySemanticsLabel('Carico gli esiti'), findsOneWidget);
+    });
+  }
 
   for (final dark in [false, true]) {
     for (final scale in [1.0, 1.6, 2.0]) {

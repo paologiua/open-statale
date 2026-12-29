@@ -90,7 +90,7 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
           )
         else ...[
           if (planLoading)
-            const _Loading()
+            const _LoadingRows('Carico gli appelli', line: PathLine.toDo)
           else if (!plan.hasValue)
             _Retry(
               'Appelli non disponibili, riprova',
@@ -149,8 +149,8 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
             index: 1,
             child: PathStep(
               key: _today,
-              above: !planLoading && toCome.isNotEmpty ? PathLine.toDo : null,
-              below: taken.isNotEmpty ? PathLine.done : null,
+              above: planLoading || toCome.isNotEmpty ? PathLine.toDo : null,
+              below: taken.isNotEmpty || resultsLoading ? PathLine.done : null,
               wide: true,
               child: _Today(now: now),
             ),
@@ -165,17 +165,16 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
                   for (final (i, step) in taken.indexed)
                     PathStep(
                       above: PathLine.done,
-                      below: i < taken.length - 1 ? PathLine.done : null,
+                      below: i < taken.length - 1 || resultsLoading
+                          ? PathLine.done
+                          : null,
                       child: _TakenRow(taken: step, now: now),
                     ),
                 ],
               ),
             ),
           if (resultsLoading)
-            const Padding(
-              padding: EdgeInsets.only(top: AppSpacing.lg),
-              child: _Loading(),
-            )
+            const _LoadingRows('Carico gli esiti', line: PathLine.done)
           else if (!results.hasValue)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.lg),
@@ -205,19 +204,86 @@ class _ExamsSectionState extends ConsumerState<ExamsSection> {
   }
 }
 
-class _Loading extends StatelessWidget {
-  const _Loading();
+/// The rows to come, with their tile and three lines of text, already on the
+/// [line]: dashed down to today, or solid from it.
+class _LoadingRows extends StatelessWidget {
+  const _LoadingRows(this.label, {required this.line});
+
+  /// For screen readers.
+  final String label;
+  final PathLine line;
+
+  /// How much of the row each line of text takes.
+  static const _widths = [
+    [0.62, 0.78, 0.5],
+    [0.8, 0.66, 0.56],
+    [0.5, 0.72, 0.44],
+  ];
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (var i = 0; i < 3; i++)
-        const Padding(
-          padding: EdgeInsets.only(bottom: AppSpacing.lg),
-          child: AppSkeleton(height: ValueTile.size, radius: AppRadii.md),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final toCome = line == PathLine.toDo;
+    return Semantics(
+      label: label,
+      child: Column(
+        children: [
+          for (final (i, widths) in _widths.indexed)
+            PathStep(
+              above: toCome && i == 0 ? null : line,
+              below: toCome || i < _widths.length - 1 ? line : null,
+              child: Row(
+                children: [
+                  const AppSkeleton(
+                    width: ValueTile.size,
+                    height: ValueTile.size,
+                    radius: AppRadii.md,
+                  ),
+                  const SizedBox(width: AppSpacing.lg),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final (j, width) in widths.indexed)
+                          _LoadingLine(
+                            width: width,
+                            style: AppText.styleOf(
+                              j == 0
+                                  ? AppTextVariant.bodyStrong
+                                  : AppTextVariant.bodySmall,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// As tall as a line of text in [style], with a bar as tall as its letters.
+class _LoadingLine extends StatelessWidget {
+  const _LoadingLine({required this.width, required this.style});
+
+  /// A part of the room there is.
+  final double width;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.textScalerOf(context).scale(style.fontSize!);
+    return SizedBox(
+      height: size * style.height!,
+      child: FractionallySizedBox(
+        widthFactor: width,
+        alignment: AlignmentDirectional.centerStart,
+        child: Center(child: AppSkeleton(height: size * 0.8)),
+      ),
+    );
+  }
 }
 
 class _Retry extends StatelessWidget {
