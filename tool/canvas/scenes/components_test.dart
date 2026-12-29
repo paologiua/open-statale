@@ -295,7 +295,7 @@ void main() {
             AppIcons.alert,
             AppIcons.seat,
           ].indexed)
-            ValueTile.icon(l, tint: tints(c)[i]),
+            ValueTile.icon(l, tint: tints(c)[i % tints(c).length]),
         ]),
       ),
       V(
