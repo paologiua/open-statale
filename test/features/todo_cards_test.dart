@@ -1,11 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/home/home_format.dart';
 import 'package:open_statale/features/home/widgets/todo_cards.dart';
-import 'package:open_statale/features/shared/course_look.dart';
-import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/models/fees.dart';
 
 import '../fakes/fake_unimi_data_source.dart';
@@ -27,15 +24,6 @@ void main() {
     publishedDay: pending ? null : now,
   );
 
-  const session = ExamSession(
-    date: '20/02/2027',
-    canRegister: true,
-    closesOn: '08/02/2027',
-  );
-  const plan = PlanExam(code: 'F1X01', name: name);
-  const exam = (exam: plan, sessions: [session]);
-  const twice = (exam: plan, sessions: [session, session]);
-
   for (final dark in [false, true]) {
     for (final scale in [1.0, 1.6, 2.0]) {
       testWidgets('the cards fit at 320, text $scale, dark $dark', (
@@ -48,14 +36,11 @@ void main() {
         addTearDown(tester.view.reset);
         addTearDown(tester.platformDispatcher.clearAllTestValues);
 
-        for (final (results, opened) in [
-          ([result('30L')], [exam]),
-          ([result('Idoneo')], <OpenExam>[]),
-          (
-            [result('28', pending: true), result('Respinto', failed: true)],
-            [twice, exam, exam],
-          ),
-          ([result('Respinto', failed: true)], [twice]),
+        for (final results in [
+          [result('30L')],
+          [result('Idoneo')],
+          [result('28', pending: true), result('Respinto', failed: true)],
+          [result('Respinto', failed: true)],
         ]) {
           await tester.pumpWidget(
             MaterialApp(
@@ -63,7 +48,6 @@ void main() {
               home: SingleChildScrollView(
                 child: TodoCards(
                   results: results,
-                  opened: opened,
                   fees: sampleStudent.fees,
                   now: now,
                   onOpenResults: () {},
@@ -75,7 +59,6 @@ void main() {
           final sheet = tester.getSize(find.byType(SheetCard));
           expect(sheet.width, 320 - 48);
           expect(sheet.height, greaterThanOrEqualTo(SheetCard.minHeight));
-          expect(find.byType(BellCard), findsNothing);
           expect(find.byType(StubCard), findsNothing);
           expect(tester.getSize(find.byType(MoreRow)).width, 320 - 48);
           expect(tester.takeException(), isNull);
@@ -101,7 +84,6 @@ void main() {
                 publishedDay: now,
               ),
             ],
-            opened: const [],
             fees: Fees.empty,
             now: now,
             onOpenResults: () {},
@@ -121,7 +103,6 @@ void main() {
         home: SingleChildScrollView(
           child: TodoCards(
             results: [result('Respinto', failed: true)],
-            opened: const [],
             fees: Fees.empty,
             now: now,
             onOpenResults: () {},
@@ -135,14 +116,14 @@ void main() {
     expect(find.text('Respinto, pubblicato oggi'), findsOneWidget);
   });
 
-  group('the row of the others', () {
+  group('the fees', () {
     final opens = <String>[];
     Future<void> show(
       WidgetTester tester, {
       List<HomeResult> results = const [],
-      List<OpenExam> opened = const [],
-      bool fees = true,
+      required Fees fees,
       double scale = 1,
+      bool dark = false,
     }) async {
       opens.clear();
       tester.view
@@ -153,23 +134,17 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.materialLight,
-          builder: (context, child) =>
-              FTheme(data: AppTheme.forLight, child: child!),
+          theme: dark ? AppTheme.materialDark : AppTheme.materialLight,
           onGenerateRoute: (settings) => MaterialPageRoute<void>(
             builder: (_) {
               if (settings.name != '/') {
-                opens.add(switch (settings.arguments) {
-                  ExamSessionsArgs(:final exam) => exam.code,
-                  _ => settings.name!,
-                });
+                opens.add(settings.name!);
                 return const SizedBox();
               }
               return SingleChildScrollView(
                 child: TodoCards(
                   results: results,
-                  opened: opened,
-                  fees: fees ? sampleStudent.fees : Fees.empty,
+                  fees: fees,
                   now: now,
                   onOpenResults: () => opens.add('results'),
                 ),
@@ -180,70 +155,55 @@ void main() {
       );
     }
 
-    const other = (
-      exam: PlanExam(code: 'F1X02', name: 'CRITTOGRAFIA'),
-      sessions: [session],
-    );
+    test('are needed also when the portal leaves them out', () {
+      expect(TodoCards.isNeeded(const [], Fees.empty), isFalse);
+      expect(TodoCards.isNeeded(const [], Fees.unavailable), isTrue);
+      expect(TodoCards.isNeeded(const [], sampleStudent.fees), isTrue);
+      expect(TodoCards.isNeeded([result('24')], Fees.empty), isTrue);
+    });
 
-    testWidgets('is not there with one thing', (tester) async {
-      await show(tester);
-      expect(find.byType(StubCard), findsOneWidget);
+    testWidgets('alone are the card', (tester) async {
+      await show(tester, fees: sampleStudent.fees);
       expect(find.byType(MoreRow), findsNothing);
-    });
-
-    testWidgets('opens the only other one', (tester) async {
-      await show(tester, results: [result('24')], opened: [other], fees: false);
-      expect(find.text("Un'altra cosa da fare"), findsOneWidget);
-      expect(find.text('Iscrizione a Crittografia'), findsOneWidget);
-      await tester.tap(find.byType(MoreRow));
+      expect(find.text('Tasse da pagare'), findsOneWidget);
+      await tester.tap(find.byType(StubCard));
       await tester.pumpAndSettle();
-      expect(opens, ['F1X02']);
+      expect(opens, ['/fees']);
     });
 
-    test('has the cards in miniature, the third is always a sheet', () {
-      expect(othersInMiniature([], fees: true), [MiniCard.ticket]);
-      expect(othersInMiniature([other], fees: false), [MiniCard.plain]);
-      expect(othersInMiniature([other], fees: true), [
-        MiniCard.ticket,
-        MiniCard.plain,
-      ]);
-      expect(othersInMiniature([other, twice, other], fees: true), [
-        MiniCard.ticket,
-        MiniCard.plain,
-        MiniCard.sheet,
-      ]);
-    });
+    for (final (fees, title) in [
+      (sampleStudent.fees, "Un'altra cosa da fare"),
+      (Fees.unavailable, 'Tasse non disponibili'),
+    ]) {
+      testWidgets('with a result are a row: $title', (tester) async {
+        await show(tester, results: [result('24')], fees: fees);
+        expect(find.byType(StubCard), findsNothing);
+        expect(find.byType(MiniTicket), findsOneWidget);
+        await tester.tap(find.text(title));
+        await tester.pumpAndSettle();
+        expect(opens, ['/fees']);
 
-    for (final scale in [1.0, 2.0]) {
-      testWidgets('shows the cards of several, text $scale', (tester) async {
-        await show(
-          tester,
-          results: [result('24')],
-          opened: [twice, other],
-          scale: scale,
-        );
-        expect(find.text('Altre 3 cose da fare'), findsOneWidget);
-        expect(
-          find.byType(MiniCards),
-          scale == 1 ? findsOneWidget : findsNothing,
-        );
-        expect(find.text('Tasse e 2 iscrizioni'), findsOneWidget);
-        await tester.ensureVisible(find.byType(MoreRow));
+        // Only the words when they are large.
+        await show(tester, results: [result('24')], fees: fees, scale: 2);
+        expect(find.byType(MiniTicket), findsNothing);
+      });
+    }
+
+    for (final scale in [1.0, 1.6, 2.0]) {
+      testWidgets('are a torn ticket when missing, text $scale', (
+        tester,
+      ) async {
+        for (final dark in [false, true]) {
+          await show(tester, fees: Fees.unavailable, scale: scale, dark: dark);
+          expect(tester.takeException(), isNull);
+          expect(find.text('Non disponibili'), findsOneWidget);
+          final size = tester.getSize(find.byType(StubCard));
+          expect(size.width, 320 - 48);
+          expect(size.height, greaterThanOrEqualTo(SheetCard.minHeight));
+        }
+        await tester.tap(find.byType(StubCard));
         await tester.pumpAndSettle();
-        await tester.tap(find.byType(MoreRow));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        expect(find.byType(StubCard), findsOneWidget);
-        final bells = tester.widgetList<BellCard>(find.byType(BellCard));
-        expect([for (final b in bells) b.stacked], [true, false]);
-        final card = find.widgetWithText(BellCard, 'Crittografia');
-        await tester.ensureVisible(card);
-        await tester.pumpAndSettle();
-        await tester.tap(card);
-        await tester.pumpAndSettle();
-        // The panel is closed: the way back is Home.
-        expect(opens, ['F1X02']);
-        expect(find.byType(BellCard, skipOffstage: false), findsNothing);
+        expect(opens.toSet(), {'/fees'});
       });
     }
   });

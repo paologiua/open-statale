@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_statale/design_system/design_system.dart';
-import 'package:open_statale/features/home/widgets/todo_cards.dart';
 import 'package:open_statale/features/report/report_screen.dart';
 import 'package:open_statale/models/career_data.dart';
 import 'package:open_statale/models/fees.dart';
@@ -41,9 +40,8 @@ void main() {
   ) async {
     await open(tester);
     expect(find.text('Niente in programma'), findsNothing);
-    expect(find.byType(StubCard), findsNothing);
-    await scrollTo(tester, find.byType(FeesUnavailableRow));
-    await tester.tap(find.text('Tasse non disponibili'));
+    await scrollTo(tester, find.byType(StubCard));
+    await tester.tap(find.text('Non disponibili'));
     await tester.pumpAndSettle();
     expect(find.text('Nessuna tassa'), findsNothing);
     for (final label in ['Vedi sul sito', 'Riprova', 'Segnala il problema']) {
@@ -53,8 +51,8 @@ void main() {
 
   testWidgets('trying again shows the fees once they are back', (tester) async {
     final source = await open(tester);
-    await scrollTo(tester, find.byType(FeesUnavailableRow));
-    await tester.tap(find.text('Tasse non disponibili'));
+    await scrollTo(tester, find.byType(StubCard));
+    await tester.tap(find.text('Non disponibili'));
     await tester.pumpAndSettle();
 
     final before = source.fetchCount;

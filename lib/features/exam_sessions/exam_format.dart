@@ -63,14 +63,14 @@ String _withArticle(String article, DateTime day, {required DateTime now}) {
   return article == 'il' ? "l'$date" : "${article}l'$date";
 }
 
-String _lowerFirst(String text) =>
+String lowerFirst(String text) =>
     text.isEmpty ? text : text[0].toLowerCase() + text.substring(1);
 
-String _upperFirst(String text) =>
+String upperFirst(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
 
 String _joined(List<String> parts) =>
-    _upperFirst(parts.where((p) => p.isNotEmpty).join(', '));
+    upperFirst(parts.where((p) => p.isNotEmpty).join(', '));
 
 /// An exam to come: one the student has registered for, or the session to
 /// take of one of the plan.
@@ -167,7 +167,7 @@ List<String> toComeLines(ExamToCome step, {required DateTime now}) {
       ? formatMonthDay(day, now: now)
       : booking?.date ?? session?.date ?? '';
   final when = date.isEmpty ? 'Data non disponibile' : date;
-  final kind = _lowerFirst(sentenceCase(session?.kind ?? ''));
+  final kind = lowerFirst(sentenceCase(session?.kind ?? ''));
   final count = exam?.sessions.length ?? 0;
   final sessions = count > 1 ? '$count appelli' : '';
   if (booking != null) {
@@ -308,10 +308,10 @@ String takenLine(ExamTaken taken, {required DateTime now}) {
   return _joined([
     day == null ? r.date : formatMonthDay(day, now: now),
     if (intermediate) 'prova in itinere',
-    if (!r.hasMark) _lowerFirst(sentenceCase(r.grade)),
+    if (!r.hasMark) lowerFirst(sentenceCase(r.grade)),
     pending
         ? _toAccept(r.publishedDay, now: now)
-        : _lowerFirst(_outcome(r.status, now: now)),
+        : lowerFirst(_outcome(r.status, now: now)),
   ]);
 }
 

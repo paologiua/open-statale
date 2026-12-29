@@ -58,18 +58,17 @@ Names from the university systems come all in capitals or all in small letters: 
 ## Surfaces
 
 - **`AppCard`**: flat, 1px `border`, radius 20; or a pastel `tint` without border.
-- **`SheetCard`**, **`BellCard`** and **`StubCard`**: what the student should know first, on top of Home (`TodoCards`). Each kind has
-  a shape of its own, all 148 tall: results are a sheet with a folded corner and the grade in 68 on the left, registrations that
-  opened (only for the sessions the student asked about) a mint card with a ringing bell of 88 on the left, fees a ticket on
-  its side with the amount in 50 and a stub to tear. Only the first one shows, as wide as the page: the results, else what
-  ends first. The sheet is
-  violet to accept, sky when new, peach with the two-tone arrow to try again when failed; more results are a second sheet below it, one
-  card for all. Each exam that opened has its card, with a second one below only when more of its sessions are open.
-- **`MoreRow`**: the other things to do, below that card and without a frame: "Altre 2 cose da fare" and which, on the left so that no
-  colour is under the colour of the card, then their cards in miniature (`MiniCards`), fanned out and without icons: the ticket in
-  front, then the plain mint card, and from three on the violet sheet with the folded corner as the third. With large text there are
-  only the words. It opens their cards in a panel (`showAppSheet`), or the only one at once. The row "Tasse non disponibili" goes
-  below it and is a `MoreRow` too, with a ticket.
+- **`SheetCard`** and **`StubCard`**: what the student should do first, on top of Home (`TodoCards`), as wide as the page and 148 tall:
+  the results, else the fees. Results are a sheet with a folded corner and the grade in 68 on the left, fees a ticket on its side
+  with the amount in 50 and a stub to tear. The sheet is violet to accept, sky when new, peach with the two-tone arrow to try again
+  when failed; more results are a second sheet below it, one card for all. When the portal doesn't show the fees the ticket is torn
+  (`StubCard.torn`): the stub has come off and hangs a little.
+- **`MoreRow`**: the fees when a result is the card, below it and without a frame: "Un'altra cosa da fare" or "Tasse non
+  disponibili" on the left, so that no colour is under the colour of the card, then a small ticket (`MiniTicket`). With large text
+  there are only the words.
+- **`ExamCards`**: a pastel card with a drawing for each exam, to swipe. The badge on it says how long until the exam; for those open
+  to registration until when ("Fino al 28 gennaio"). It has a filled bell, violet in the light theme, for the exams the student
+  asked to be told about. Those come first and bring the section above the lessons of today.
 - No shadows on cards: only dialogs have one.
 - **`AppCard.solid`**: one per page, for its most important thing.
 - **`IllustratedHero`**: the yellow band, about half of the screen, with a panel (28px top corners) below it. It

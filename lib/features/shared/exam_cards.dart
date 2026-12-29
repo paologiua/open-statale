@@ -7,8 +7,12 @@ import 'package:open_statale/design_system/design_system.dart';
 typedef ExamCardData = ({
   String course,
 
-  /// How long until the exam, "" to leave it out.
-  String countdown,
+  /// On the drawing: how long until the exam, or until when one can register.
+  /// "" to leave it out.
+  String badge,
+
+  /// The student asked to be told about it: the [badge] has a bell.
+  bool alerted,
 
   /// Under the name; the empty ones are left out.
   List<String> lines,
@@ -85,18 +89,8 @@ class _ExamCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (card.countdown.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.colors.card,
-                    borderRadius: AppRadii.pillAll,
-                  ),
-                  child: AppText(card.countdown, variant: AppTextVariant.label),
-                ),
+              if (card.badge.isNotEmpty)
+                _Badge(card.badge, alerted: card.alerted),
               Expanded(child: Center(child: AppIllustration(card.drawing))),
             ],
           ),
@@ -113,4 +107,51 @@ class _ExamCard extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.text, {required this.alerted});
+
+  final String text;
+  final bool alerted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    // On the dark theme the violet is too close to the pastel of the card.
+    final filled = alerted && colors.card.computeLuminance() > 0.5;
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        alerted ? AppSpacing.sm : AppSpacing.md,
+        5,
+        AppSpacing.md,
+        5,
+      ),
+      decoration: BoxDecoration(
+        color: filled ? colors.primary : colors.card,
+        borderRadius: AppRadii.pillAll,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (alerted) ...[
+            AppIcon(
+              AppIcons.alertActive,
+              size: 16,
+              color: filled ? colors.onPrimary : colors.primaryText,
+              semanticLabel: 'Avviso attivo',
+            ),
+            const SizedBox(width: AppSpacing.xs),
+          ],
+          Flexible(
+            child: AppText(
+              text,
+              variant: AppTextVariant.label,
+              color: filled ? colors.onPrimary : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

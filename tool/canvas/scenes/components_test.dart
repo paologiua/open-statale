@@ -426,7 +426,7 @@ void main() {
   board(
     'Schede',
     'Schede',
-    'AppCard piatta, SheetCard per un esito, BellCard per ciò che lo studente ha chiesto di sapere, StubCard per una scadenza, TicketCard per ciò che si mostra o si paga, FactPair per i due fatti di una pagina.',
+    'AppCard piatta, SheetCard per un esito, StubCard per una scadenza, strappata se non si può sapere, TicketCard per ciò che si mostra o si paga, FactPair per i due fatti di una pagina.',
     [
       V(
         'Scheda',
@@ -482,24 +482,23 @@ void main() {
           onPress: none,
         ),
       ),
-      for (final many in [false, true])
-        V(
-          many ? 'Campanella, più appelli' : 'Campanella',
-          (c) => BellCard(
-            label: many ? '2 appelli aperti' : 'Iscrizioni aperte',
-            title: 'Algoritmi e strutture dati',
-            line: 'Fino al 2 febbraio',
-            tint: c.colors.mint,
-            stacked: many,
-            onPress: none,
-          ),
-        ),
       V(
         'Biglietto con matrice',
         (c) => StubCard(
           label: 'Tasse da pagare',
           figure: '412,00 €',
           line: 'Scadenza 28/02/2027',
+          icon: AppIcons.fees,
+          tint: c.colors.sun,
+          onPress: none,
+        ),
+      ),
+      V(
+        'Biglietto strappato',
+        (c) => StubCard.torn(
+          label: 'Tasse',
+          title: 'Non disponibili',
+          line: 'Il portale non le mostra ora',
           icon: AppIcons.fees,
           tint: c.colors.sun,
           onPress: none,

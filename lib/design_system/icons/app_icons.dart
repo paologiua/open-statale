@@ -95,7 +95,6 @@ abstract final class AppIcons {
 
   // Two-tone, large on a card of their own
   static const AppDuotoneIcon results = PhosphorIconsDuotone.listChecks;
-  static const AppDuotoneIcon alertRinging = PhosphorIconsDuotone.bellRinging;
   static const AppDuotoneIcon retake =
       PhosphorIconsDuotone.arrowCounterClockwise;
 

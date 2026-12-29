@@ -5,7 +5,8 @@ import 'package:open_statale/controllers/exam_alerts_controller.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
 import 'package:open_statale/design_system/design_system.dart';
 import 'package:open_statale/features/course_info/course_info_screen.dart';
-import 'package:open_statale/features/home/home_format.dart';
+import 'package:open_statale/features/home/widgets/exams_to_take.dart';
+import 'package:open_statale/features/home/widgets/today_lessons.dart';
 import 'package:open_statale/features/shared/course_look.dart';
 import 'package:open_statale/models/exam_session.dart';
 
@@ -34,6 +35,9 @@ final _bells = _inCards(
   (icon) => icon == AppIcons.alert || icon == AppIcons.alertActive,
 );
 final _onBells = _inCards((icon) => icon == AppIcons.alertActive);
+
+/// On the cards of Home.
+final _homeBell = find.bySemanticsLabel(RegExp('Avviso attivo'));
 
 Finder _inCards(bool Function(IconData) test) => find.descendant(
   of: find.byType(AppCard),
@@ -128,7 +132,7 @@ void main() {
     expect(store.saved, {(code: 'F1X01', date: '08/01/2099')});
     tester.state<NavigatorState>(find.byType(Navigator).last).pop();
     await tester.pumpAndSettle();
-    expect(find.byType(BellCard), findsOneWidget);
+    expect(_homeBell, findsOneWidget);
   });
 
   testWidgets('Home shows the open one until the alert is removed', (
@@ -143,13 +147,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final card = find.byType(BellCard);
-    expect(
-      find.descendant(of: card, matching: find.text(_title)),
-      findsOneWidget,
-    );
-    // One of the two is the card, the other the row below it.
-    expect(find.byType(MoreRow), findsOneWidget);
+    expect(_homeBell, findsOneWidget);
+    expect(find.textContaining('Fino '), findsOneWidget);
+    // Only there, not among the things to do.
+    final card = find.text(_title);
+    expect(card, findsOneWidget);
 
     await tester.ensureVisible(card);
     await tester.pumpAndSettle();
@@ -161,92 +163,32 @@ void main() {
     tester.state<NavigatorState>(find.byType(Navigator).last).pop();
     await tester.pumpAndSettle();
     expect(find.byType(SubjectPage), findsNothing);
-    expect(card, findsNothing);
-    expect(find.byType(StubCard), findsOneWidget);
+    // Still open to registration, no more marked.
+    expect(card, findsOneWidget);
+    expect(_homeBell, findsNothing);
   });
 
-  test('the card goes once the student has registered', () {
-    const session = ExamSession(
-      date: '20/01/2027',
-      canRegister: true,
-      hasDetail: true,
-    );
-    const alerts = {(code: 'F1X01', date: '20/01/2027')};
-    // Whether the sample student has booked it: only the name differs.
-    for (final (name, shown) in [
-      ('RETI DI CALCOLATORI', false),
-      (_name, true),
-    ]) {
-      expect(
-        openAlerts(
-          [
-            PlanExam(code: 'F1X01', name: name, sessions: const [session]),
-          ],
-          sampleStudent.bookings,
-          alerts,
-          now: DateTime(2027, 1, 11),
-        ),
-        shown ? hasLength(1) : isEmpty,
-      );
-    }
-  });
-
-  testWidgets('a card for each exam, doubled with more open sessions', (
+  testWidgets('those asked for come before the lessons of today', (
     tester,
   ) async {
-    const other = ExamSession(
-      date: '09/02/2099',
-      canRegister: true,
-      closesOn: '02/02/2099',
-      hasDetail: true,
-    );
-    await tester.pumpWidget(
-      app(
-        FakeUnimiDataSource(hasSavedSession: true)
-          ..planExams = const [
-            PlanExam(code: 'F1X01', name: _name, sessions: [_open, other]),
-            PlanExam(code: 'F1X02', name: 'CRITTOGRAFIA', sessions: [_open]),
-          ],
-        alerts: FakeExamAlertsStore({
-          (code: 'F1X01', date: _open.date),
-          (code: 'F1X01', date: other.date),
-          (code: 'F1X02', date: _open.date),
-        }),
-      ),
-    );
-    await tester.pumpAndSettle();
-    BellCard card(String title) =>
-        tester.widget(find.widgetWithText(BellCard, title));
-    Future<void> showOthers() async {
-      await tester.ensureVisible(find.byType(MoreRow));
+    for (final asked in [true, false]) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        app(
+          FakeUnimiDataSource(hasSavedSession: true)
+            ..planExams = const [
+              PlanExam(code: 'F1X01', name: _name, sessions: [_open]),
+            ],
+          alerts: FakeExamAlertsStore({
+            if (asked) (code: 'F1X01', date: _open.date),
+          }),
+        ),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(MoreRow));
-      await tester.pumpAndSettle();
+      final exams = tester.getTopLeft(find.byType(ExamsToTake)).dy;
+      final lessons = tester.getTopLeft(find.byType(TodayLessons)).dy;
+      if (asked) expect(exams, lessThan(lessons));
     }
-
-    await showOthers();
-    expect(card('Crittografia').stacked, isFalse);
-    await tester.tapAt(const Offset(20, 20));
-    await tester.pumpAndSettle();
-    expect(card(_title).stacked, isTrue);
-    expect(card(_title).label, '2 appelli aperti');
-
-    // Also the doubled one opens its exam.
-    final doubled = find.widgetWithText(BellCard, _title);
-    await tester.ensureVisible(doubled);
-    await tester.pumpAndSettle();
-    await tester.tap(doubled);
-    await tester.pumpAndSettle();
-    expect(find.widgetWithText(SubjectPage, _title), findsOneWidget);
-    // One is put out: the card is a single one again.
-    await tester.tap(_onBells.first);
-    await tester.pumpAndSettle();
-    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
-    await tester.pumpAndSettle();
-    // What is left of it closes later: it is among the others.
-    await showOthers();
-    expect(card(_title).stacked, isFalse);
-    expect(card(_title).label, 'Iscrizioni aperte');
   });
 
   testWidgets('no bell when nothing may open', (tester) async {

@@ -9,7 +9,8 @@ import 'package:open_statale/features/shared/formatters.dart';
 import 'package:open_statale/features/shared/text_case.dart';
 
 /// The exams open to registration, or the next sessions when none is. A card
-/// opens the sessions of its exam.
+/// opens the sessions of its exam. Those open say until when, with a bell if
+/// the student asked to be told.
 class ExamsToTake extends StatelessWidget {
   const ExamsToTake({
     super.key,
@@ -45,16 +46,23 @@ class ExamsToTake extends StatelessWidget {
       title: open ? 'Iscrizioni aperte' : 'Prossimi appelli',
       onOpen: onOpen,
       cards: [
-        for (final (i, (:exam, :session)) in exams.indexed)
+        for (final (i, (:exam, :session, :alerted)) in exams.indexed)
           (
             course: courseTitle(exam.name),
-            countdown: daysUntil(session.day!, today: now),
-            lines: [
-              formatLongDay(session.day!, now: now),
-              open
-                  ? closingLine(session.closesDay, now: now)
-                  : openingLine(session.opensDay, now: now),
-            ],
+            badge: switch (session.closesDay) {
+              final closes? when open => upperFirst(untilDay(closes, now: now)),
+              _ => daysUntil(session.day!, today: now),
+            },
+            alerted: alerted,
+            lines: open && session.closesDay != null
+                ? [
+                    '${formatLongDay(session.day!, now: now)}, '
+                        '${lowerFirst(daysUntil(session.day!, today: now))}',
+                  ]
+                : [
+                    formatLongDay(session.day!, now: now),
+                    if (!open) openingLine(session.opensDay, now: now),
+                  ],
             drawing: _drawings[i % _drawings.length],
             surface: surfaces[i % surfaces.length],
             onPress: () => Navigator.of(context).pushNamed(

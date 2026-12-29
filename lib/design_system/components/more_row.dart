@@ -6,23 +6,23 @@ import '../primitives/app_pressable.dart';
 import '../primitives/app_text.dart';
 import '../theme/app_theme.dart';
 import '../tokens/app_spacing.dart';
-import 'mini_cards.dart';
+import 'mini_ticket.dart';
 
-/// The other things below the card of the first one, in a row without a frame:
-/// how many they are and which, then their cards in miniature. These are on the
-/// right, away from the colour of the card above, and leave the room to the
-/// words when the text is large.
+/// The other thing below the card of the first one, in a row without a frame:
+/// what it is, then its card in miniature. This is on the right, away from the
+/// colour of the card above, and leaves the room to the words when the text is
+/// large.
 class MoreRow extends StatelessWidget {
   const MoreRow({
     super.key,
-    required this.cards,
+    required this.mini,
     required this.title,
     required this.line,
     required this.onPress,
   });
 
-  /// See [MiniCards].
-  final List<MiniCard> cards;
+  /// The card it stands for in miniature, as a [MiniTicket].
+  final Widget mini;
   final String title;
   final String line;
   final VoidCallback onPress;
@@ -49,7 +49,7 @@ class MoreRow extends StatelessWidget {
           ),
           if (!context.largeText) ...[
             const SizedBox(width: AppSpacing.md),
-            MiniCards(cards),
+            mini,
           ],
           const SizedBox(width: AppSpacing.md),
           AppIcon(

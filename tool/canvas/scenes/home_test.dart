@@ -90,6 +90,14 @@ void main() {
     );
     await s.shot('HomeIscrizioniAperteInsieme');
   });
+  scene('home-no-fees', (s) async {
+    await s.open(
+      CanvasSource(
+        who: student(pending: const [], fee: Fees.unavailable),
+      ),
+    );
+    await s.shot('HomeTasseNonDisponibili');
+  });
   scene('home-free', (s) async {
     exportNow = DateTime(2027, 1, 16, 9);
     addTearDown(() => exportNow = DateTime(2027, 1, 11, 9));

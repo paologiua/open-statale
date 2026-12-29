@@ -38,7 +38,8 @@ class UpcomingExams extends StatelessWidget {
     ].where((p) => p.isNotEmpty).join(', ');
     return (
       course: courseTitle(booking.course),
-      countdown: day == null ? '' : daysUntil(day, today: now),
+      badge: day == null ? '' : daysUntil(day, today: now),
+      alerted: false,
       lines: [
         when.isEmpty ? 'Data non disponibile' : when,
         placeName(booking.place),

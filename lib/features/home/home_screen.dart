@@ -120,12 +120,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final toTake = examsToTake(
       planExams.value ?? const [],
       data.bookings,
-      now: now,
-    );
-    final opened = openAlerts(
-      planExams.value ?? const [],
-      data.bookings,
-      ref.watch(examAlertsProvider).value ?? const {},
+      alerts: ref.watch(examAlertsProvider).value ?? const {},
       now: now,
     );
     return SectionedPage(
@@ -159,7 +154,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               data,
               now,
               results: results,
-              opened: opened,
               toTake: toTake,
               // Hidden if they can't be loaded: their section says it.
               examsLoading: planExams.isLoading && !planExams.hasValue,
@@ -192,7 +186,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     StudentData data,
     DateTime now, {
     required List<HomeResult> results,
-    required List<OpenExam> opened,
     required ({bool open, List<ExamToTake> exams}) toTake,
     required bool examsLoading,
   }) {
@@ -222,16 +215,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ];
     // What is due today comes before what can wait.
     // While they load the saved ones tell, or the two would swap places.
-    final lessonsFirst = lessonsLeft(
-      lessonsLoading
-          ? ref.watch(savedLessonsProvider).value ?? const []
-          : lessons.value ?? const [],
-      now,
-    ).isNotEmpty;
+    // Only what the student asked to be told about comes before both.
+    final alerted = toTake.exams.any((e) => e.alerted);
+    final lessonsFirst =
+        !alerted &&
+        lessonsLeft(
+          lessonsLoading
+              ? ref.watch(savedLessonsProvider).value ?? const []
+              : lessons.value ?? const [],
+          now,
+        ).isNotEmpty;
     // While something loads its skeleton is there.
     final nothing =
-        !TodoCards.isNeeded(results, opened, data.fees) &&
-        data.fees.available &&
+        !TodoCards.isNeeded(results, data.fees) &&
         data.bookings.isEmpty &&
         !lessonsLoading &&
         next.isEmpty &&
@@ -249,25 +245,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             actionIcon: AppIcons.examSessions,
             onAction: () => _open(HomeSection.sessions),
           ),
-        if (TodoCards.isNeeded(results, opened, data.fees)) ...[
+        if (TodoCards.isNeeded(results, data.fees)) ...[
           const SizedBox(height: AppSpacing.xl),
           Appear(
             child: TodoCards(
               results: results,
-              opened: opened,
               fees: data.fees,
               now: now,
               onOpenResults: () => _open(HomeSection.sessions, toResults: true),
             ),
           ),
-        ],
-        if (!data.fees.available) ...[
-          SizedBox(
-            height: TodoCards.isNeeded(results, opened, data.fees)
-                ? AppSpacing.md
-                : AppSpacing.xl,
-          ),
-          const Appear(child: FeesUnavailableRow()),
         ],
         if (data.bookings.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),

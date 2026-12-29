@@ -47,7 +47,7 @@ void main() {
     });
   });
 
-  group('openAlerts', () {
+  group('examsToTake with alerts', () {
     ExamSession session(String date, {String closes = '', bool open = true}) =>
         ExamSession(date: date, canRegister: open, closesOn: closes);
     PlanExam exam(String name, List<ExamSession> sessions) =>
@@ -60,6 +60,8 @@ void main() {
       ]),
       exam('C', [session('11/02/2027', closes: '01/02/2027')]),
       exam('D', [session('12/02/2027', open: false)]),
+      exam('E', [session('01/02/2027')]),
+      exam('F', [session('02/02/2027')]),
     ];
     final all = {
       for (final e in exams)
@@ -69,61 +71,56 @@ void main() {
       Set<ExamAlert> alerts, [
       List<ExamBooking> bookings = const [],
     ]) => [
-      for (final o in openAlerts(exams, bookings, alerts, now: now))
-        '${o.exam.name} ${[for (final s in o.sessions) s.date].join(' ')}',
+      for (final e in examsToTake(
+        exams,
+        bookings,
+        alerts: alerts,
+        now: now,
+      ).exams)
+        '${e.exam.name} ${e.session.date}${e.alerted ? ' *' : ''}',
     ];
 
-    test('one for each exam with all its sessions, the first to close '
-        'first', () {
+    test('those asked for come first, with the session that closes first', () {
+      expect(
+        found({
+          (code: 'B', date: '10/02/2027'),
+          (code: 'B', date: '28/02/2027'),
+          (code: 'C', date: '11/02/2027'),
+        }),
+        ['C 11/02/2027 *', 'B 28/02/2027 *', 'E 01/02/2027'],
+      );
+      // Not the first session of its exam.
+      expect(
+        found({(code: 'B', date: '28/02/2027')}).first,
+        startsWith('B 28'),
+      );
+    });
+
+    test('all of them, also when they are more than the others may be', () {
       expect(found(all), [
-        'C 11/02/2027',
-        'B 28/02/2027 10/02/2027',
-        'A 20/02/2027',
+        'C 11/02/2027 *',
+        'B 28/02/2027 *',
+        'A 20/02/2027 *',
+        'E 01/02/2027 *',
+        'F 02/02/2027 *',
       ]);
-      expect(found({(code: 'B', date: '10/02/2027')}), ['B 10/02/2027']);
-      expect(found(const {}), isEmpty);
+    });
+
+    test('not one still closed', () {
+      expect(found({(code: 'D', date: '12/02/2027')}), [
+        'E 01/02/2027',
+        'F 02/02/2027',
+        'B 10/02/2027',
+      ]);
     });
 
     test('not the session booked, still the others of its exam', () {
       const booked = [ExamBooking(course: 'B', date: '28/02/2027')];
-      expect(found(all, booked), contains('B 10/02/2027'));
-      expect(found({(code: 'B', date: '28/02/2027')}, booked), isEmpty);
-    });
-
-    test('the fees go with what ends first, last without a deadline', () {
-      final open = openAlerts(exams, const [], all, now: now);
-      expect(feesPlace(open, DateTime(2027, 1, 20)), 0);
-      expect(feesPlace(open, DateTime(2099)), lessThan(3));
-      expect(feesPlace(const [], null), 0);
-      final dated = [
-        for (final o in open)
-          if (o.sessions.first.closesDay != null) o,
-      ];
-      expect(feesPlace(dated, DateTime(2099)), dated.length);
-      expect(feesPlace(open, null), dated.length);
-    });
-
-    test('tells what the others are', () {
-      final open = openAlerts(exams, const [], all, now: now);
-      expect(otherTodosLine(const [], fees: true), 'Tasse da pagare');
-      expect(otherTodosLine([open.first], fees: false), 'Iscrizione a C');
-      expect(otherTodosLine([open.first], fees: true), "Tasse e un'iscrizione");
-      expect(otherTodosLine(open, fees: false), '3 iscrizioni');
-      expect(otherTodosLine(open, fees: true), 'Tasse e 3 iscrizioni');
-    });
-
-    test('says until when and for how many', () {
-      OpenExam one(String closes, [int count = 1]) => (
-        exam: exams.first,
-        sessions: List.filled(count, session('20/02/2027', closes: closes)),
+      expect(found(all, booked), contains('B 10/02/2027 *'));
+      expect(
+        found({(code: 'B', date: '28/02/2027')}, booked).join(),
+        isNot(contains('B')),
       );
-      String line(String closes, int count) =>
-          openAlertsLine(one(closes, count), now: now);
-      expect(line('02/02/2027', 1), 'Fino al 2 febbraio');
-      expect(line('08/02/2027', 2), "Fino all'8 febbraio");
-      expect(line('', 1), 'Vedi gli appelli');
-      expect(openAlertsLabel(one('')), 'Iscrizioni aperte');
-      expect(openAlertsLabel(one('', 2)), '2 appelli aperti');
     });
   });
 
