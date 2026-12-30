@@ -88,7 +88,7 @@ Names from the university systems come all in capitals or all in small letters: 
 - **`showAppChoice`**: one of a few options, in a white panel that rises from the bottom with the corners of the page
   panel (28), a section title and rows with lines like `DetailRows`; a check on the current one. Never a dialog or a
   floating menu.
-- **`AppToast`**: a few words on what a tap has done, for 4 seconds at the bottom of the
+- **`AppToast`**: a few words on what a tap has done, for 4 seconds (6 when it is two sentences) at the bottom of the
   page, above its footer, text and background swapped. Never the only place where something important is said.
 - **`DetailRows`**: facts to read, label and value with hairlines, no card nor icons because they can't be tapped.
 - **`FactPair`**: the two facts a page is opened for, in 34, or 21 on two lines when long, in one white card with a

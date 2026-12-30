@@ -34,6 +34,18 @@ bool isBookedFor(
   );
 }
 
+/// Whether registration is open at [now] by the days saved in [detail], both
+/// included. Not if one isn't known.
+bool isOpenBySavedDays(ExamAlertDetail detail, {required DateTime now}) {
+  final opens = parseExamDate(detail.opensOn);
+  final closes = parseExamDate(detail.closesOn);
+  final today = DateTime(now.year, now.month, now.day);
+  return opens != null &&
+      closes != null &&
+      !opens.isAfter(today) &&
+      !closes.isBefore(today);
+}
+
 /// What the bell of a session says to a screen reader.
 String alertLabel(ExamSession session) => session.canRegister
     ? 'Avvisami prima che chiudano le iscrizioni per il ${session.date}'
@@ -58,10 +70,10 @@ String closingIn(DateTime closes, {required DateTime now}) {
 String openingLine(DateTime? day, {required DateTime now}) =>
     day == null || !day.isAfter(now)
     ? ''
-    : 'Iscrizioni ${_withArticle('dal', day, now: now)}';
+    : 'Iscrizioni ${withArticle('dal', day, now: now)}';
 
 /// "al 18 gennaio", "all'11 gennaio", "l'8 gennaio".
-String _withArticle(String article, DateTime day, {required DateTime now}) {
+String withArticle(String article, DateTime day, {required DateTime now}) {
   final date = formatMonthDay(day, now: now);
   if (day.day != 8 && day.day != 11) return '$article $date';
   return article == 'il' ? "l'$date" : "${article}l'$date";
@@ -186,7 +198,7 @@ List<String> toComeLines(ExamToCome step, {required DateTime now}) {
       _joined([when, kind, sessions]),
       last == null
           ? 'Iscriviti'
-          : 'Iscriviti entro ${_withArticle('il', last, now: now)}',
+          : 'Iscriviti entro ${withArticle('il', last, now: now)}',
     ];
   }
   return [
@@ -326,7 +338,7 @@ String byDayLine(DateTime day, {required DateTime now}) =>
     switch (daysUntil(day, today: now)) {
       'Oggi' => 'Entro oggi',
       'Domani' => 'Entro domani',
-      _ => 'Entro ${_withArticle('il', day, now: now)}',
+      _ => 'Entro ${withArticle('il', day, now: now)}',
     };
 
 /// Under the name of an exam taken: when, and what became of the result.
@@ -365,7 +377,7 @@ String _outcome(String status, {required DateTime now}) => sentenceCase(status)
           int.parse(m[1]!),
         );
         final time = m[4] == null ? '' : ' alle ${m[4]}';
-        return '${_withArticle('il', day, now: now)}$time';
+        return '${withArticle('il', day, now: now)}$time';
       },
     );
 
@@ -378,7 +390,7 @@ String takenDetails(ExamResult result, {required DateTime now}) {
     if (result.president.isNotEmpty)
       'presidente ${personName(result.president)}',
     if (published != null)
-      'pubblicato ${_withArticle('il', published, now: now)}'
+      'pubblicato ${withArticle('il', published, now: now)}'
     else if (result.publishedOn.isNotEmpty)
       'pubblicato il ${result.publishedOn}',
   ]);

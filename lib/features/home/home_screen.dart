@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/events_controller.dart';
@@ -91,6 +93,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ..invalidate(planExamsProvider)
       ..invalidate(examSessionsProvider)
       ..invalidate(examResultsProvider);
+    // Slow, and Home has what is saved meanwhile.
+    unawaited(ref.read(examAlertsProvider.notifier).refreshOutsidePlan());
   }
 
   Future<void> _refreshSessions() async {
@@ -99,6 +103,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ref.invalidate(examResultsProvider);
     ref.invalidate(planExamsProvider);
     ref.invalidate(examSessionsProvider);
+    unawaited(ref.read(examAlertsProvider.notifier).refreshOutsidePlan());
     await ref.read(planExamsProvider.future);
   }
 

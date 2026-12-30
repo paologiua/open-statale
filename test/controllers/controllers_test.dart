@@ -250,6 +250,7 @@ void main() {
       name: 'RETI',
       opensOn: '01/03/2099',
       closesOn: '20/03/2099',
+      outsidePlan: false,
     );
 
     test('stay when who set them logs in again', () async {

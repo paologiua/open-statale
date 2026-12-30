@@ -12,6 +12,7 @@ void main() {
     name: 'RETI DI CALCOLATORI',
     opensOn: '01/03/2099',
     closesOn: '20/03/2099',
+    outsidePlan: true,
   );
   late Directory dir;
 
@@ -50,6 +51,17 @@ void main() {
       'not an alert',
     ]);
     expect(await store.load(), {alert: unknownAlertDetail});
+  });
+
+  test('reads those saved when only the plan had bells', () async {
+    await store.save({alert: detail});
+    final box = await Hive.openBox<dynamic>('app_data');
+    await box.put('exam_alerts', [
+      [alert.code, alert.date, detail.name, detail.opensOn, detail.closesOn],
+    ]);
+    final read = (await store.load())[alert]!;
+    expect(read.closesOn, detail.closesOn);
+    expect(read.outsidePlan, isFalse);
   });
 
   test('forgets everything', () async {

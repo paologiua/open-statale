@@ -15,7 +15,13 @@ void main() {
     String name = 'SISTEMI OPERATIVI',
     String opensOn = '',
     String closesOn = '',
-  }) => (name: name, opensOn: opensOn, closesOn: closesOn);
+    bool outsidePlan = false,
+  }) => (
+    name: name,
+    opensOn: opensOn,
+    closesOn: closesOn,
+    outsidePlan: outsidePlan,
+  );
 
   List<ExamNotification> of(
     ExamAlertDetail detail, {
@@ -106,6 +112,40 @@ void main() {
       expect(found.first.at, DateTime(2027, 2, 9, 9));
       expect(found.last.at.month, lessThanOrEqualTo(4));
     });
+  });
+
+  test('alertToast says the days for an exam outside the plan', () {
+    String said(String opens, String closes, {bool allowed = true}) {
+      final text = alertToast(
+        detail(opensOn: opens, closesOn: closes, outsidePlan: true),
+        open: false,
+        allowed: allowed,
+        now: now,
+      );
+      const why = '. Fuori piano, non seguo i cambi di data.';
+      expect(text, endsWith(why));
+      return text.substring(0, text.length - why.length);
+    }
+
+    expect(said('01/03/2027', '20/03/2027'), 'Ti avviso il 1° marzo');
+    expect(said('08/03/2027', '20/03/2027'), "Ti avviso l'8 marzo");
+    expect(
+      said('02/01/2027', '20/03/2027'),
+      'Ti avviso il 19 marzo, prima che chiuda',
+    );
+    expect(
+      said('01/03/2027', '20/03/2027', allowed: false),
+      'Lo troverai in Home dal 1° marzo',
+    );
+    expect(
+      said('02/01/2027', '20/03/2027', allowed: false),
+      'Lo trovi in Home fino al 20 marzo',
+    );
+    // Too late for the notification.
+    expect(
+      said('02/01/2027', '11/01/2027'),
+      "Lo trovi in Home fino all'11 gennaio",
+    );
   });
 
   test('alertToast says what will happen', () {

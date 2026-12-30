@@ -125,6 +125,54 @@ void main() {
     });
   });
 
+  test('examsToTake has those outside the plan with a bell, while open', () {
+    const alert = (code: 'X', date: '20/02/2027');
+    List<String> found(
+      DateTime now, {
+      bool outsidePlan = true,
+      List<PlanExam> plan = const [],
+      List<ExamBooking> bookings = const [],
+    }) => [
+      for (final e in examsToTake(
+        plan,
+        bookings,
+        alerts: {
+          alert: (
+            name: 'VISION',
+            opensOn: '01/02/2027',
+            closesOn: '10/02/2027',
+            outsidePlan: outsidePlan,
+          ),
+        },
+        now: now,
+      ).exams)
+        '${e.exam.name} ${e.session.date}${e.alerted ? ' *' : ''}',
+    ];
+    const shown = ['VISION 20/02/2027 *'];
+    expect(found(DateTime(2027, 1, 31, 23)), isEmpty);
+    expect(found(DateTime(2027, 2, 1, 8)), shown);
+    expect(found(DateTime(2027, 2, 10, 23)), shown);
+    expect(found(DateTime(2027, 2, 11)), isEmpty);
+    final open = DateTime(2027, 2, 5);
+    // Of the plan until it was passed.
+    expect(found(open, outsidePlan: false), isEmpty);
+    // In the plan by now, which knows better.
+    expect(
+      found(
+        open,
+        plan: const [PlanExam(code: 'X', name: 'VISION')],
+      ),
+      isEmpty,
+    );
+    expect(
+      found(
+        open,
+        bookings: const [ExamBooking(course: 'VISION', date: '20/02/2027')],
+      ),
+      isEmpty,
+    );
+  });
+
   test('nextLessons are those left today, else those of the next day', () {
     Lesson lesson(int day, int hour, {bool cancelled = false}) => Lesson(
       courseId: '1',

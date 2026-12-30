@@ -150,11 +150,23 @@ typedef ExamAlert = ({String code, String date});
 /// What is known of the session of an [ExamAlert], to tell about it without
 /// loading it: the name of the exam as the site writes it, and when
 /// registration opens and closes, dd/MM/yyyy. "" what isn't known yet.
-typedef ExamAlertDetail = ({String name, String opensOn, String closesOn});
+/// The exams outside the study plan aren't loaded with it: what is saved here
+/// is all that Home knows of them.
+typedef ExamAlertDetail = ({
+  String name,
+  String opensOn,
+  String closesOn,
+  bool outsidePlan,
+});
 
 typedef ExamAlertDetails = Map<ExamAlert, ExamAlertDetail>;
 
-const unknownAlertDetail = (name: '', opensOn: '', closesOn: '');
+const unknownAlertDetail = (
+  name: '',
+  opensOn: '',
+  closesOn: '',
+  outsidePlan: false,
+);
 
 /// The day of a dd/MM/yyyy date, null if it isn't one.
 DateTime? parseExamDate(String text) {

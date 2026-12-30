@@ -89,6 +89,7 @@ String alertToast(
   required bool allowed,
   required DateTime now,
 }) {
+  if (detail.outsidePlan) return _outsideToast(detail, allowed, now);
   final (:opening, :closing) = _times(detail);
   if (allowed && !open && (opening?.isAfter(now) ?? false)) {
     return 'Ti avviso quando apre';
@@ -97,6 +98,30 @@ String alertToast(
     return 'Ti avviso prima che chiuda';
   }
   return open ? 'Lo trovi in Home' : 'Lo troverai in Home appena apre';
+}
+
+/// With the days, as they are only read again when the student asks. Home too
+/// goes by them, not by what the site says is open.
+String _outsideToast(ExamAlertDetail detail, bool allowed, DateTime now) {
+  String on(String article, DateTime day) =>
+      withArticle(article, day, now: now).replaceFirst(RegExp(r'\b1 '), '1° ');
+
+  final open = isOpenBySavedDays(detail, now: now);
+  final (:opening, :closing) = _times(detail);
+  final String what;
+  if (allowed && !open && opening != null && opening.isAfter(now)) {
+    what = 'Ti avviso ${on('il', opening)}';
+  } else if (allowed && open && closing != null && closing.isAfter(now)) {
+    what = 'Ti avviso ${on('il', closing)}, prima che chiuda';
+  } else {
+    final day = parseExamDate(open ? detail.closesOn : detail.opensOn);
+    what = switch (day) {
+      null => open ? 'Lo trovi in Home' : 'Lo troverai in Home appena apre',
+      _ when open => 'Lo trovi in Home fino ${on('al', day)}',
+      _ => 'Lo troverai in Home ${on('dal', day)}',
+    };
+  }
+  return '$what. Fuori piano, non seguo i cambi di data.';
 }
 
 /// Keeps the notifications of the device as the bells, the days of the

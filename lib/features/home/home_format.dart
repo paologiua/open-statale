@@ -76,6 +76,9 @@ typedef ExamToTake = ({
 /// The open ones with a session in [alerts] come first, all of them, from the
 /// first to close; each with that session, unless it is the one booked. The
 /// others follow, nearest first, until they are [max] in all.
+///
+/// Of the exams outside the plan only those in [alerts] are there, open by the
+/// days saved with them.
 ({bool open, List<ExamToTake> exams}) examsToTake(
   List<PlanExam> exams,
   List<ExamBooking> bookings, {
@@ -109,6 +112,15 @@ typedef ExamToTake = ({
       upcoming.add((exam: exam, session: sessions.first, alerted: false));
     }
   }
+  for (final exam in _askedOutsidePlan(exams, alerts, now)) {
+    final asked = [
+      for (final session in exam.sessions)
+        if (!isBookedFor(exam, session, bookings)) session,
+    ]..sort(_byClosing);
+    if (asked.isNotEmpty) {
+      alerted.add((exam: exam, session: asked.first, alerted: true));
+    }
+  }
   alerted.sort((a, b) => _byClosing(a.session, b.session));
   final anyOpen = alerted.isNotEmpty || open.isNotEmpty;
   final others = anyOpen ? open : upcoming
@@ -117,6 +129,40 @@ typedef ExamToTake = ({
     open: anyOpen,
     exams: [...alerted, ...others.take(math.max(0, max - alerted.length))],
   );
+}
+
+/// The exams outside the plan with a bell on a session open now, each with
+/// those sessions. Not those that are in the [plan] by now.
+List<PlanExam> _askedOutsidePlan(
+  List<PlanExam> plan,
+  ExamAlertDetails alerts,
+  DateTime now,
+) {
+  final today = DateTime(now.year, now.month, now.day);
+  final inPlan = {for (final exam in plan) exam.code};
+  final found = <String, PlanExam>{};
+  for (final MapEntry(key: alert, value: detail) in alerts.entries) {
+    final day = parseExamDate(alert.date);
+    if (!detail.outsidePlan ||
+        inPlan.contains(alert.code) ||
+        day == null ||
+        day.isBefore(today) ||
+        !isOpenBySavedDays(detail, now: now)) {
+      continue;
+    }
+    final exam =
+        found[alert.code] ?? PlanExam(code: alert.code, name: detail.name);
+    found[alert.code] = exam.withSessions([
+      ...exam.sessions,
+      ExamSession(
+        date: alert.date,
+        canRegister: true,
+        opensOn: detail.opensOn,
+        closesOn: detail.closesOn,
+      ),
+    ]);
+  }
+  return found.values.toList();
 }
 
 /// Those that don't say when they close come last.

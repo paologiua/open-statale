@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_statale/controllers/auth_controller.dart';
+import 'package:open_statale/controllers/exam_sessions_controller.dart';
 import 'package:open_statale/models/exam_session.dart';
 import 'package:open_statale/services/exam_alerts_store.dart';
 
@@ -41,12 +42,44 @@ class ExamAlerts extends AsyncNotifier<ExamAlertDetails> {
         final alert = (code: exam.code, date: session.date);
         final known = next[alert];
         if (known != null) {
-          next[alert] = _merged(known, alertDetailOf(exam, session));
+          next[alert] = _merged(
+            known,
+            alertDetailOf(exam, session, outsidePlan: known.outsidePlan),
+          );
         }
       }
     }
     if (next.entries.every((e) => current[e.key] == e.value)) return;
     await _save(next);
+  }
+
+  /// Reads again from the site the days of the exams outside the plan, once
+  /// the plan is there. Those that can't be read stay as they were.
+  Future<void> refreshOutsidePlan() async {
+    try {
+      // The exam service answers one request at a time: Home needs it first.
+      await ref.read(planExamsProvider.future);
+    } catch (_) {
+      // Its section says it.
+    }
+    if (!ref.mounted) return;
+    final names = {
+      for (final MapEntry(:key, :value) in _withoutPast(
+        await future,
+        null,
+      ).entries)
+        if (value.outsidePlan) key.code: value.name,
+    };
+    for (final MapEntry(key: code, value: name) in names.entries) {
+      if (!ref.mounted) return;
+      try {
+        final sessions = await ref.read(examSessionsProvider(code).future);
+        if (!ref.mounted) return;
+        await learn([PlanExam(code: code, name: name, sessions: sessions)]);
+      } catch (_) {
+        // The days saved are still good.
+      }
+    }
   }
 
   Future<void> _save(ExamAlertDetails next) async {
@@ -68,11 +101,20 @@ class ExamAlerts extends AsyncNotifier<ExamAlertDetails> {
     name: now.name.isEmpty ? old.name : now.name,
     opensOn: now.opensOn.isEmpty ? old.opensOn : now.opensOn,
     closesOn: now.closesOn.isEmpty ? old.closesOn : now.closesOn,
+    outsidePlan: now.outsidePlan,
   );
 }
 
-ExamAlertDetail alertDetailOf(PlanExam exam, ExamSession session) =>
-    (name: exam.name, opensOn: session.opensOn, closesOn: session.closesOn);
+ExamAlertDetail alertDetailOf(
+  PlanExam exam,
+  ExamSession session, {
+  required bool outsidePlan,
+}) => (
+  name: exam.name,
+  opensOn: session.opensOn,
+  closesOn: session.closesOn,
+  outsidePlan: outsidePlan,
+);
 
 final examAlertsProvider = AsyncNotifierProvider<ExamAlerts, ExamAlertDetails>(
   ExamAlerts.new,

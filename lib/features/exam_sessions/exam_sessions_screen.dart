@@ -46,6 +46,7 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     PlanExam exam,
     ExamSession session, {
     required bool on,
+    required bool outsidePlan,
   }) async {
     final alert = (code: exam.code, date: session.date);
     final alerts = ref.read(examAlertsProvider.notifier);
@@ -55,7 +56,10 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     }
     final notifier = ref.read(examNotifierProvider);
     final container = ProviderScope.containerOf(context, listen: false);
-    await alerts.add(alert, alertDetailOf(exam, session));
+    await alerts.add(
+      alert,
+      alertDetailOf(exam, session, outsidePlan: outsidePlan),
+    );
     var allowed = false;
     try {
       allowed = await notifier.askPermission();
@@ -77,6 +81,8 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
           now: DateTime.now(),
         ),
         icon: AppIcons.alertActive,
+        // It has more to say.
+        duration: outsidePlan ? const Duration(seconds: 6) : AppToast.duration,
       ),
     );
   }
@@ -123,10 +129,11 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     final alerts = ref.watch(examAlertsProvider).value ?? const {};
     final bookings =
         ref.watch(studentControllerProvider).value?.bookings ?? const [];
-    // Home looks at the exams of the plan only: no promises for the others.
-    final inPlan =
-        ref.watch(planExamsProvider).value?.any((e) => e.code == exam.code) ??
-        false;
+    // Null until the plan is there: the bells of the others work differently.
+    final inPlan = ref
+        .watch(planExamsProvider)
+        .value
+        ?.any((e) => e.code == exam.code);
 
     final canRegister = sessions.any((s) => s.canRegister);
     return AppScaffold(
@@ -209,7 +216,9 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
                         loading: value.isLoading && !session.hasDetail,
                         alerts: alerts,
                         canAlert:
-                            inPlan && !isBookedFor(exam, session, bookings),
+                            inPlan != null &&
+                            !isBookedFor(exam, session, bookings),
+                        outsidePlan: inPlan == false,
                       ),
                     ),
                   ),
@@ -244,16 +253,24 @@ class _ExamSessionsScreenState extends ConsumerState<ExamSessionsScreen> {
     required bool loading,
     required ExamAlertDetails alerts,
     required bool canAlert,
+    required bool outsidePlan,
   }) {
     final alert = (code: exam.code, date: session.date);
     // Whether it may still open is said by its details.
+    // Outside the plan Home only has the days saved: no bell without them,
+    // unless it is to be put out.
     final shown =
-        canAlert && (session.canRegister || !loading && session.mayOpen());
+        canAlert &&
+        (session.canRegister || !loading && session.mayOpen()) &&
+        (!outsidePlan ||
+            alerts.containsKey(alert) ||
+            session.opensDay != null && session.closesDay != null);
     return _SessionCard(
       session: session,
       loading: loading,
       alert: shown ? alerts.containsKey(alert) : null,
-      onAlert: (on) => _setAlert(exam, session, on: on),
+      onAlert: (on) =>
+          _setAlert(exam, session, on: on, outsidePlan: outsidePlan),
     );
   }
 }

@@ -11,14 +11,21 @@ import 'app_text.dart';
 
 /// What an [AppToast] says.
 class AppToastMessage {
-  const AppToastMessage(this.text, {required this.icon});
+  const AppToastMessage(
+    this.text, {
+    required this.icon,
+    this.duration = AppToast.duration,
+  });
 
   final String text;
   final IconData icon;
+
+  /// Longer for more than a few words.
+  final Duration duration;
 }
 
 /// A few words on what a tap has done, at the bottom of a page for
-/// [duration]. Never the only place where something important is said. With a
+/// [duration], or as long as its message says. Never the only place where something important is said. With a
 /// screen reader on it stays until [message] changes.
 class AppToast extends StatefulWidget {
   const AppToast({super.key, required this.message, required this.onDone});
@@ -40,8 +47,9 @@ class _AppToastState extends State<AppToast> {
 
   void _start() {
     _timer?.cancel();
-    if (widget.message == null) return;
-    _timer = Timer(AppToast.duration, () {
+    final message = widget.message;
+    if (message == null) return;
+    _timer = Timer(message.duration, () {
       if (!MediaQuery.accessibleNavigationOf(context)) widget.onDone();
     });
   }

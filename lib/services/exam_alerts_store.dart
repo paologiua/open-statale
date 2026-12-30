@@ -40,17 +40,23 @@ class HiveExamAlertsStore implements ExamAlertsStore {
                 final String name,
                 final String opensOn,
                 final String closesOn,
-                ...,
+                // Missing in those saved when only the plan had bells.
+                ...final rest,
               ] =>
-                (name: name, opensOn: opensOn, closesOn: closesOn),
+                (
+                  name: name,
+                  opensOn: opensOn,
+                  closesOn: closesOn,
+                  outsidePlan: rest.firstOrNull == true,
+                ),
               _ => unknownAlertDetail,
             },
     };
   }
 
   @override
-  Future<void> save(ExamAlertDetails alerts) async => (await Hive.openBox(_box))
-      .put(_key, [
+  Future<void> save(ExamAlertDetails alerts) async =>
+      (await Hive.openBox(_box)).put(_key, [
         for (final MapEntry(key: alert, value: detail) in alerts.entries)
           [
             alert.code,
@@ -58,6 +64,7 @@ class HiveExamAlertsStore implements ExamAlertsStore {
             detail.name,
             detail.opensOn,
             detail.closesOn,
+            detail.outsidePlan,
           ],
       ]);
 

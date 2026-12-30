@@ -210,9 +210,105 @@ void main() {
     expect(find.text('Iscriviti sul sito'), findsNothing);
   });
 
-  testWidgets('no bell for an exam that Home does not follow', (tester) async {
-    await open(tester, plan: const []);
+  testWidgets('the bell of an exam outside the plan', (tester) async {
+    final store = FakeExamAlertsStore();
+    final notifier = FakeExamNotifier();
+    await open(tester, plan: const [], alerts: store, notifier: notifier);
+    // Not on the open one: it doesn't say since when.
+    expect(_bells, findsOneWidget);
+    await tester.tap(_bells.last);
+    await tester.pumpAndSettle();
+    expect(store.saved, {
+      _alert: (
+        name: _name,
+        opensOn: _later.opensOn,
+        closesOn: _later.closesOn,
+        outsidePlan: true,
+      ),
+    });
+    expect(notifier.pending, hasLength(2));
+    final toast = find.text(
+      'Ti avviso il 1° marzo 2099. Fuori piano, non seguo i cambi di data.',
+    );
+    expect(toast, findsOneWidget);
+    await tester.pump(AppToast.duration);
+    await tester.pumpAndSettle();
+    expect(toast, findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(toast, findsNothing);
+  });
+
+  testWidgets('its toast fits at 320 with large text', (tester) async {
+    tester.view
+      ..physicalSize = const Size(320, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await open(tester, plan: const [], sessions: const [_later]);
+    await tester.ensureVisible(_bells);
+    await tester.pumpAndSettle();
+    await tester.tap(_bells);
+    await tester.pumpAndSettle();
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.pumpAndSettle();
+    final toast = tester.getRect(find.textContaining('Fuori piano, non'));
+    expect(toast.top, greaterThan(0));
+    expect(toast.bottom, lessThan(640));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no bell outside the plan without the days', (tester) async {
+    await open(
+      tester,
+      plan: const [],
+      sessions: const [
+        ExamSession(date: '08/01/2099', canRegister: true, hasDetail: true),
+      ],
+    );
     expect(_bells, findsNothing);
+  });
+
+  testWidgets('Home shows one outside the plan with what is saved, and reads '
+      'it again when refreshed', (tester) async {
+    final store = FakeExamAlertsStore()
+      ..saved = {
+        _alert: (
+          name: _name,
+          opensOn: '01/01/2020',
+          closesOn: '20/03/2099',
+          outsidePlan: true,
+        ),
+      };
+    final source = FakeUnimiDataSource(hasSavedSession: true)
+      ..planExams = const []
+      ..otherDegreeExams = const [
+        PlanExam(code: 'F1X01', name: _name, sessions: [_later]),
+      ]
+      ..opensOn = '01/01/2020'
+      ..closesOn = '22/03/2099';
+    await tester.pumpWidget(app(source, alerts: store));
+    await tester.pumpAndSettle();
+    expect(_homeBell, findsOneWidget);
+    expect(source.fetchedSessions, isEmpty);
+
+    Future<void> refresh() async {
+      final home = tester.widget<SectionedPage>(find.byType(SectionedPage));
+      await tester.runAsync(home.onRefresh);
+      await tester.pumpAndSettle();
+    }
+
+    source.sessionsError = Exception('down');
+    await refresh();
+    expect(source.fetchedSessions, contains('F1X01'));
+    expect(store.saved[_alert]!.closesOn, '20/03/2099');
+    expect(_homeBell, findsOneWidget);
+
+    source.sessionsError = null;
+    await refresh();
+    expect(store.saved[_alert]!.closesOn, '22/03/2099');
+    expect(store.saved[_alert]!.outsidePlan, isTrue);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('no bell for a session the student is registered for', (
