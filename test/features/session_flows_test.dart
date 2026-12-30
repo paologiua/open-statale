@@ -61,7 +61,7 @@ void main() {
     source.restoreError = null;
     await tester.tap(find.text('Riprova'));
     await tester.pumpAndSettle();
-    expect(find.text('Ciao,\nMario!'), findsOneWidget);
+    expect(find.text('Mario!'), findsOneWidget);
   });
 
   testWidgets('offline at startup one can log in, and sees what is wrong', (
@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Password non salvata'), findsOneWidget);
     await tester.tap(find.text('Ok'));
     await tester.pumpAndSettle();
-    expect(find.text('Ciao,\nMario!'), findsOneWidget);
+    expect(find.text('Mario!'), findsOneWidget);
   });
 
   testWidgets('an exam outside the plan can be registered for', (tester) async {

@@ -127,6 +127,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return SectionedPage(
       band: IllustratedHero(
         title: name.isEmpty ? 'Ciao!' : 'Ciao,\n$name!',
+        appears: true,
         message: homeMessage(
           bookings: data.bookings,
           lessons: ref.watch(lessonsProvider).value ?? const [],

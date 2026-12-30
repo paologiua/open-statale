@@ -10,6 +10,7 @@ import '../theme/app_theme.dart';
 import '../tokens/app_motion.dart';
 import '../tokens/app_radii.dart';
 import '../tokens/app_spacing.dart';
+import 'appear.dart';
 
 /// The coloured band at the top of a page: a big title, a sentence and a
 /// drawing, under the status bar. [panel] follows on the page's own colour,
@@ -32,6 +33,7 @@ class IllustratedHero extends StatelessWidget {
     this.clearHeight = 0.32,
     this.compact = false,
     this.loading = false,
+    this.appears = false,
   });
 
   final String title;
@@ -61,6 +63,10 @@ class IllustratedHero extends StatelessWidget {
 
   /// The words only fill the wait: a screen reader hears that it's loading.
   final bool loading;
+
+  /// The last line of [title] and the [message] have just loaded: they come
+  /// in as the cards do. A first line that was there already stays still.
+  final bool appears;
 
   /// Air between the drawing and the panel below.
   static const lift = AppSpacing.xl;
@@ -133,6 +139,23 @@ class HeroText extends StatelessWidget {
 
   final IllustratedHero hero;
 
+  Widget _appearing(int index, Widget child) =>
+      hero.appears ? Appear(index: index, child: child) : child;
+
+  Widget _title(Color ink) {
+    final lines = hero.title.split('\n');
+    if (!hero.appears || lines.length == 1) {
+      return AppText.display(hero.title, color: ink);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppText.display(lines.first, color: ink),
+        _appearing(0, AppText.display(lines.skip(1).join('\n'), color: ink)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ink = context.colors.ink;
@@ -164,12 +187,14 @@ class HeroText extends StatelessWidget {
             ],
             Padding(
               padding: EdgeInsets.only(right: room),
-              child: Semantics(
-                header: true,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: AppText.display(hero.title, color: ink),
+              child: MergeSemantics(
+                child: Semantics(
+                  header: true,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: _title(ink),
+                  ),
                 ),
               ),
             ),
@@ -179,10 +204,13 @@ class HeroText extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: messageWidth),
-            child: AppText(
-              hero.message,
-              variant: AppTextVariant.subtitle,
-              color: ink,
+            child: _appearing(
+              1,
+              AppText(
+                hero.message,
+                variant: AppTextVariant.subtitle,
+                color: ink,
+              ),
             ),
           ),
         ],

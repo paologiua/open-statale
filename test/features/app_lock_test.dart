@@ -49,7 +49,7 @@ void main() {
     await start(tester);
     expect(unlocker.asked, 1);
     expect(find.text('Tocca per sbloccare'), findsNothing);
-    expect(find.text('Ciao,\nMario!'), findsOneWidget);
+    expect(find.text('Mario!'), findsOneWidget);
     expect(lock.saved, isTrue);
   });
 
@@ -99,7 +99,7 @@ void main() {
     credentials.saved = null;
     await start(tester);
     expect(unlocker.asked, 0);
-    expect(find.text('Ciao,\nMario!'), findsOneWidget);
+    expect(find.text('Mario!'), findsOneWidget);
   });
 
   testWidgets('does not ask when off, nor without biometrics', (tester) async {

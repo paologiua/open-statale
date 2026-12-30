@@ -73,7 +73,8 @@ Names from the university systems come all in capitals or all in small letters: 
 - **`AppCard.solid`**: one per page, for its most important thing.
 - **`IllustratedHero`**: the yellow band, about half of the screen, with a panel (28px top corners) below it. It
   grows with the text, and shrinks to the title when the keyboard is open. `loading`, while Home waits for the name:
-  it says "Ciao, ehm", and a screen reader hears "Caricamento".
+  it says "Ciao, ehm", and a screen reader hears "Caricamento". `appears`, when the name is there: it and the sentence come in as the
+  cards do, "Ciao," stays still.
 - **`BandPage`**: the frame of every page with a band. It scrolls as one until the tabs stop under the
   status bar. Where there is the way back (Profile and inner pages) only its bar stays: when the
   panel gets there it takes the bar in, and the page's title replaces the name in it. However short, the content always lets the

@@ -220,7 +220,7 @@ void main() {
     await tester.pumpWidget(app(source));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ciao,\nMario!'), findsOneWidget);
+    expect(find.text('Mario!'), findsOneWidget);
     // The average is only in Career.
     expect(find.text('28,20'), findsNothing);
     await tester.scrollUntilVisible(
@@ -1270,7 +1270,7 @@ void main() {
     await tester.pumpWidget(app(FakeUnimiDataSource(hasSavedSession: true)));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ciao,\nMario!'), findsOneWidget);
+    expect(find.text('Mario!'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1321,7 +1321,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      tester.element(find.text('Ciao,\nMario!')).colors.background,
+      tester.element(find.text('Mario!')).colors.background,
       AppColors.light.background,
     );
   });
