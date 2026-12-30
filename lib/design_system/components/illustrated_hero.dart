@@ -31,6 +31,7 @@ class IllustratedHero extends StatelessWidget {
     this.clearWidth = 0.52,
     this.clearHeight = 0.32,
     this.compact = false,
+    this.loading = false,
   });
 
   final String title;
@@ -57,6 +58,9 @@ class IllustratedHero extends StatelessWidget {
 
   /// Only the title: for when the keyboard takes the screen.
   final bool compact;
+
+  /// The words only fill the wait: a screen reader hears that it's loading.
+  final bool loading;
 
   /// Air between the drawing and the panel below.
   static const lift = AppSpacing.xl;
@@ -188,7 +192,15 @@ class HeroText extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
       child: Stack(
         children: [
-          SizedBox(width: double.infinity, child: words),
+          SizedBox(
+            width: double.infinity,
+            child: hero.loading
+                ? Semantics(
+                    label: 'Caricamento',
+                    child: ExcludeSemantics(child: words),
+                  )
+                : words,
+          ),
           if (hero.action != null)
             Positioned(top: 0, right: 0, child: hero.action!),
         ],

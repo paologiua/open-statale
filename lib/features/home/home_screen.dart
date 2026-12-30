@@ -294,8 +294,10 @@ class _HomeSkeleton extends StatelessWidget {
     padding: EdgeInsets.zero,
     children: const [
       IllustratedHero(
-        title: 'Ciao!',
-        message: 'Un attimo, prendo i tuoi dati.',
+        // On two lines, as with the name that takes its place.
+        title: 'Ciao,\nehm',
+        loading: true,
+        message: 'Non dirmelo, lo so.',
         drawing: AppDrawing.sittingReading,
         panel: Padding(
           padding: EdgeInsets.all(AppSpacing.page),
